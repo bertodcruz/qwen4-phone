@@ -64,7 +64,7 @@ agreement on held-out text but hurts long generations, so ho60 alone does not ju
 of the 192-expert set reached calibration KL 0.173 at step 50 against the live k8's 0.156. With the phone now at 8
 experts, the 192-expert line is retired at k4 and k8.
 
-## Mixed bit-widths by expert traffic (14 Dec): large gain at equal bits, whole-model build being judged
+## Mixed bit-widths by expert traffic (14 Dec): large gain per layer, whole model loses to the trained live experts
 
 Experts in a layer get very different traffic, so bits go where the tokens go. Each layer's experts are ranked by
 routed weight (calibration split) and split into tiers, each with its own VQ format (all with G64 4-bit group scales
@@ -87,3 +87,14 @@ prints the hot-set budget), `quant/s3/run_mix.sh` (build + judge at 8 experts).
 
 Engine: NVQ3 (`engine/nord/model.c`, `quant/nvq3_pack.py`) stores a format, stride, offset and size per expert, so one
 tensor can mix bit-widths. Format code 1 is today's NVQ2 blob. Kernels for the new tiers come once a build wins.
+
+Whole model (mixB): 30 busiest experts per layer d2k6, next 162 d4k7, last 64 d4k6. The hot set is 0.998x today's.
+On ho60 at 8 experts per token it scores same-top 88.81%, KLD 0.248 (PPL 2.323), against the phone build's 90.46% / 0.196.
+That is 27% more KLD at the same RAM, so the benchmarks were not run.
+The layer study compared plain encodes with plain encodes. The live experts carry GPTQ plus KD training, and on the whole
+model that training is worth more than the bit split on freshly encoded experts.
+Next build (mixC):
+- starts from the live trained blobs, re-encoding only the cells where measured sensitivity pays;
+- re-encodes those cells with GPTQ (all-token Hessians);
+- runs a codes-frozen distillation of scales and routers;
+- has to match or beat 90.46% / 0.196 on ho60 before it goes to the benchmarks.
