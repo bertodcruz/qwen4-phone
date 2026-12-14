@@ -610,6 +610,11 @@ static void chat_completions(int fd, const char *body) {
         memo_put(o.all, o.gen, ng);
     }
     fprintf(stderr, "chat: prompt %d tok (%d pictures, %d picture tokens, %.2fs to encode), gen %d tok, rc %d, prefill %.2fs, decode %.2fs, %s\n", n, nimg, img_tok, img_s, r.ngen, rc, r.prefill_s, r.decode_s, r.err);
+    {   // every reply also goes to replies.log next to the server log, so a dropped connection never loses an answer
+        char lp[512]; snprintf(lp, sizeof lp, "%s/replies.log", dir); FILE *lf = fopen(lp, "a");
+        if (lf) { time_t now = time(NULL); char ts[32]; strftime(ts, sizeof ts, "%Y-%m-%d %H:%M:%S", localtime(&now));
+                  fprintf(lf, "=== %s prompt %d tok, gen %d tok, prefill %.2fs, decode %.2fs, rc %d\n", ts, n, r.ngen, r.prefill_s, r.decode_s, rc);
+                  if (o.all) fwrite(o.all, 1, o.alen, lf); fputs("\n", lf); fclose(lf); } }
     int stopped = o.ngen && o.gen[o.ngen - 1] == IM_END;
     double tps = r.decode_s > 0 ? r.ngen / r.decode_s : 0, tpp = r.passes ? (double)r.ngen / r.passes : 0;
     char extra[1024];
