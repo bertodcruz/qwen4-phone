@@ -5,7 +5,7 @@
 Run Qwen4-35B, a 35-billion-parameter model, on an Android phone you already own, and use it from your laptop or anywhere else.
 No subscription and no per-token bill.
 
-**On a 2020 OnePlus Nord it writes 10.7-11.3 tokens a second on code at 4 experts, or 7.7-8.7 at the full 8.**
+**On a 2020 OnePlus Nord it runs the full 8 experts at 7.7-8.8 tokens a second on code, or 10.7-11.3 in the 4-expert fast mode.**
 All of it runs on the phone's own chip, with no GPU and no cloud.
 
 ## Is 2-bit lobotomized? The benchmarks
@@ -21,14 +21,14 @@ Same prompts, greedy decoding, against the full Qwen4-35B-A3B Q8_0:
 | | GSM8K | MMLU | HumanEval | MBPP | IFEval (strict) | Code tok/s on the Nord |
 |---|---|---|---|---|---|---|
 | Full Q8_0, 8 experts | 97.2 | 86.1 | 92.7 | 86.0 | 80.0 | PC only |
-| **Phone build, 8 experts** | **93.0** | **85.7** | **88.4** | **79.8** | **76.7** | **7.7-8.7** |
-| Phone build, 4 experts | 80.6 | 77.9 | 76.8 | 70.0 | 50.8 | 10.7-11.3 |
+| **Phone build, 8 experts (default)** | **93.0** | **85.7** | **88.4** | **79.8** | **76.7** | **7.7-8.8** |
+| Phone build, 4 experts (fast mode) | 80.6 | 77.9 | 76.8 | 70.0 | 50.8 | 10.7-11.3 |
 | Full Q8_0, 4 experts | 83.2 | 82.5 | 81.7 | 74.7 | 55.6 | PC only |
 
 - At 8 experts the 2-bit phone build is within 3-6 points of the full model, and level on MMLU (85.7 vs 86.1).
 - Repetition loops across 1,462 answers: full Q8_0 0, phone build at 8 experts 7, at 4 experts 87.
 - 4 experts is the fast mode, and it is what costs quality: the full model at 4 experts drops almost as much.
-- Pick the mode with `NORD_TOPK` (4 or 8) in `engine.args` on the phone.
+- The phone runs 8 experts by default. For speed, set `NORD_TOPK=4` in `engine.args` on the phone.
 
 Every question, answer and score is in [bench/results](bench/results), with the method in [BENCHMARKS.md](docs/BENCHMARKS.md).
 
