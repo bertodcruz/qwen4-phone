@@ -2,7 +2,7 @@
 
 Short answer: **the 2-bit weights are not. Running only 4 experts per token is what costs quality.** At the model's normal
 8 experts, the phone's 2-bit weights match the full Q8_0 model on MMLU and score within 3–6 points on maths, code and
-instruction following. The phone currently runs 4 experts per token for speed (`NORD_TOPK=4`), and that setting costs 8–29
+instruction following. The phone runs 8 experts per token by default (since 14 Dec 2026). The 4-expert fast mode (`NORD_TOPK=4`) costs 8–29
 points. The full Q8_0 model loses almost as much at 4 experts (4–24 points). So most of the drop comes from the expert count,
 not the 2-bit squeeze.
 
@@ -12,7 +12,7 @@ Score, then the change vs the full model at 8 experts in brackets, with a paired
 Bold marks the reference column.
 
 <!-- table:start -->
-| Benchmark | n | Full Q8_0, 8 experts (reference) | Phone build, 4 experts (live) | Phone build, 8 experts | Full Q8_0, 4 experts (control) | Desktop IQ3_XXS-Q8, 8 experts | Desktop IQ2_S-Q8, 8 experts |
+| Benchmark | n | Full Q8_0, 8 experts (reference) | Phone build, 4 experts (fast mode) | Phone build, 8 experts | Full Q8_0, 4 experts (control) | Desktop IQ3_XXS-Q8, 8 experts | Desktop IQ2_S-Q8, 8 experts |
 |---|---|---|---|---|---|---|---|
 | GSM8K (maths, exact match) | 500 | **97.2** | 80.6 (-16.6 ± 3.5) | 93.0 (-4.2 ± 2.2) | 83.2 (-14.0 ± 3.2) | 96.2 (-1.0 ± 1.6) | 95.8 (-1.4 ± 1.3) |
 | MMLU (knowledge, 0-shot CoT) | 1000 | **86.1** | 77.9 (-8.2 ± 2.6) | 85.7 (-0.4 ± 2.0) | 82.5 (-3.6 ± 2.2) | 86.6 (+0.5 ± 1.9) | 86.5 (+0.4 ± 1.9) |
@@ -29,7 +29,7 @@ Bold marks the reference column.
 
 Columns:
 - **Full Q8_0, 8 experts**: `Qwen4-35B-A3B-Q8_0.gguf` as shipped. This is the reference.
-- **Phone build, 4 experts (live)**: the exact weights the Nord runs: v3hi NVQ2 2-bit experts, the 256-expert router, the
+- **Phone build, 4 experts (fast mode)**: the exact weights the Nord runs: v3hi NVQ2 2-bit experts, the 256-expert router, the
   IQ4_NL hc and qkv_gate dense layers (`router-e256`, `d4-hc`, `d-qkv-iq4`), with 4 routed experts per token as on the phone.
 - **Phone build, 8 experts**: same weights at the model's default 8 experts.
 - **Full Q8_0, 4 experts (control)**: the full model with the same 4-expert setting. This separates "fewer experts" from "2-bit".
@@ -42,7 +42,7 @@ Same models on `calib/heldout/ho60.txt` (76 chunks × 512 tokens, text not used 
 | Model | Same top token | Mean KLD | Perplexity | Log |
 |---|---|---|---|---|
 | Full Q8_0, 8 experts | 100% (reference) | 0 | 2.165 | — |
-| Phone build, 4 experts (live) | 87.42% | 0.320 | 2.457 | `quant/logs/kldho-r9-top4.log` |
+| Phone build, 4 experts (fast mode) | 87.42% | 0.320 | 2.457 | `quant/logs/kldho-r9-top4.log` |
 | Phone build, 8 experts | 90.46% | 0.196 | 2.177 | `quant/logs/kldho-r9v3hi.log` |
 | Full Q8_0, 4 experts | 86.71% | 0.302 | 2.574 | `quant/logs/kldho-q8-top4.log` |
 | Desktop IQ3_XXS-Q8, 8 experts | 92.97% | 0.110 | 2.216 | `quant/logs/kldho-gguf-IQ3_XXS-Q8.log` |
@@ -52,7 +52,7 @@ Same models on `calib/heldout/ho60.txt` (76 chunks × 512 tokens, text not used 
 
 At 8 experts the 2-bit phone weights stay close to the full model on every benchmark: MMLU 85.7 vs 86.1, GSM8K 93.0 vs
 97.2, HumanEval 88.4 vs 92.7, MBPP 79.8 vs 86.0, IFEval 76.7 vs 80.0. Held-out perplexity is 2.177 vs 2.165, so that build
-is not lobotomized. The live phone setting of 4 experts per token is a different matter. It loses 8 points on MMLU, 16 on
+is not lobotomized. The 4-expert fast mode is a different matter. It loses 8 points on MMLU, 16 on
 GSM8K, HumanEval and MBPP, and 29 on IFEval, mostly through arithmetic slips ("12 × 35 = 440") and, on IFEval, repetition
 loops under greedy decoding (98 of 541 answers hit the length cap, vs 21 for the full model). The full Q8_0 model at 4
 experts shows the same pattern (−3.6, −14, −11, −11, −24), so most of that cost belongs to the 4-expert speed setting, not
@@ -85,7 +85,7 @@ OnePlus Nord (2020, Snapdragon 765G, 12 GB), the live chat server, two code prom
 |---|---|
 | 4 | 10.7–11.3 |
 | 6 | 9.3–9.7 |
-| 8 | 7.7–8.7 |
+| 8 | 7.7–8.8 |
 
 Going from 4 to 8 experts costs about 22% of the speed. Set it with `NORD_TOPK` in `engine.args` on the phone.
 
