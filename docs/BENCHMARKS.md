@@ -103,6 +103,33 @@ OnePlus Nord (2020, Snapdragon 765G, 12 GB), the live chat server, two code prom
 
 Going from 4 to 8 experts costs about 22% of the speed. Set it with `NORD_TOPK` in `engine.args` on the phone.
 
+## Memory on the phone by experts held in RAM
+
+The engine keeps the `--nvq-hot` busiest experts of each layer in RAM (ranked by `nvq-rank-chat.bin`). Every other
+expert is read from flash when a token routes to it. Fewer hot experts means less memory and more flash reads per token.
+The answers do not change: the hot set is only a cache.
+
+OnePlus Nord (2020, Snapdragon 765G, 12 GB, UFS 2.1), 8 experts per token. The phone build is unchanged; only
+`--nvq-hot` changes:
+
+| Experts in RAM per layer | Expert bytes in RAM | Flash reads per token | Phone memory used | Engine anon memory | Code tok/s (2 runs) | Same answers as 192 |
+|---|---|---|---|---|---|---|
+| 192 (default) | 6.48 GB | 19 MB | — | — | — | reference |
+| 64 | 2.16 GB | 129 MB | — | — | — | — |
+| 32 | 1.08 GB | 186 MB | — | — | — | — |
+| 16 | 0.54 GB | 223 MB | — | — | — | — |
+
+- **Expert bytes in RAM:** hot experts × 40 layers × 0.843 MB (gate, up and down NVQ2 blobs).
+- **Flash reads per token:** an upper bound. Every pick of an expert outside the hot set counts as a full read
+  (8 picks × 40 layers, traffic from 65k calibration tokens). The page cache saves part of it.
+- **Phone memory used:** the drop in the phone's available memory (`MemAvailable`, /proc/meminfo) from before the
+  server starts to after it has answered.
+- **Engine anon memory:** the server process's anonymous memory (`Pss_Anon`, /proc/PID/smaps_rollup). This is memory
+  the phone cannot reclaim.
+- **Code tok/s:** the two code prompts of the speed table, 200-token answers, run twice.
+- **Same answers:** greedy decoding, so with the same build every answer should match the 192 run word for word.
+  This column checks that.
+
 ## How it was run
 
 - Harness: `bench/run.py` (written for this, no external eval framework), driving `llama-server` b12973 over its OpenAI
