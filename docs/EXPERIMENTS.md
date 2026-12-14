@@ -113,3 +113,41 @@ Next build (mixC):
 - re-encodes those cells with GPTQ (all-token Hessians);
 - runs a codes-frozen distillation of scales and routers;
 - has to match or beat 90.46% / 0.196 on ho60 before it goes to the benchmarks.
+
+mixC (15 Dec), built from the live trained experts and allocated by measured sensitivity (LookAtMyQuant-style):
+1. Calibration on the model's own thinking traces: 790 greedy Q8 generations (GSM8K items removed), with Q8 logits and
+   captured MoE inputs.
+2. A sensitivity table per layer. Experts are split into 5 traffic buckets (32/32/64/64/64 by rank) and 2 roles
+   (gate+up, down). For each cell, 5 formats are tried: d2k6, d2k5, the live trained blob, d4k7 and d4k6. Each is scored by
+   MoE output error on trace tokens, weighted up to 5x where the teacher's top-1 and top-2 are close.
+3. A per-layer weight from a whole-model KL probe (one layer at d4k6). The first and last layers came out 10 to 20 times
+   more sensitive than the middle ones.
+4. An exact multiple-choice knapsack over the 160 hot cells at today's hot-set bytes. The flash-only bucket stays on the
+   live blobs.
+5. A GPTQ re-encode of the chosen cells with Hessians from calibration plus trace tokens. On held-out tokens GPTQ came
+   out within ±2% of plain imatrix VQ. With Hessians from calibration text alone it was up to 11% worse: it fits the
+   calibration distribution.
+6. A codes-frozen distillation at 8 experts of books, row scales, group scales, router and shared gate. ho60-overlapping
+   chunks were dropped from the training data.
+
+| ho60, 8 experts | clean 59 chunks | first 10 chunks |
+|---|---|---|
+| phone build (live) | 90.97% / 0.208 | 88.98% / 0.271 |
+| mixC, plan only (untrained re-encodes) | 90.05% / 0.245 | 88.28% / 0.335 |
+| mixC after 200 distillation steps | — | 88.08% / 0.308 |
+
+The plan predicted 0.67x the live build's weighted error. The measured result before distillation was 1.18x worse KLD
+on the clean split. Distillation cut calibration-validation KL by 29% in 200 steps (0.262 to 0.186). On ho60 it cut KLD
+by only 8%, and same-top fell (88.28% to 88.08%) while router drift rose to 0.048. That fit trades top-pick accuracy
+for spread, and the benchmarks follow the top pick, so the run was stopped at step 200. Same RAM, more error: mixC does
+not ship.
+
+The key lesson is that per-cell sensitivity does not predict whole-model KL here. Likely reasons:
+- cell errors in a layer do not add independently;
+- the live trained blobs look worse alone than they are in context, because their training tuned them together with
+  their neighbours and the router;
+- trace-weighted MoE error is not the same as ho60 KLD.
+
+Any later mixed-bit plan has to be checked on the whole model (a short ho60 run per candidate) before it is trusted.
+Tools: `quant/s3/mixc_sens.py`, `mixc_probe.py`, `mixc_plan.py`, `mix_build.py --plan --gptq-cap --blobs`,
+`nvq3_fmt.py`, `nvq3_merge.py`, `nvq3_apply.py`, `train_k4.py` (NVQ3 input and `--exclude`), `ho60_clean.py`.

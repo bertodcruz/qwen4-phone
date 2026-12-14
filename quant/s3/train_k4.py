@@ -30,6 +30,7 @@ ap.add_argument('--val-every', type=int, default=100); ap.add_argument('--log');
 ap.add_argument('--no-router', action='store_true'); ap.add_argument('--no-shg', action='store_true')
 ap.add_argument('--lr-router', type=float, default=1e-4); ap.add_argument('--lr-shg', type=float, default=1e-4)
 ap.add_argument('--nvq', action='store_true'); ap.add_argument('--lr', type=float, default=1e-3)
+ap.add_argument('--exclude', default=None, help='logits file of the judge set: drop training chunks sharing a run of >= 48 tokens with it')
 ap.add_argument('--warm', type=int, default=20, help='linear lr warmup steps')
 ap.add_argument('--cos', action='store_true', help='cosine decay to 10%% over the run')
 ap.add_argument('--keep-n', type=int, default=0, help='prune to the N experts per layer with the most routed weight at this top-k')
@@ -136,6 +137,20 @@ if a.shexp_extra:
         mo.xd = nn.Parameter(torch.zeros(cfg.hidden_size, X, device='cuda'))   # starts as the unchanged model
 files = [LogitsFile(p) for p in a.data.split(',')]
 train = [(i, c) for i, f in enumerate(files) for c in range(f.n_chunk - a.val_chunks)]
+if a.exclude:   # drop training chunks sharing any 16-token run with the judge set (e.g. ho60 base logits)
+    m_ = np.memmap(a.exclude, np.uint8, 'r'); nc_, _, nch_ = struct.unpack_from('<iii', m_, 8)
+    ht = np.frombuffer(m_, np.int32, nch_ * nc_, 20).reshape(nch_, nc_)
+    hs = {r[i:i + 16].tobytes() for r in ht for i in range(len(r) - 16)}
+    n0 = len(train)
+    def maxrun(row):   # longest run of tokens covered by 16-grams shared with the judge set (template boundaries stay < 48)
+        cov = np.zeros(len(row), bool)
+        for j in range(len(row) - 16):
+            if row[j:j + 16].tobytes() in hs: cov[j:j + 16] = True
+        best = cur = 0
+        for v in cov: cur = cur + 1 if v else 0; best = max(best, cur)
+        return best
+    train = [(i, c) for i, c in train if maxrun(files[i].tokens[c]) < 48]
+    emit(event='exclude', judge=a.exclude, dropped=n0 - len(train), kept=len(train))
 val = [(i, c) for i, f in enumerate(files) for c in range(f.n_chunk - a.val_chunks, f.n_chunk)]
 KEEP = None
 if a.keep_json:
@@ -164,10 +179,13 @@ if not a.no_router: groups.append({'params': [mo.gate.w32 for mo in moes], 'lr':
 if not a.no_shg: groups.append({'params': [mo.shg32 for mo in moes], 'lr': a.lr_shg})
 if a.shexp_extra: groups.append({'params': [p for mo in moes for p in (mo.xg, mo.xu, mo.xd)], 'lr': a.lr_extra})
 nvq = [m for m in model.modules() if isinstance(m, NVQExperts)]
+NVQ3_IN = open(a.inp, 'rb').read(4) == b'NVQ3'
+assert not (NVQ3_IN and KEEP), 'pruning is NVQ2-only'
 if a.nvq:
-    groups += [{'params': [t.books for m in nvq for t in (m.gate, m.up, m.down)], 'lr': a.lr * 0.5},
-               {'params': [t.logD for m in nvq for t in (m.gate, m.up, m.down)], 'lr': a.lr},
-               {'params': [t.s for m in nvq for t in (m.gate, m.up, m.down)], 'lr': a.lr * 10}]
+    TS = [p for m in nvq for t in (m.gate, m.up, m.down) for p in (t.parts if hasattr(t, 'parts') else [t])]   # NVQ3: per group
+    groups += [{'params': [t.books for t in TS], 'lr': a.lr * 0.5},
+               {'params': [t.logD for t in TS], 'lr': a.lr},
+               {'params': [t.s for t in TS], 'lr': a.lr * 10}]
 for g in groups:
     g['base'] = g['lr']
     for p in g['params']: p.requires_grad_(True)
@@ -250,7 +268,14 @@ def export(tag=''):
                 data = np.concatenate([old, new], 0 if cat_rows else 1)
                 w.add_tensor(n, np.ascontiguousarray(data), raw_dtype=tt)
         w.write_header_to_file(); w.write_kv_data_to_file(); w.write_tensors_to_file(); w.close()
-    if a.nvq:
+    if a.nvq and NVQ3_IN:
+        import nvq3_fmt
+        NW = nvq3_fmt.NVQ3Writer(a.out + tag + '.nvq3', len(nvq), 256)
+        for L, m in enumerate(nvq):
+            for ti, t in enumerate((m.gate, m.up, m.down)):
+                for e, (code, bl) in t.export_blobs().items(): NW.put(L, ti, e, code, bl)
+        NW.close()
+    elif a.nvq:
         if KEEP:
             write_nvq(a.out + tag + f'.e{a.keep_n}.nvq', KEEP)
             if a.full_nvq: write_nvq(a.out + tag + '.full.nvq', None)
