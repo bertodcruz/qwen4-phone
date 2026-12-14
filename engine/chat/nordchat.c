@@ -507,6 +507,7 @@ static int parse_calls(const char *all, Sb *out, size_t *content_len) {
     }
     sb_str(out, "]"); return nc;
 }
+static int g_think;   // request asked for thinking (chat_template_kwargs.enable_thinking or enable_thinking)
 static int build_prompt(J *msgs, J *tools, int *ids, int cap, Img *img, int *nimg, char *err, size_t errn) {
     int n = 0; static const int nl = 198; (void)cap; *nimg = 0;
     char *tt = tools_text(tools); int first = 1;
@@ -549,7 +550,9 @@ static int build_prompt(J *msgs, J *tools, int *ids, int cap, Img *img, int *nim
         ids[n++] = IM_END; ids[n++] = nl; free(txt);
     }
     free(tt);
-    ids[n++] = IM_START; ids[n++] = 74455; ids[n++] = nl; ids[n++] = 248068; ids[n++] = 271; ids[n++] = 248069; ids[n++] = 271;
+    ids[n++] = IM_START; ids[n++] = 74455; ids[n++] = nl; ids[n++] = 248068;
+    if (g_think) ids[n++] = nl;                                  // <think>\n : the model thinks, then closes </think>
+    else { ids[n++] = 271; ids[n++] = 248069; ids[n++] = 271; }   // <think>\n\n</think>\n\n : thinking off
     return n;
 }
 
@@ -594,6 +597,7 @@ static void chat_completions(int fd, const char *body) {
     if (!msgs || msgs->type != 4) { respond(fd, 400, "application/json", "{\"error\":{\"message\":\"messages required\"}}"); jfree(req); return; }
     if (pthread_mutex_trylock(&eng_mu)) { respond(fd, 503, "application/json", "{\"error\":{\"message\":\"nord is busy with another reply\"}}"); jfree(req); return; }
     int cap = strlen(body) + 4096 + MAXIMG * 4096; int *ids = malloc(4 * cap); Img img[MAXIMG]; int nimg = 0; char ierr[400] = "";
+    { J *kw = jget(req, "chat_template_kwargs"), *et = kw ? jget(kw, "enable_thinking") : NULL; if (!et) et = jget(req, "enable_thinking"); g_think = et && et->type == 1 && et->num; }
     double ti = now(); int n = build_prompt(msgs, jget(req, "tools"), ids, cap, img, &nimg, ierr, sizeof ierr); double img_s = now() - ti; int img_tok = 0;
     for (int k = 0; k < nimg; k++) img_tok += img[k].nx * img[k].ny;
     if (n < 0) { pthread_mutex_unlock(&eng_mu); char e[700], m[500]; jesc(m, sizeof m, (unsigned char *)ierr, strlen(ierr)); snprintf(e, sizeof e, "{\"error\":{\"message\":\"%s\",\"type\":\"invalid_request_error\"}}", m); respond(fd, 400, "application/json", e); free(ids); jfree(req); return; }
@@ -625,6 +629,14 @@ static void chat_completions(int fd, const char *body) {
         char e[512], m[300]; jesc(m, sizeof m, (unsigned char *)r.err, strlen(r.err)); snprintf(e, sizeof e, "{\"error\":{\"message\":\"nord: %s\",\"type\":\"server_error\"}}", m);
         if (stream) event(fd, e); else respond(fd, 503, "application/json", e);
     } else if (rc == 0) {
+        char *reason = NULL;   // thinking on: text before </think> goes to reasoning_content, the rest is the reply
+        if (g_think && !stream) {
+            char *ce = strstr(o.all, "</think>"); size_t rl = ce ? (size_t)(ce - o.all) : o.alen; const char *rest = ce ? ce + 8 : o.all + o.alen;
+            while (rl && (o.all[rl - 1] == '\n' || o.all[rl - 1] == ' ')) rl--;
+            reason = malloc(rl * 6 + 16); jesc(reason, rl * 6 + 16, (unsigned char *)o.all, rl);
+            while (*rest == '\n' || *rest == ' ') rest++;
+            size_t k = strlen(rest); memmove(o.all, rest, k + 1); o.alen = k;
+        }
         Sb calls = { 0 }; size_t clen = o.alen; int ncall = parse_calls(o.all, &calls, &clen);
         const char *fin = ncall ? "tool_calls" : stopped ? "stop" : "length";
         if (stream) {
@@ -636,12 +648,12 @@ static void chat_completions(int fd, const char *body) {
             char f[32]; snprintf(f, sizeof f, "\"%s\"", fin); oai_chunk(&o, "{}", f, extra); event(fd, "[DONE]");
         } else {
             char *e = malloc(clen * 6 + 64); jesc(e, clen * 6 + 64, (unsigned char *)o.all, clen);
-            char *b = malloc(clen * 6 + calls.n + 2048);
-            if (ncall) sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":%s%s%s,\"tool_calls\":%s},\"finish_reason\":\"tool_calls\"}]%s}",
-                    o.created, clen ? "\"" : "null", clen ? e : "", clen ? "\"" : "", calls.s, extra);
-            else sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"%s\"},\"finish_reason\":\"%s\"}]%s}",
-                    o.created, e, fin, extra);
-            respond(fd, 200, "application/json", b); free(e); free(b);
+            char *b = malloc(clen * 6 + calls.n + 2048 + (reason ? strlen(reason) : 0));
+            if (ncall) sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\"%s%s%s,\"content\":%s%s%s,\"tool_calls\":%s},\"finish_reason\":\"tool_calls\"}]%s}",
+                    o.created, reason ? ",\"reasoning_content\":\"" : "", reason ? reason : "", reason ? "\"" : "", clen ? "\"" : "null", clen ? e : "", clen ? "\"" : "", calls.s, extra);
+            else sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\"%s%s%s,\"content\":\"%s\"},\"finish_reason\":\"%s\"}]%s}",
+                    o.created, reason ? ",\"reasoning_content\":\"" : "", reason ? reason : "", reason ? "\"" : "", e, fin, extra);
+            respond(fd, 200, "application/json", b); free(e); free(b); free(reason);
         }
         free(calls.s);
     }
