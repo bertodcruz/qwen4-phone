@@ -251,6 +251,9 @@ int model_load(Model *m, const char *path, bool verbose) {
     m->ssm_d_conv = U("ssm.conv_kernel"); m->ssm_d_state = U("ssm.state_size"); m->ssm_n_group = U("ssm.group_count");
     m->ssm_dt_rank = U("ssm.time_step_rank"); m->ssm_d_inner = U("ssm.inner_size");
     m->idx_heads = U("attention.indexer.head_count"); m->idx_dim = U("attention.indexer.key_length"); m->idx_topk = U("attention.indexer.top_k");
+    if (getenv("NORD_QSA_TOPK")) m->idx_topk = atoi(getenv("NORD_QSA_TOPK"));   // test only: QSA past fewer cells (llama.cpp --override-kv ...indexer.top_k)
+    int64_t cr[128] = { 0 }; int ncr = gguf_arr_i64(g, "qwen4exp.attention.compress_ratios", cr, 128);
+    for (int i = 0; i < ncr && i < 128; i++) if (cr[i] > 1) m->qsa = (int)cr[i];   // QSA block size; set back to 0 if the indexer is missing
     int64_t pl[4]; m->ple_layer = gguf_arr_i64(g, "qwen4exp.ple.layers", pl, 4) ? (int)pl[0] : -1;
     m->ple_ngram = U("ple.ngram_size"); m->ple_heads_per_ngram = U("ple.heads_per_ngram"); m->ple_conv_k = U("ple.conv_kernel");
     m->ple_eos = U("ple.eos_token_id"); m->ple_dim = U("embedding_length_per_layer_input");
@@ -320,6 +323,14 @@ int model_load(Model *m, const char *path, bool verbose) {
             L->wo = make_mat(T(m, "blk.%d.attn_output.weight", il, true));
             L->q_norm = load_f32(T(m, "blk.%d.attn_q_norm.weight", il, true));
             L->k_norm = load_f32(T(m, "blk.%d.attn_k_norm.weight", il, true));
+            // QSA indexer (Qwen4 sparse attention): past idx_topk cells each token attends to its top blocks only.
+            // f32 copies, ~5 MB a layer. NORD_DENSE=1 = the old dense attention (A/B only: off-model past idx_topk).
+            const GTensor *iq = T(m, "blk.%d.indexer.q_proj.weight", il, false), *ik = T(m, "blk.%d.indexer.k_proj.weight", il, false);
+            if (m->qsa && m->idx_heads && m->idx_dim && m->idx_topk && iq && ik && !getenv("NORD_DENSE")) {
+                L->iq_w = load_f32(iq); L->ik_w = load_f32(ik);
+                L->idx_q_norm = load_f32(T(m, "blk.%d.indexer.q_norm.weight", il, true));
+                L->idx_k_norm = load_f32(T(m, "blk.%d.indexer.k_norm.weight", il, true));
+            }
         }
         if (il == m->ple_layer) {
             L->ple = 1;
@@ -336,6 +347,8 @@ int model_load(Model *m, const char *path, bool verbose) {
         L->sh_up = make_mat(T(m, "blk.%d.ffn_up_shexp.weight", il, true));
         L->sh_down = make_mat(T(m, "blk.%d.ffn_down_shexp.weight", il, true));
     }
+    { int any = 0; for (int il = 0; il < m->n_layer; il++) any |= m->L[il].iq_w != NULL; if (!any) m->qsa = 0;
+      if (verbose) fprintf(stderr, "attention: %s\n", m->qsa ? "QSA (indexer top blocks past the top-k cells)" : "dense"); }
     for (int il = 0; il < m->n_layer; il++) {
         Layer *L = &m->L[il];
         if (have_nvq) {
