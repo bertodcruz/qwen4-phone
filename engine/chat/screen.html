@@ -8,7 +8,13 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:18px/1.45 "DejaVu
 #hud b{color:#fff;font-weight:normal}
 .u{color:#fff;margin-top:16px}
 .u:first-child{margin-top:0}
+.u img{display:block;max-height:38vh;max-width:40%;border-radius:6px;margin:2px 0 8px}
 .a{color:#cfcfcf}
+.a b{color:#fff;font-weight:bold}.a i{font-style:italic}
+.a .h{color:#fff;font-weight:bold}.a .h1{font-size:22px}
+.a code{color:#e6c07b;background:#151515;padding:0 3px}
+.a .pre{display:block;background:#101010;border-left:2px solid #333;padding:6px 10px;margin:4px 0;color:#b5e0a8}
+.a .lang{color:#666;font-size:12px}
 .cur{display:inline-block;width:10px;height:19px;background:#cfcfcf;vertical-align:-3px;animation:k 1s steps(1) infinite}
 @keyframes k{50%{opacity:0}}
 </style></head><body>
@@ -17,31 +23,46 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:18px/1.45 "DejaVu
 <script src="/tok.js"></script>
 <script>
 const IM_START = 248045, IM_END = 248046, L = document.getElementById('log'), H = document.getElementById('hud');
-let T = null, gen = [], out = null, t0 = 0, passes = 0, st = 'idle', pf = null, last = null, sys = {};
+let T = null, gen = [], out = null, t0 = 0, passes = 0, st = 'idle', pf = null, last = null, sys = {}, pu = null, pAt = 0, ps = null;
 function bytes(ids) { const parts = ids.map(i => T.bytes(i)); let n = 0; for (const p of parts) n += p.length; const u = new Uint8Array(n); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; } return u; }
-function text(ids) { return new TextDecoder().decode(bytes(ids.filter(i => i !== IM_END))); }
+function text(ids) { return new TextDecoder().decode(bytes(ids.filter(i => i !== IM_END && (i < 248053 || i > 248056)))); }   // vision tokens hidden (the photo is shown instead)
 function lastUser(ids) {
   let s = -1; for (let i = ids.length - 1; i >= 0; i--) if (ids[i] === IM_START) { if (text(ids.slice(i + 1, i + 3)).startsWith('user')) { s = i + 1; break; } }
   if (s < 0) return ''; let e = ids.indexOf(IM_END, s); if (e < 0) e = ids.length;
   return text(ids.slice(s, e)).replace(/^user\s*/, '');
 }
 function trim() { while (L.scrollHeight > L.clientHeight && L.children.length > 2) L.removeChild(L.firstChild); L.scrollTop = 1e9; }
-function render(done) { if (!out) return; out.textContent = text(gen).replace(/<think>\s*<\/think>\s*/g, ''); if (!done) { const c = document.createElement('span'); c.className = 'cur'; out.appendChild(c); } trim(); }
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function inl(s) { return esc(s).replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<i>$2</i>'); }
+function md(src) {   // small streaming-safe markdown: fences (open ones too), headings, bullets, bold, italic, inline code
+  const parts = src.split(/^```/m); let h = '';
+  parts.forEach((p, k) => {
+    if (k % 2) { const nl = p.indexOf('\n'), lang = nl < 0 ? p : p.slice(0, nl), body = nl < 0 ? '' : p.slice(nl + 1).replace(/\n$/, '');
+      h += '<span class="pre">' + (lang.trim() ? '<span class="lang">' + esc(lang.trim()) + '</span>\n' : '') + esc(body) + '</span>'; }
+    else h += p.split('\n').map(l => { let m;
+      if ((m = l.match(/^(#{1,6})\s+(.*)$/))) return '<span class="h' + (m[1].length === 1 ? ' h1' : '') + '">' + inl(m[2]) + '</span>';
+      if ((m = l.match(/^(\s*)[-*+]\s+(.*)$/))) return m[1] + '• ' + inl(m[2]);
+      return inl(l); }).join('\n').replace(/^\n/, k ? '' : '\n').replace(/^\n/, '');
+  });
+  return h;
+}
+function render(done) { if (!out) return; out.innerHTML = md(text(gen).replace(/<think>\s*<\/think>\s*/g, '')); if (!done) { const c = document.createElement('span'); c.className = 'cur'; out.appendChild(c); } trim(); }
 const f = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toFixed(d);
 function hud() {
   const live = st === 'decoding' && gen.length && t0 ? gen.length / ((performance.now() - t0) / 1000) : (last ? last.tps : null);
   H.innerHTML =
 `<b style="font-size:15px">OnePlus Nord · July 2020</b>
 6-year-old mid-range phone
-~$200 phone
+~$150 phone
 <b>Qwen4 35B-A3B</b> · 35B params in 12 GB
-256 experts, 8 active per token
+256 experts, 4 active per token
 on device
 
 status    <b>${st}</b>
 tok/s     <b>${f(live)}</b>
 tok/pass  <b>${f(st === 'decoding' && passes ? gen.length / passes : last && last.tpp, 2)}</b>
 tokens    <b>${st === 'decoding' ? gen.length : last ? last.n : '–'}</b>
+photo     <b>${st === 'reading photo' ? f((performance.now() - pAt) / 1000) + ' s' : ps == null ? '–' : f(ps) + ' s'}</b>
 prefill   <b>${pf == null ? '–' : f(pf, 2) + ' s'}</b>
 cpu       <b>${f(sys.cpu_c)} °C</b>
 skin      <b>${f(sys.skin_c)} °C</b>
@@ -57,8 +78,12 @@ os        Android 17 (LineageOS 24)`;
 }
 function onLine(l) {
   const tag = l[0], rest = l.slice(2), nums = () => rest.trim().split(/\s+/).map(Number);
-  if (tag === 'Q') {
-    const u = document.createElement('div'); u.className = 'u'; u.textContent = '> ' + lastUser(nums()); L.appendChild(u);
+  if (tag === 'S') {   // a photo arrived: show it while the vision encoder reads it
+    pu = document.createElement('div'); pu.className = 'u'; const im = new Image(); im.src = '/photo?t=' + Date.now(); pu.appendChild(im); L.appendChild(pu);
+    pAt = performance.now(); ps = null; st = 'reading photo'; trim();
+  } else if (tag === 'Q') {
+    const u = pu || document.createElement('div'); u.className = 'u'; u.appendChild(document.createTextNode('> ' + lastUser(nums()).trim())); if (!pu) L.appendChild(u);
+    if (pu) ps = (performance.now() - pAt) / 1000; pu = null;
     out = document.createElement('div'); out.className = 'a'; L.appendChild(out);
     gen = []; passes = 0; t0 = 0; pf = null; st = 'prefill'; render();
   } else if (tag === 'P') {
@@ -72,7 +97,7 @@ function onLine(l) {
   hud();
 }
 function poll() { fetch('/stats').then(r => r.json()).then(j => { sys = j; hud(); }).catch(() => {}); }
-function connect() { const es = new EventSource('/watch'); es.onmessage = e => onLine(e.data); es.onerror = () => { es.close(); setTimeout(connect, 2000); }; }
+function connect() { const es = new EventSource('/watch'); es.onmessage = e => onLine(e.data); es.onerror = () => { es.close(); setTimeout(() => location.reload(), 3000); }; }
 document.addEventListener('click', () => { const d = document.documentElement, fs = d.requestFullscreen || d.webkitRequestFullscreen; if (fs) { const r = fs.call(d); if (r && r.catch) r.catch(() => {}); } });
 hud(); setInterval(poll, 2000); setInterval(hud, 500); poll();
 fetch('/vocab.json').then(r => r.json()).then(v => { T = new Tok(v); connect(); });
