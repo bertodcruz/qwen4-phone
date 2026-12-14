@@ -96,7 +96,8 @@ typedef struct {
     // full attention
     Mat wq, wk, wv, wo;
     float *q_norm, *k_norm;
-    Mat idx_q, idx_k; float *idx_q_norm, *idx_k_norm;   // indexer (loaded, unused below 2k context)
+    Mat idx_q, idx_k; float *idx_q_norm, *idx_k_norm;   // (unused Mat slots)
+    float *iq_w, *ik_w;   // QSA indexer projections, f32 [idx_heads*idx_dim][n_embd] and [idx_dim][n_embd]; NULL = dense layer
     // ple
     int ple;
     Mat ple_key, ple_value;
@@ -116,6 +117,7 @@ typedef struct {
     int ple_layer, ple_ngram, ple_heads_per_ngram, ple_n_heads, ple_dim, ple_conv_k, ple_eos;
     uint64_t ple_mult[8], ple_off[32], ple_vocab[32];
     int idx_heads, idx_dim, idx_topk;
+    int qsa;   // QSA block size (compress ratio, 4 for Qwen4) when the indexer is loaded, else 0: dense attention everywhere
 
     GGUF g;
     const GTensor *tok_embd, *ple_tab;
@@ -143,6 +145,7 @@ typedef struct {
     float *ple_state;    // [hist][hc_dim]
     int   *tok_hist;     // tokens seen (for PLE n-grams)
     uint16_t *kc, *vc;   // [n_attn][max_ctx][n_kv*hd] fp16
+    uint16_t *ik, *ikp;  // QSA indexer keys, fp16: raw [n_attn][max_ctx][idx_dim], pooled [n_attn][max_ctx/qsa+1][idx_dim]
     int *lin_idx, *attn_idx;
     // speculative verification
     int spec, spec_N, pending, cur_buf, n_lin;
@@ -164,6 +167,7 @@ int  forward(Model *m, State *s, const int *tokens, int N, float *logits, bool a
 void spec_commit(const Model *m, State *st, int a);
 void state_copy(const Model *m, State *d, const State *s, int is_mtp);
 size_t nord_lock_anon(void);
+void state_copy_nokv(const Model *m, State *d, const State *s);   // all but the KV rows
 void state_copy_prefix(const Model *m, State *d, const State *s, int is_mtp);   // different max_ctx ok, copies n_past rows
 int  model_load_mtp(Model *m, const char *path, const char *vocab_path);
 State *mtp_state_new(const Model *m, int max_ctx);

@@ -25,14 +25,32 @@ Drafter *drafter_ngram(int maxng, int ngmin) {
 }
 
 // ---------------- MTP head ----------------
+// H: the target's hidden rows the MTP head pairs with tokens (row p-1 goes with token p). Only rows mv-1 .. n_past are
+// ever read again, so H is a ring of R rows (32 KB a row): context length no longer costs H memory. observe() catches
+// the MTP up before the ring would overwrite a row it still needs, so this holds in every caller; below R tokens of lag
+// (all prompts under R tokens) the catch-up runs exactly when and how it did before.
+#define MTP_RING 2048
 typedef struct {
     Model *m; State *ms, *ms0, *mse; float *H; int HE, mv, mv0, chain, max_ctx; float pth, pskip; float *hb;
+    int R; float *hz, *hg, *h0;   // ring rows, a zero row (row -1), gather scratch (NORD_MAXT rows), row mv0-1 for mt_reset
     int prompt_done;
     int last_nd; float ema, a_lo, a_pth, a_rate;   // adaptive stop (NORD_PTH_ADAPT="pth_hi:ema_lo:rate"): pth -> pth_hi while EMA accept < ema_lo
 } MT;
+static float *hrow(MT *x, int r) { return r < 0 ? x->hz : x->H + (size_t)(r % x->R) * x->HE; }
+// the n rows p-1 .. p+n-2 that mtp_forward pairs with tokens p .. p+n-1, contiguous (gathered from the ring)
+static const float *hrows(MT *x, int p, int n) {
+    for (int j = 0; j < n; j++) memcpy(x->hg + (size_t)j * x->HE, hrow(x, p - 1 + j), (size_t)x->HE * 4);
+    return x->hg;
+}
+static void mt_catchup(MT *x, const int *ctx, int np) {   // MTP KV through position np-1 (prefill style: no logits)
+    for (int p = x->mv; p < np; p += NORD_MAXT) { int n = np - p < NORD_MAXT ? np - p : NORD_MAXT; mtp_forward(x->m, x->ms, ctx + p, hrows(x, p, n), n, p, NULL, 0, NULL); }
+    if (np > x->mv) x->mv = np;
+}
 static void mt_observe(Drafter *d, const int *t, const float *h, int p, int n) {
-    MT *x = d->self; (void)t;
-    memcpy(x->H + (size_t)p * x->HE, h, (size_t)n * x->HE * 4);
+    MT *x = d->self;
+    // rows mv-1 .. p+n-1 must fit in the ring: else catch up to p first (every caller passes t = its context + p)
+    if (p + n - x->mv + 1 > x->R) mt_catchup(x, t - p, p);
+    for (int j = 0; j < n; j++) memcpy(hrow(x, p + j), h + (size_t)j * x->HE, (size_t)x->HE * 4);
     if (x->last_nd > 0) { float r = (float)(n - 1) / x->last_nd; if (r > 1) r = 1; x->ema += x->a_rate * (r - x->ema); x->last_nd = 0; }
 }
 static int mt_draft(Drafter *d, const int *ctx, int len, int K, int *out) {
@@ -42,7 +60,7 @@ static int mt_draft(Drafter *d, const int *ctx, int len, int K, int *out) {
     // catch the MTP KV up: position p pairs token ctx[p] with the target row of p-1
     for (int p = x->mv; p <= P; p += NORD_MAXT) {
         int n = P + 1 - p < NORD_MAXT ? P + 1 - p : NORD_MAXT;
-        tok = mtp_forward(m, x->ms, ctx + p, x->H + (size_t)(p - 1) * HE, n, p, x->hb, p + n > P, &pm); nlast = n; mtp_prof[8]++;
+        tok = mtp_forward(m, x->ms, ctx + p, hrows(x, p, n), n, p, x->hb, p + n > P, &pm); nlast = n; mtp_prof[8]++;
     }
     double tc = now_sec(); mtp_prof[5] += tc - t0;
     if (nlast > 1) memmove(x->hb, x->hb + (size_t)(nlast - 1) * HE, HE * 4);
@@ -58,15 +76,17 @@ static int mt_draft(Drafter *d, const int *ctx, int len, int K, int *out) {
 }
 static void mt_reset(Drafter *d) {
     MT *x = d->self; x->ema = 1; x->last_nd = 0;
-    if (!x->ms0) { x->ms0 = mtp_state_new(x->m, x->max_ctx); state_copy(x->m, x->ms0, x->ms, 1); x->mv0 = x->mv; }
-    else { state_copy(x->m, x->ms, x->ms0, 1); x->mv = x->mv0; }
+    if (!x->ms0) { x->ms0 = mtp_state_new(x->m, x->max_ctx); state_copy(x->m, x->ms0, x->ms, 1); x->mv0 = x->mv;
+                   x->h0 = malloc((size_t)x->HE * 4); memcpy(x->h0, hrow(x, x->mv0 - 1), (size_t)x->HE * 4); }
+    else { state_copy(x->m, x->ms, x->ms0, 1); x->mv = x->mv0; if (x->mv0 > 0) memcpy(hrow(x, x->mv0 - 1), x->h0, (size_t)x->HE * 4); }
 }
 Drafter *drafter_mtp(Model *m, int max_ctx, int chain, float pth, float pskip) {
     Drafter *d = calloc(1, sizeof *d); MT *x = calloc(1, sizeof *x);
     x->m = m; x->max_ctx = max_ctx; x->HE = m->hc * m->n_embd; x->chain = chain; x->pth = pth; x->pskip = pskip;
     x->ema = 1; { const char *e = getenv("NORD_PTH_ADAPT"); if (e) sscanf(e, "%f:%f:%f", &x->a_pth, &x->a_lo, &x->a_rate); }
     x->ms = mtp_state_new(m, max_ctx); x->mse = mtp_state_new(m, max_ctx);
-    x->H = calloc((size_t)(max_ctx + 1 + NORD_MAXT) * x->HE, 4); x->H += x->HE;   // H[-1] = zeros
+    x->R = max_ctx + 1 + NORD_MAXT < MTP_RING ? max_ctx + 1 + NORD_MAXT : MTP_RING;
+    x->H = calloc((size_t)x->R * x->HE, 4); x->hz = calloc(x->HE, 4); x->hg = malloc((size_t)NORD_MAXT * x->HE * 4);
     x->hb = malloc((size_t)NORD_MAXT * x->HE * 4);
     d->observe = mt_observe; d->draft = mt_draft; d->reset = mt_reset; d->self = x; return d;
 }
@@ -74,8 +94,7 @@ void drafter_mtp_set(Drafter *d, int chain, float pth, float pskip) { MT *x = d-
 // run the MTP over the prompt now (part of prefill), so the first draft has no catch-up to do
 void drafter_mtp_prefill(Drafter *d, const int *ctx, int np) {
     MT *x = d->self;
-    for (int p = x->mv; p < np; p += NORD_MAXT) { int n = np - p < NORD_MAXT ? np - p : NORD_MAXT; mtp_forward(x->m, x->ms, ctx + p, x->H + (size_t)(p - 1) * x->HE, n, p, NULL, 0, NULL); }
-    x->mv = np;
+    mt_catchup(x, ctx, np); x->mv = np;
 }
 
 // ---------------- chain ----------------
@@ -99,7 +118,7 @@ void *drafter_mtp_save(Drafter *d, void *snap, int max_ctx) {
     MT *x = d->self; State *s = snap ? snap : mtp_state_new(x->m, max_ctx);
     x->ms->n_past = x->mv; state_copy_prefix(x->m, s, x->ms, 1); s->n_past = x->mv;
     if (!s->h_out) s->h_out = malloc((size_t)x->HE * 4);   // the target row the next catch-up pairs with: later requests may overwrite H
-    memcpy(s->h_out, x->H + (size_t)(x->mv - 1) * x->HE, (size_t)x->HE * 4); return s;
+    memcpy(s->h_out, hrow(x, x->mv - 1), (size_t)x->HE * 4); return s;
 }
 void drafter_mtp_restore(Drafter *d, void *snap) { MT *x = d->self; State *s = snap; state_copy_prefix(x->m, x->ms, s, 1); x->mv = s->n_past;
-    if (s->h_out && x->mv > 0) memcpy(x->H + (size_t)(x->mv - 1) * x->HE, s->h_out, (size_t)x->HE * 4); }
+    if (s->h_out && x->mv > 0) memcpy(hrow(x, x->mv - 1), s->h_out, (size_t)x->HE * 4); }

@@ -4,7 +4,8 @@
 # usage: push_chunked.sh LOCAL_FILE REMOTE_DIR
 set -u
 SRC=$1; DST=$2; NAME=$(basename "$SRC")
-USB=${SERIAL:-}; WIFI=$(adb devices | awk '/^10\./{print $1; exit}')
+# the phone push.sh names (ADB_SERIAL), and over Wi-Fi only that same phone (WIFI_SERIAL): never another phone adb sees
+USB=${ADB_SERIAL:-${SERIAL:-}}; WIFI=${WIFI_SERIAL:-}
 CH=/data/nord/chunks/$NAME; mkdir -p "$CH"
 [ -f "$CH/.split-done" ] || { rm -f "$CH"/part_*; split -b 1G -d -a 2 "$SRC" "$CH/part_"; sha256sum "$SRC" | cut -d' ' -f1 > "$CH/sha256"; touch "$CH/.split-done"; }
 any() { for s in $USB $WIFI; do adb -s $s get-state >/dev/null 2>&1 && { echo $s; return; }; done; }

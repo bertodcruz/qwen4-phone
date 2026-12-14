@@ -195,6 +195,10 @@ State *state_new(const Model *m, int max_ctx) {
     s->tok_hist = calloc(max_ctx + MAXT, sizeof(int));
     size_t kvn = (size_t)na * max_ctx * m->n_head_kv * m->head_dim;
     s->kc = calloc(kvn, 2); s->vc = calloc(kvn, 2);
+    if (m->qsa && na) {   // QSA indexer keys, like the KV: calloc'd, pages touched as the context grows (~3.2 KB/token)
+        s->ik = calloc((size_t)na * max_ctx * m->idx_dim, 2);
+        s->ikp = calloc((size_t)na * (max_ctx / m->qsa + 1) * m->idx_dim, 2);
+    }
     s->n_lin = nl;
     s->gdn_buf = calloc((size_t)2 * nl * NORD_MAXV * (conv_dim + 2 * m->ssm_dt_rank), 4);   // spec passes only (N <= NORD_MAXV)
     s->conv_save = calloc((size_t)nl * (m->ssm_d_conv - 1) * conv_dim, 4);
@@ -656,16 +660,117 @@ static void embed_row(const Model *m, int tok, int idx, float *r) {
     }
     dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tok * gt_row_bytes(m->tok_embd->type, m->n_embd), r, m->n_embd);
 }
-typedef struct { const Model *m; const State *st; int ai, N, pos0; } AttCtx;
+// ------------------------------------------------------------------ QSA: Qwen4 sparse attention (llama.cpp qwen4exp build_qsa_sel)
+// Every full-attention layer has an indexer. Cells are grouped in blocks of qsa (4) in sequence order; a block's key is the
+// mean of its cells' raw indexer keys, RMS-normed and roped at its first cell. The token at cell r sees the (r+1)/qsa
+// complete blocks, scores each as sum over the indexer heads of relu(q.k)/sqrt(idx_dim), q = RMS-normed, roped query, and
+// attends only to the cells of its top idx_topk/qsa blocks plus its incomplete tail ((r+1) % qsa cells ending at r).
+// Up to idx_topk cells every block is picked, so attention is the plain dense one (that path is kept as is).
+static inline float dotf(const float *a, const float *b, int n) {
+#if defined(__aarch64__)
+    float32x4_t s0 = vdupq_n_f32(0), s1 = s0; int i = 0;
+    for (; i + 8 <= n; i += 8) { s0 = vfmaq_f32(s0, vld1q_f32(a + i), vld1q_f32(b + i)); s1 = vfmaq_f32(s1, vld1q_f32(a + i + 4), vld1q_f32(b + i + 4)); }
+    float s = vaddvq_f32(vaddq_f32(s0, s1)); for (; i < n; i++) s += a[i] * b[i]; return s;
+#else
+    float s = 0; for (int i = 0; i < n; i++) s += a[i] * b[i]; return s;
+#endif
+}
+static void rpos3(int idx, int p[3]);
+typedef struct {
+    const Model *m; const Layer *L; State *st; int ai, N, pos0, R, nblk, ntop, cstride;
+    const float *x; float *proj, *score; int *cells, *ncell;
+} QsaCtx;
+#define QSA_RCH 64
+static void qsa_proj_unit(void *vc, int u, int tid) {   // indexer projections, QSA_RCH output rows of one token
+    (void)tid; QsaCtx *c = vc; const int E = c->m->n_embd, HQ = c->m->idx_heads * c->m->idx_dim, nch = c->R / QSA_RCH;
+    const int t = u / nch, r0 = (u % nch) * QSA_RCH; const float *x = c->x + (size_t)t * E;
+    for (int r = r0; r < r0 + QSA_RCH; r++)
+        c->proj[(size_t)t * c->R + r] = dotf(r < HQ ? c->L->iq_w + (size_t)r * E : c->L->ik_w + (size_t)(r - HQ) * E, x, E);
+}
+#define QSA_BCH 256
+static void qsa_score_unit(void *vc, int u, int tid) {   // scores of QSA_BCH blocks for one token
+    (void)tid; QsaCtx *c = vc; const Model *m = c->m; const int D = m->idx_dim, HI = m->idx_heads, nch = (c->nblk + QSA_BCH - 1) / QSA_BCH;
+    const int t = u / nch, b0 = (u % nch) * QSA_BCH, nv = (c->pos0 + t + 1) / m->qsa;
+    if (nv <= c->ntop) return;   // dense token: every block is picked
+    const float *q = c->proj + (size_t)t * c->R, sc = 1.0f / sqrtf((float)D);
+    const uint16_t *kp = c->st->ikp + (size_t)c->ai * (c->st->max_ctx / m->qsa + 1) * D;
+    float kb[512];
+    for (int b = b0; b < b0 + QSA_BCH && b < nv; b++) {
+        const uint16_t *k = kp + (size_t)b * D; for (int i = 0; i < D; i++) kb[i] = fp16_to_f32(k[i]);
+        float s = 0; for (int h = 0; h < HI; h++) { float d = dotf(q + (size_t)h * D, kb, D); if (d > 0) s += d; }
+        c->score[(size_t)t * c->nblk + b] = s * sc;
+    }
+}
+static void qsa_pick_unit(void *vc, int t, int tid) {   // top ntop blocks of one token -> its cell list (ascending)
+    (void)tid; QsaCtx *c = vc; const int P = c->m->qsa, pos = c->pos0 + t, nv = (pos + 1) / P;
+    if (nv <= c->ntop) { c->ncell[t] = -1; return; }
+    const float *sc = c->score + (size_t)t * c->nblk;
+    int *ix = malloc((size_t)nv * 4); for (int b = 0; b < nv; b++) ix[b] = b;
+    int lo = 0, hi = nv - 1, k = c->ntop - 1;   // quickselect: ix[0..ntop) = the ntop largest scores (any order)
+    while (lo < hi) {
+        float pv = sc[ix[(lo + hi) / 2]]; int i = lo, j = hi;
+        while (i <= j) { while (sc[ix[i]] > pv) i++; while (sc[ix[j]] < pv) j--; if (i <= j) { int tmp = ix[i]; ix[i] = ix[j]; ix[j] = tmp; i++; j--; } }
+        if (k <= j) hi = j; else if (k >= i) lo = i; else break;
+    }
+    // ascending blocks (cache-friendly KV reads): mark, then sweep
+    unsigned char *mark = calloc(nv, 1); for (int i = 0; i < c->ntop; i++) mark[ix[i]] = 1;
+    int *cl = c->cells + (size_t)t * c->cstride, n = 0;
+    for (int b = 0; b < nv; b++) if (mark[b]) for (int i = 0; i < P; i++) cl[n++] = b * P + i;
+    for (int i = nv * P; i <= pos; i++) cl[n++] = i;   // the incomplete tail, ending at the token itself
+    c->ncell[t] = n; free(ix); free(mark);
+}
+static void rope(float *x, int pos, int n_dims, float base);
+static void rope3(float *x, const int p[3], int n_dims, float base);
+// indexer keys of this pass's tokens (raw, and pooled for every block they complete), then the cell lists of the tokens
+// past idx_topk cells. Returns 0 when every token of the pass is still dense.
+static int qsa_select(const Model *m, const Layer *L, State *st, int ai, int N, const float *x, int **cells, int **ncell, int *cstride) {
+    const int D = m->idx_dim, HI = m->idx_heads, P = m->qsa, pos0 = st->n_past, R = (HI + 1) * D;
+    static float *proj; static int *cbuf, *nbuf, ccap; static float *sbuf; static size_t scap;
+    if (!proj) proj = malloc((size_t)NORD_MAXT * R * 4);
+    QsaCtx c = { m, L, st, ai, N, pos0, R, 0, m->idx_topk / P, 0, x, proj, NULL, NULL, NULL };
+    pool_run(qsa_proj_unit, &c, N * (R / QSA_RCH));
+    uint16_t *ik = st->ik + (size_t)ai * st->max_ctx * D, *ikp = st->ikp + (size_t)ai * (st->max_ctx / P + 1) * D;
+    float pk[512];
+    for (int t = 0; t < N; t++) {
+        const int pos = pos0 + t; float *k = proj + (size_t)t * R + HI * D;
+        for (int i = 0; i < D; i++) ik[(size_t)pos * D + i] = f32_to_fp16(k[i]);
+        if ((pos + 1) % P) continue;
+        const int b = pos / P, first = b * P;   // block b complete: pool, norm, rope at its first cell
+        for (int i = 0; i < D; i++) { float a = 0; for (int j = 0; j < P; j++) a += fp16_to_f32(ik[(size_t)(first + j) * D + i]); pk[i] = a / P; }
+        float sc = rms_scale(pk, D, m->eps); for (int i = 0; i < D; i++) pk[i] = pk[i] * sc * L->idx_k_norm[i];
+        if (nord_nimg) { int rp[3]; rpos3(first, rp); rope3(pk, rp, m->rope_dims, m->rope_base); } else rope(pk, first, m->rope_dims, m->rope_base);
+        for (int i = 0; i < D; i++) ikp[(size_t)b * D + i] = f32_to_fp16(pk[i]);
+    }
+    if ((pos0 + N) / P <= c.ntop) return 0;   // no token of this pass is past the top-k: dense
+    for (int t = 0; t < N; t++) {   // indexer queries: per head RMS norm, rope at the token
+        const int pos = pos0 + t; int rp[3]; if (nord_nimg) rpos3(pos, rp);
+        for (int h = 0; h < HI; h++) {
+            float *q = proj + (size_t)t * R + h * D, sc = rms_scale(q, D, m->eps);
+            for (int i = 0; i < D; i++) q[i] = q[i] * sc * L->idx_q_norm[i];
+            if (nord_nimg) rope3(q, rp, m->rope_dims, m->rope_base); else rope(q, pos, m->rope_dims, m->rope_base);
+        }
+    }
+    c.nblk = (pos0 + N) / P; c.cstride = c.ntop * P + P;
+    if ((size_t)N * c.nblk > scap) { free(sbuf); scap = (size_t)N * c.nblk; sbuf = malloc(scap * 4); }
+    if (!cbuf || c.cstride > ccap) { free(cbuf); free(nbuf); ccap = c.cstride; cbuf = malloc((size_t)NORD_MAXT * ccap * 4); nbuf = malloc(NORD_MAXT * 4); }
+    c.score = sbuf; c.cells = cbuf; c.ncell = nbuf;
+    pool_run(qsa_score_unit, &c, N * ((c.nblk + QSA_BCH - 1) / QSA_BCH));
+    pool_run(qsa_pick_unit, &c, N);
+    *cells = cbuf; *ncell = nbuf; *cstride = c.cstride;
+    return 1;
+}
+
+typedef struct { const Model *m; const State *st; int ai, N, pos0; const int *cells, *ncell; int cstride; } AttCtx;   // cells: QSA lists (NULL = dense)
 static void attn_unit(void *vc, int u, int tid) {
     (void)tid; AttCtx *c = vc; const Model *m = c->m; const State *st = c->st;
     const int H = m->n_head, D = m->head_dim, HKV = m->n_head_kv, t = u / H, h = u % H, kvh = h / (H / HKV);
-    const int npos = c->pos0 + t + 1; const float scale = 1.0f / sqrtf((float)D);
+    const int *cl = c->cells && c->ncell[t] >= 0 ? c->cells + (size_t)t * c->cstride : NULL;   // this token's QSA cells
+    const int npos = cl ? c->ncell[t] : c->pos0 + t + 1; const float scale = 1.0f / sqrtf((float)D);
     const float *q = W.q + (size_t)t * 2 * H * D + h * 2 * D;
     const uint16_t *kc = st->kc + (size_t)c->ai * st->max_ctx * HKV * D, *vc2 = st->vc + (size_t)c->ai * st->max_ctx * HKV * D;
     float *sc = malloc(npos * 4), mx = -INFINITY;
     for (int p = 0; p < npos; p++) {
-        const uint16_t *k = kc + ((size_t)p * HKV + kvh) * D; float s = 0;
+        const uint16_t *k = kc + ((size_t)(cl ? cl[p] : p) * HKV + kvh) * D; float s = 0;
 #if defined(__aarch64__)
         float32x4_t a0 = vdupq_n_f32(0), a1 = a0;
         for (int i = 0; i < D; i += 8) {
@@ -687,7 +792,7 @@ static void attn_unit(void *vc, int u, int tid) {
     for (int p = 0; p < npos; p++) { sc[p] = expf(sc[p] - mx); sum += sc[p]; }
     float inv = 1.0f / (float)sum, acc[512] = { 0 };
     for (int p = 0; p < npos; p++) {
-        const uint16_t *v = vc2 + ((size_t)p * HKV + kvh) * D; float w = sc[p] * inv;
+        const uint16_t *v = vc2 + ((size_t)(cl ? cl[p] : p) * HKV + kvh) * D; float w = sc[p] * inv;
 #if defined(__aarch64__)
         for (int i = 0; i < D; i += 8) {
             float16x8_t vh = vld1q_f16((const __fp16 *)v + i);
@@ -731,7 +836,8 @@ static void layer_attn(Model *m, State *st, int il, int N, const float *x, float
             for (int i = 0; i < D; i++) { kc[i] = f32_to_fp16(k[i]); vc[i] = f32_to_fp16(v[i]); }
         }
     }
-    AttCtx ac = { m, st, ai, N, st->n_past };
+    AttCtx ac = { m, st, ai, N, st->n_past, NULL, NULL, 0 };
+    if (st->ik && L->iq_w) { int *cells, *ncell, cs; if (qsa_select(m, L, st, ai, N, x, &cells, &ncell, &cs)) { ac.cells = cells; ac.ncell = ncell; ac.cstride = cs; } }
     pool_run(attn_unit, &ac, N * H);
     double t2 = now_sec(); prof_t[P_ATTN] += t2 - t1;
     Act b; quant_rows(&W.a_mid, mat_act_type(&L->wo), W.att, H * D, N, H * D, &b);
@@ -1056,6 +1162,7 @@ int mtp_forward(Model *m, State *ms, const int *tokens, const float *h, int N, i
 }
 
 // copy the decode state (after a prefill) so several decode configs can start from the same point
+static void qsa_copy(const Model *m, State *d, const State *s, int na);
 // copy s into d where the two may have different max_ctx (only the first s->n_past KV rows); d->max_ctx >= s->n_past
 void state_copy_prefix(const Model *m, State *d, const State *s, int is_mtp) {
     int na = 0, nl = 0; for (int i = 0; i < m->n_layer; i++) { if (m->L[i].recurrent) nl++; else na++; }
@@ -1065,6 +1172,7 @@ void state_copy_prefix(const Model *m, State *d, const State *s, int is_mtp) {
         memcpy(d->kc + (size_t)a * d->max_ctx * row, s->kc + (size_t)a * s->max_ctx * row, (size_t)s->n_past * row * 2);
         memcpy(d->vc + (size_t)a * d->max_ctx * row, s->vc + (size_t)a * s->max_ctx * row, (size_t)s->n_past * row * 2);
     }
+    if (!is_mtp && d->ik && s->ik) qsa_copy(m, d, s, na);
     if (!is_mtp) {
         int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
         memcpy(d->gdn_state, s->gdn_state, (size_t)nl * m->ssm_dt_rank * S * S * 4);
@@ -1072,6 +1180,25 @@ void state_copy_prefix(const Model *m, State *d, const State *s, int is_mtp) {
         memcpy(d->ple_state, s->ple_state, (size_t)(m->ple_conv_k - 1) * m->ple_ngram * m->hc * m->n_embd * 4);
         memcpy(d->tok_hist, s->tok_hist, (size_t)s->n_past * sizeof(int));
     }
+    d->n_past = s->n_past; d->pending = 0; d->spec = 0;
+}
+// QSA keys of the first n_past cells (raw) and their complete blocks (pooled); the two states may differ in max_ctx
+static void qsa_copy(const Model *m, State *d, const State *s, int na) {
+    const size_t D = m->idx_dim, nb = (size_t)s->n_past / m->qsa;
+    for (int a = 0; a < na; a++) {
+        memcpy(d->ik + (size_t)a * d->max_ctx * D, s->ik + (size_t)a * s->max_ctx * D, (size_t)s->n_past * D * 2);
+        memcpy(d->ikp + (size_t)a * (d->max_ctx / m->qsa + 1) * D, s->ikp + (size_t)a * (s->max_ctx / m->qsa + 1) * D, nb * D * 2);
+    }
+}
+// everything but the KV rows (recurrent GDN/conv/PLE states, token history, position): for a snapshot whose KV rows are
+// still in the live state, so saving and restoring it costs a few MB whatever the context length
+void state_copy_nokv(const Model *m, State *d, const State *s) {
+    int nl = 0; for (int i = 0; i < m->n_layer; i++) if (m->L[i].recurrent) nl++;
+    int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
+    memcpy(d->gdn_state, s->gdn_state, (size_t)nl * m->ssm_dt_rank * S * S * 4);
+    memcpy(d->conv_state, s->conv_state, (size_t)nl * (m->ssm_d_conv - 1) * conv_dim * 4);
+    memcpy(d->ple_state, s->ple_state, (size_t)(m->ple_conv_k - 1) * m->ple_ngram * m->hc * m->n_embd * 4);
+    memcpy(d->tok_hist, s->tok_hist, (size_t)s->n_past * sizeof(int));
     d->n_past = s->n_past; d->pending = 0; d->spec = 0;
 }
 void state_copy(const Model *m, State *d, const State *s, int is_mtp) {
@@ -1082,6 +1209,7 @@ void state_copy(const Model *m, State *d, const State *s, int is_mtp) {
         const size_t row = (size_t)m->n_head_kv * m->head_dim, lay = (size_t)s->max_ctx * row, used = (size_t)s->n_past * row;
         for (int a = 0; a < na; a++) { memcpy(d->kc + a * lay, s->kc + a * lay, used * 2); memcpy(d->vc + a * lay, s->vc + a * lay, used * 2); }
     }
+    if (!is_mtp && d->ik && s->ik) qsa_copy(m, d, s, na);
     if (!is_mtp) {
         memcpy(d->gdn_state, s->gdn_state, (size_t)nl * m->ssm_dt_rank * S * S * 4);
         memcpy(d->conv_state, s->conv_state, (size_t)nl * (m->ssm_d_conv - 1) * conv_dim * 4);
