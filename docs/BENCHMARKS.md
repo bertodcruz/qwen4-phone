@@ -37,16 +37,30 @@ Columns:
 
 ## Held-out next-token agreement (already measured)
 
-Same models on `calib/heldout/ho60.txt` (76 chunks × 512 tokens, text not used for tuning), vs Q8_0 logits at 8 experts:
+Same models on `calib/heldout/ho60.txt` (76 chunks × 512 tokens), vs Q8_0 logits at 8 experts.
 
-| Model | Same top token | Mean KLD | Perplexity | Log |
+**Correction (14 Dec).** We first described ho60 as text not used for tuning. That was not fully true. 17 of its 76 chunks
+share a run of 48 or more tokens with `calib/mix/codechat.txt`, which the phone build used for calibration and distillation.
+The overlap is browser-agent material: the same checker system prompt and the same test-site page snapshots.
+The "clean" columns drop those 17 chunks and score the other 59 from the same logs, so no number was re-run.
+- Tool: `quant/s3/ho60_clean.py`.
+- Chunk list and reasons: `quant/logs/ho60-clean.json`.
+
+The benchmark scores above are not affected. Those questions were never in any training text.
+From here on, held-out comparisons use the clean split.
+
+| Model | Same top token (all 76 / clean 59) | Mean KLD (all / clean) | Perplexity (all) | Log |
 |---|---|---|---|---|
 | Full Q8_0, 8 experts | 100% (reference) | 0 | 2.165 | — |
-| Phone build, 4 experts (fast mode) | 87.42% | 0.320 | 2.457 | `quant/logs/kldho-r9-top4.log` |
-| Phone build, 8 experts | 90.46% | 0.196 | 2.177 | `quant/logs/kldho-r9v3hi.log` |
-| Full Q8_0, 4 experts | 86.71% | 0.302 | 2.574 | `quant/logs/kldho-q8-top4.log` |
-| Desktop IQ3_XXS-Q8, 8 experts | 92.97% | 0.110 | 2.216 | `quant/logs/kldho-gguf-IQ3_XXS-Q8.log` |
-| Desktop IQ2_S-Q8, 8 experts | 90.70% | 0.178 | 2.304 | `quant/logs/kldho-gguf-IQ2_S-Q8.log` |
+| Phone build, 4 experts (fast mode) | 87.42% / 88.38% | 0.320 / 0.325 | 2.457 | `quant/logs/kldho-r9-top4.log` |
+| Phone build, 8 experts | 90.46% / 90.97% | 0.196 / 0.208 | 2.177 | `quant/logs/kldho-r9v3hi.log` |
+| Full Q8_0, 4 experts | 86.71% / 88.14% | 0.302 / 0.291 | 2.574 | `quant/logs/kldho-q8-top4.log` |
+| Desktop IQ3_XXS-Q8, 8 experts | 92.97% / 93.21% | 0.110 / 0.118 | 2.216 | `quant/logs/kldho-gguf-IQ3_XXS-Q8.log` |
+| Desktop IQ2_S-Q8, 8 experts | 90.70% / 91.17% | 0.178 / 0.193 | 2.304 | `quant/logs/kldho-gguf-IQ2_S-Q8.log` |
+
+On the clean split, KLD rises for the phone build and the desktop quants alike, and the ranking stays the same.
+The one claim that weakens is about the 4-expert fast mode. On all chunks the phone build led Q8_0 at 4 experts by
+0.7 points of same-top. On the clean split the lead is 0.2 points, and its KLD is higher (0.325 vs 0.291).
 
 ## What it shows
 
@@ -57,8 +71,8 @@ GSM8K, HumanEval and MBPP, and 29 on IFEval, mostly through arithmetic slips ("1
 loops under greedy decoding (98 of 541 answers hit the length cap, vs 21 for the full model). The full Q8_0 model at 4
 experts shows the same pattern (−3.6, −14, −11, −11, −24), so most of that cost belongs to the 4-expert speed setting, not
 to the 2-bit compression. The phone build's own share is the gap between those two columns: 2–5 points (MMLU 4.6). On
-held-out text the phone build at 4 experts is slightly ahead of Q8_0 at 4 experts (87.4% vs 86.7% same top token), which
-points to its retrained 256-expert router.
+held-out text the phone build at 4 experts is level with Q8_0 at 4 experts (88.4% vs 88.1% same top token on the clean
+split). The 87.4% vs 86.7% lead first reported here was partly from chunks that overlap the phone build's calibration text.
 
 For scale: the stock llama.cpp desktop quants with 2–3-bit experts and Q8_0 everything else (IQ2_S-Q8, IQ3_XXS-Q8, 25–27 GB)
 are within 1–5 points of full Q8_0 at 8 experts. The phone build at 8 experts trails them by 2–8 points on GSM8K and code.

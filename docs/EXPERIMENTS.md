@@ -3,6 +3,21 @@
 Short results of each idea tried after the first release, with the numbers that decided it. Every number is from
 held-out text (`calib/heldout/ho60.txt`, vs Q8_0 at 8 experts) or the benchmarks in [BENCHMARKS.md](BENCHMARKS.md).
 
+## Held-out text overlapped calibration text (14 Dec): corrected, clean split from now on
+
+17 of ho60's 76 chunks share runs of 48 to 511 tokens with `calib/mix/codechat.txt`, which the phone build used for
+calibration and distillation. The overlap is browser-agent material: the same checker system prompt and the same test-site
+page snapshots. On the 59 clean chunks the phone build at 8 experts scores 90.97% same top token and KLD 0.208.
+On all 76 chunks it scored 90.46% / 0.196. Every result below that quotes ho60 used all 76 chunks.
+From now on builds are compared on the clean split (`quant/s3/ho60_clean.py`), and new distillation runs drop any training
+chunk that shares 48 or more tokens with ho60 (`train_k4.py --exclude`). [BENCHMARKS.md](BENCHMARKS.md) has the corrected
+table. The benchmark scores were not affected.
+
+| ho60, 8 experts | all 76 chunks | clean 59 chunks |
+|---|---|---|
+| phone build | 90.46% / 0.196 | 90.97% / 0.208 |
+| mixB (below) | 88.81% / 0.248 | 89.82% / 0.259 |
+
 ## Repetition-loop counter (14 Dec)
 
 `bench/loops.py` counts an answer as a loop when it hit the length cap and its last 60 characters appear 3 or more
