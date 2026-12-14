@@ -109,26 +109,32 @@ The engine keeps the `--nvq-hot` busiest experts of each layer in RAM (ranked by
 expert is read from flash when a token routes to it. Fewer hot experts means less memory and more flash reads per token.
 The answers do not change: the hot set is only a cache.
 
-OnePlus Nord (2020, Snapdragon 765G, 12 GB, UFS 2.1), 8 experts per token. The phone build is unchanged; only
-`--nvq-hot` changes:
+OnePlus Nord (2020, Snapdragon 765G, 12 GB, UFS 2.1, LineageOS), 8 experts per token, cooler on. The phone build is
+unchanged; only `--nvq-hot` changes:
 
-| Experts in RAM per layer | Expert bytes in RAM | Flash reads per token | Phone memory used | Engine anon memory | Code tok/s (2 runs) | Same answers as 192 |
-|---|---|---|---|---|---|---|
-| 192 (default) | 6.48 GB | 19 MB | — | — | — | reference |
-| 64 | 2.16 GB | 129 MB | — | — | — | — |
-| 32 | 1.08 GB | 186 MB | — | — | — | — |
-| 16 | 0.54 GB | 223 MB | — | — | — | — |
+| Experts in RAM per layer | Expert bytes in RAM | Flash reads per token | Engine memory | Engine RSS | 1 GB huge pages in use | Code tok/s (2 runs) | Same answers as 192 |
+|---|---|---|---|---|---|---|---|
+| 192 (default) | 6.48 GB | 19 MB | 9.2 GB | 1.25 GB | 8 | 7.05 / 6.99 | reference |
+| 64 | 2.16 GB | 129 MB | 5.2 GB | 1.17 GB | 4 | 3.81 / 3.88 | 5 of 5 |
+| 32 | 1.08 GB | 186 MB | 4.2 GB | 1.16 GB | 3 | 2.96 / 2.92 | 5 of 5 |
+| 16 | 0.54 GB | 223 MB | 3.2 GB | 1.18 GB | 2 | 2.57 / 2.55 | 5 of 5 |
 
 - **Expert bytes in RAM:** hot experts × 40 layers × 0.843 MB (gate, up and down NVQ2 blobs).
 - **Flash reads per token:** an upper bound. Every pick of an expert outside the hot set counts as a full read
   (8 picks × 40 layers, traffic from 65k calibration tokens). The page cache saves part of it.
-- **Phone memory used:** the drop in the phone's available memory (`MemAvailable`, /proc/meminfo) from before the
-  server starts to after it has answered.
-- **Engine anon memory:** the server process's anonymous memory (`Pss_Anon`, /proc/PID/smaps_rollup). This is memory
-  the phone cannot reclaim.
-- **Code tok/s:** the two code prompts of the speed table, 200-token answers, run twice.
-- **Same answers:** greedy decoding, so with the same build every answer should match the 192 run word for word.
-  This column checks that.
+- **Engine memory:** engine RSS plus the 1 GB huge pages it uses for the hot experts. The phone reserves the huge-page
+  pool at boot, so that part never shows up in the phone's available memory. The drop in `MemAvailable` was 604 to
+  684 MB at every hot count, which counts only the non-huge-page part.
+- **Code tok/s:** one code prompt (a palindrome function), 300 tokens, temperature 0, run twice. This is not the prompt
+  set of the speed table above.
+- **Same answers:** 5 prompts at temperature 0, 120 tokens each, compared word for word with the 192 run.
+
+The answers matched at every hot count: holding fewer experts in RAM saves memory without changing what the model says.
+It costs speed on this phone's UFS 2.1 flash: 7.0 tok/s at 192 falls to 2.6 tok/s at 16. Engine memory falls from
+9.2 GB to 3.2 GB. The phone's default stays at 192; low-RAM mode is opt-in with `--nvq-hot`.
+
+The hot set at 16 needs only 0.54 GB but takes two 1 GB huge pages. Using 2 MB pages would save about 1 GB more. That is
+next on the engine list.
 
 ## How it was run
 
