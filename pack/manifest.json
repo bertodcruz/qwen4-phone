@@ -21,7 +21,12 @@
       "d-qkv-iq4.gguf",
       "dense-qkv.gguf"
     ],
-    "draft_vocab": "nord-draft-vocab.bin"
+    "draft_vocab": "nord-draft-vocab.bin",
+    "vision": {
+      "mmproj": "mmproj-qwen4.gguf",
+      "vocab": "vocab-qwen4.gguf",
+      "helper": "nordvis-android"
+    }
   },
   "sha256": [
     {
@@ -63,6 +68,18 @@
     {
       "sha256": "84f6402265f37352d34b2c1853bbd4a6c6ee8ac8108b3b9ed42f4db2f53a6653",
       "name": "nvq-rank-chat.bin"
+    },
+    {
+      "sha256": "64aa0694c22e265a9e1e4d7370424a37d9a00a0cb13de627e1806dab110e2522",
+      "name": "mmproj-qwen4.gguf"
+    },
+    {
+      "sha256": "cbd095fac98a2b8fb3e2783a84ddcab122ad81bf474d1837ed016ee0f9173588",
+      "name": "vocab-qwen4.gguf"
+    },
+    {
+      "sha256": "05e375b85f44fe7ddc31ce0bc50875b417434b3a20ad8a8c4a8fbb31f09fefc8",
+      "name": "nordvis-android"
     }
   ],
   "min_ram_gb": 3.5,
@@ -70,5 +87,6 @@
     "NORD_TOPK": "4",
     "NORD_COLDLAST": "1"
   },
-  "env_note": "4 routed experts per token (r13: 11.9 tok/s code on the Nord, held-out same-top 87.4% vs the full model); cold experts computed last"
+  "env_note": "4 routed experts per token (r13: 11.9 tok/s code on the Nord, held-out same-top 87.4% vs the full model); cold experts computed last",
+  "vision_note": "Pictures: Qwen4's vision tower at Q8_0 run by nordvis on the big cores, 144 tokens a picture, about 17 s a photo on the Nord (engine/vision/README.md)"
 }
