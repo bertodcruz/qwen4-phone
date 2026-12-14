@@ -38,3 +38,17 @@ held-out tokens, real routing (lower is better):
 
 Rotation adds 3-5% error. NVQ2's learned 2-D codebooks with per-64 scales and activation-weighted fitting already
 handle outliers; rotation smears the per-channel weighting. Dropped. `quant/s3/hstudy.py`.
+
+## Expert pruning + distillation: 192 of 256 experts (14 Dec): better at k4, k8 being judged
+
+Keep the 192 experts per layer with the most routed weight, then distill routers and NVQ2 scales against Q8 k8 logits
+(`quant/s3/train_k4.py`). ho60 at 4 experts:
+
+| build | same top token | KLD | PPL | expert file |
+|---|---|---|---|---|
+| live 256-expert, k4 | 87.42% | 0.320 | 2.457 | 8.64 GB |
+| 192-expert, k4 | 87.95% | 0.269 | 2.310 | 6.48 GB |
+
+128 experts levelled off below the 256-expert build (calibration same-top 84.8% vs 85.9%), dropped. Routers-only
+training stalled (85.5-86.1%), dropped. The 192-expert build at 8 experts, plus GSM8K/HumanEval/MBPP/IFEval and
+loops, is running; it ships only if it beats the live 8-expert build.
