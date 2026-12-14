@@ -5,10 +5,15 @@
 MODEL=/data/local/tmp/q4/nord-v0-e192.gguf
 cd /data/local/tmp/nord || exit 1
 EXP=$(ls -t exp-*.gguf 2>/dev/null | head -1)   # newest requantised experts file, if any
-ARGS="${EXP:+--experts $EXP} --mtp nord-mtp-q4.gguf --vocab nord-draft-vocab.bin --cpus 7,6,0,1,2,3,4,5 --batch 16 --ctx 4096 --stop 248046"
+ARGS="${EXP:+--experts $EXP} --mtp nord-mtp-q4.gguf --vocab nord-draft-vocab.bin --cpus 7,6,0,1,2,3,4,5 --batch 16 --ctx 32768 --stop 248046"
 SWEEP="4:1:3"    # K:mtpk:ngmin  (n-gram drafts 4, else MTP chain 1)
 [ -f /data/local/tmp/chat/engine.args ] && . /data/local/tmp/chat/engine.args
-HF=$(grep HugePages_Free /proc/meminfo | tr -dc 0-9)
-if pidof nord >/dev/null || [ "$HF" -lt 8 ]; then echo "E engine busy: another nord run is active (benchmark?). Try again when it finishes."; exit 3; fi
+# CTX (tokens of context, written by phone/mkargs.py from the phone's RAM) is the one setting: it wins over any --ctx in ARGS,
+# and chat.sh starts nordchat with the same value. Without a CTX line, the --ctx already in ARGS stays.
+CTX=${CTX:-$(echo "$ARGS" | sed -n 's/.*--ctx \([0-9][0-9]*\).*/\1/p')}
+ARGS=$(echo "$ARGS" | sed "s/--ctx [0-9]*/--ctx ${CTX:-32768}/")
+# busy if another nord runs or holds hugepages (whatever count this phone has, or none)
+HF=$(grep HugePages_Free /proc/meminfo | tr -dc 0-9); HT=$(grep HugePages_Total /proc/meminfo | tr -dc 0-9)
+if pidof nord >/dev/null || [ "${HF:-0}" -lt "${HT:-0}" ]; then echo "E engine busy: another nord run is active (benchmark?). Try again when it finishes."; exit 3; fi
 if [ "$1" = "--serve" ]; then exec ./nord -m $MODEL $ARGS --sweep $SWEEP --serve; fi
 exec ./nord -m $MODEL $ARGS --prompt "$1" --bench "$2" --sweep $SWEEP

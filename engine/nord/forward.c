@@ -1190,6 +1190,17 @@ static void qsa_copy(const Model *m, State *d, const State *s, int na) {
         memcpy(d->ikp + (size_t)a * (d->max_ctx / m->qsa + 1) * D, s->ikp + (size_t)a * (s->max_ctx / m->qsa + 1) * D, nb * D * 2);
     }
 }
+// everything but the KV rows (recurrent GDN/conv/PLE states, token history, position): for a snapshot whose KV rows are
+// still in the live state, so saving and restoring it costs a few MB whatever the context length
+void state_copy_nokv(const Model *m, State *d, const State *s) {
+    int nl = 0; for (int i = 0; i < m->n_layer; i++) if (m->L[i].recurrent) nl++;
+    int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
+    memcpy(d->gdn_state, s->gdn_state, (size_t)nl * m->ssm_dt_rank * S * S * 4);
+    memcpy(d->conv_state, s->conv_state, (size_t)nl * (m->ssm_d_conv - 1) * conv_dim * 4);
+    memcpy(d->ple_state, s->ple_state, (size_t)(m->ple_conv_k - 1) * m->ple_ngram * m->hc * m->n_embd * 4);
+    memcpy(d->tok_hist, s->tok_hist, (size_t)s->n_past * sizeof(int));
+    d->n_past = s->n_past; d->pending = 0; d->spec = 0;
+}
 void state_copy(const Model *m, State *d, const State *s, int is_mtp) {
     int na = 0, nl = 0; for (int i = 0; i < m->n_layer; i++) { if (m->L[i].recurrent) nl++; else na++; }
     if (is_mtp) na = 1, nl = 0;
