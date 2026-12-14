@@ -113,8 +113,9 @@ for L in [int(x) for x in a.layers.split(',')]:
             Wr = rot(Wf[ty], hb)
             if a.mix:
                 Whr = torch.empty_like(Wr); st = 0
-                for part in a.mix.split(','):
-                    fr, f = part.split(':'); n = round(float(fr) * 256) if part != a.mix.split(',')[-1] else 256 - st
+                parts = a.mix.split(',')
+                for pi, part in enumerate(parts):
+                    fr, f = part.split(':'); n = round(float(fr) * 256) if pi < len(parts) - 1 else 256 - st
                     sel = order[st:st + n]; st += n
                     dd, kk = int(f[1:f.index('k')]), int(f[f.index('k') + 1:])
                     Whr[sel] = vq.vq_multi(Wr[sel].contiguous(), imp[sel].contiguous(), vq.Cfg(d=dd, k1=kk, G=64, sbits=4, nc=16, iters=12, rounds=2))
