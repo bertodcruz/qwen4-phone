@@ -9,7 +9,7 @@ set -o pipefail
 N=$1; RG=$2; NV=$3; KJ=$4; KN=$5
 PY=/home/admin1/ogad-action/venv/bin/python
 Q=/home/admin1/nord-llm/quant; BE=/home/admin1/nord-llm/bench
-W=/home/admin1/nord-k4/fq-work.gguf
+W=${W:-/home/admin1/nord-k4/fq-work.gguf}
 if [ -z "$READY" ]; then   # READY=1: W already holds this candidate's routers + experts
   [ -f $W ] || cp /data/nord/quant/fq-r9c.gguf $W
   $PY $Q/s3/apply_router.py $RG $W || exit 1
