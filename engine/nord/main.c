@@ -137,6 +137,7 @@ int main(int argc, char **argv) {
         const int nv = 2 * ((nvb + 1) / 2) + 4, first = nctx / 2, nsc = nctx - 1 - first, VV = V < nvb ? V : nvb;
         uint16_t *bp0 = malloc((size_t)nv * 2); float *lb = malloc((size_t)NORD_MAXT * V * 4);   // stream: one ref row at a time
         double snll = 0, skld = 0; long same = 0, cnt = 0; double t0 = now_sec();
+        FILE *ktop = getenv("KLDTOP") ? fopen(getenv("KLDTOP"), "wb") : NULL;   // test: per scored position, our top token and the base's
         for (int c = 0; c < nuse; c++) {
             state_reset(&m, st); const int *tk = kt + (size_t)c * nctx;
             for (int i = 0; i < (int)nctx - 1; i += batch) {
@@ -153,10 +154,12 @@ int main(int argc, char **argv) {
                     double kl = 0; int ib = 0; float pb = -1e30f;
                     for (int v = 0; v < VV; v++) { float plb = sc * bp[v] + mn; if (plb > pb) { pb = plb; ib = v; } if (plb > -16.f) kl += exp(plb) * (plb - (lg[v] - lse)); }
                     skld += kl; same += ib == im; cnt++;
+                    if (ktop) { int pr[2] = { im, ib }; fwrite(pr, 4, 2, ktop); }
                 }
             }
             printf("chunk %3d  PPL %.4f  KLD %.5f  same top %.2f%%  (%.0f s)\n", c + 1, exp(snll / cnt), skld / cnt, 100.0 * same / cnt, now_sec() - t0); fflush(stdout);
         }
+        if (ktop) fclose(ktop);
         printf("KLDSUMMARY: chunks %d  PPL %.4f  mean KLD %.5f  same top %.2f%%\n", nuse, exp(snll / cnt), skld / cnt, 100.0 * same / cnt);
         return 0;
     }
@@ -424,6 +427,7 @@ int main(int argc, char **argv) {
                 pT[4] += now_sec() - q4;
             }
             tg = now_sec() - tg;
+            if (getenv("GENIDS")) { printf("GENIDS"); for (int i = np; i < len; i++) printf(" %d", ctxt[i]); printf("\n"); }   // test: the generated tokens
             if (PRF) {   // ms per generated token
                 double k = 1e3 / ngot, vs = 0; for (int i = 0; i < P_COUNT; i++) vs += pv[i];
                 printf("PROF ngot %d passes %d tg_ms_tok %.2f | verify %.2f [", ngot, passes, tg * k, pT[2] * k);
