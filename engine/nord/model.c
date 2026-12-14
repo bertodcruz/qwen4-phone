@@ -20,7 +20,8 @@ static uint8_t *huge_base; static size_t huge_size, huge_used;
 static uint8_t *norm_base; static size_t norm_size, norm_used;
 
 static void arena_init(size_t total, bool verbose) {
-    size_t G = 1ul << 30, ng = (total + G - 1) / G;
+    // whole 1 GB pages only: the remainder goes to normal (THP) memory, so a 1.2 GB arena costs 1 page, not 2
+    size_t G = 1ul << 30, ng = getenv("NORD_HUGE_CEIL") ? (total + G - 1) / G : total / G;
     for (size_t n = ng; n > 0; n--) {
         void *p = mmap(0, n * G, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB | MAP_HUGE_1GB, -1, 0);
         if (p != MAP_FAILED) { huge_base = p; huge_size = n * G; break; }
