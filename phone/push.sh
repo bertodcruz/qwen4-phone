@@ -12,6 +12,8 @@ for f in $(python3 -c "import json;m=json.load(open('pack/manifest.json'));print
   echo "push $f"; ADB_SERIAL=$S phone/push_chunked.sh "$P/$f" $D
 done
 adb -s "$S" shell "chmod 755 $D/nord-*" </dev/null
+# pictures: the chat server looks for the vision files next to itself
+adb -s "$S" shell "cd /data/local/tmp/chat && ln -sf $D/mmproj-qwen4.gguf mmproj-qwen4.gguf && ln -sf $D/vocab-qwen4.gguf vocab-qwen4.gguf && cp $D/nordvis-android nordvis && chmod 755 nordvis" </dev/null
 for f in chat.sh engine.sh nordchat index.html tok.js vocab.json.gz; do [ -f phone/chat/$f ] && adb -s "$S" push phone/chat/$f /data/local/tmp/chat/ >/dev/null; done
 python3 phone/mkargs.py "$1" > /tmp/engine.args && adb -s "$S" push /tmp/engine.args /data/local/tmp/chat/engine.args >/dev/null
 cat /tmp/engine.args

@@ -16,6 +16,36 @@ static long memavail_kb(void) { FILE *f = fopen("/proc/meminfo", "r"); char k[64
 
 static void noop_unit(void *c, int u, int t) { (void)c; (void)u; (void)t; }
 static int argmax(const float *x, int n) { int b = 0; for (int i = 1; i < n; i++) if (x[i] > x[b]) b = i; return b; }
+// serve images: "I <start> <nx> <ny> <key hex> <file>" lines before a "G" (file from nordvis: 'NVE1' nx ny n_embd + rows).
+// Loaded rows are kept per key so a follow-up turn with the same picture does not reread it.
+static NordImg img_pend[NORD_MAXIMG]; static int n_img_pend;
+static struct { uint64_t key; float *emb; int nx, ny; } img_have[NORD_MAXIMG]; static int img_have_i;
+static float *img_load(const char *path, int nx, int ny, int E, uint64_t key, char *err) {
+    for (int k = 0; k < NORD_MAXIMG; k++) if (img_have[k].emb && img_have[k].key == key && img_have[k].nx == nx && img_have[k].ny == ny) return img_have[k].emb;
+    FILE *f = fopen(path, "rb"); if (!f) { sprintf(err, "cannot open image embeddings %.200s", path); return NULL; }
+    int32_t h[4]; float *e = NULL; size_t n = (size_t)nx * ny * E;
+    if (fread(h, 4, 4, f) != 4 || h[0] != 0x3145564e || h[1] != nx || h[2] != ny || h[3] != E) sprintf(err, "bad image embeddings header in %.200s", path);
+    else if (!(e = malloc(n * 4)) || fread(e, 4, n, f) != n) { sprintf(err, "short image embeddings %.200s", path); free(e); e = NULL; }
+    fclose(f); if (!e) return NULL;
+    int k = 0;
+    for (int tries = 0; tries < NORD_MAXIMG; tries++) {   // evict a slot this request does not use (the live layout is replaced at "G")
+        k = img_have_i++ % NORD_MAXIMG; int used = 0;
+        for (int i = 0; i < n_img_pend; i++) used |= img_pend[i].emb && img_pend[i].emb == img_have[k].emb;
+        if (!used) break;
+    }
+    free(img_have[k].emb); img_have[k].emb = e; img_have[k].key = key; img_have[k].nx = nx; img_have[k].ny = ny;
+    return e;
+}
+// do images a, b agree on every image that starts before position lim (same start, grid and picture)?
+static int img_same(const NordImg *a, int na, const NordImg *b, int nb, int lim) {
+    int i = 0, j = 0;
+    for (;;) {
+        int ea = i < na && a[i].start < lim, eb = j < nb && b[j].start < lim;
+        if (!ea || !eb) return ea == eb;
+        if (a[i].start != b[j].start || a[i].key != b[j].key || a[i].nx != b[j].nx || a[i].ny != b[j].ny) return 0;
+        i++; j++;
+    }
+}
 
 int main(int argc, char **argv) {
     const char *mpath = NULL, *ref = NULL, *pfile = NULL; int nth = 8, ngen = 0, ctx = 2048, batch = 1; int cpus[64], ncpu = 0;
@@ -52,6 +82,11 @@ int main(int argc, char **argv) {
     if (batch < 1) batch = 1;
     if (batch > NORD_MAXT) { fprintf(stderr, "--batch %d capped to NORD_MAXT %d\n", batch, NORD_MAXT); batch = NORD_MAXT; }
     pool_init(nth, ncpu ? cpus : NULL);
+    if (getenv("NORD_PREFILL_CPUS")) {   // e.g. 4,5: cores that join prefill chunks only
+        int xc[16], nx = 0; const char *q = getenv("NORD_PREFILL_CPUS");
+        while (*q && nx < 16) { xc[nx++] = atoi(q); while (*q && *q != ',') q++; if (*q) q++; }
+        pool_add_extra(nx, xc); fprintf(stderr, "pool: %d extra prefill cores\n", nx);
+    }
     if (getenv("POOLTEST")) {
         double t = now_sec(); for (int i = 0; i < 10000; i++) pool_run(noop_unit, NULL, 64);
         printf("pool_run(64 empty units): %.2f us\n", (now_sec() - t) / 10000 * 1e6);
@@ -188,27 +223,42 @@ int main(int argc, char **argv) {
         // whose float order differs from a prefill's, so a follow-up could pick a different near-tie token than a fresh
         // prefill would. NORD_CACHE_LIVE=1 reuses it anyway (old behaviour: prefill only the new tail; not bit-exact).
         // The recurrent state cannot roll back, so only an exact token prefix is ever reused. NORD_NOCACHE=1: no reuse.
-        static int ctxt[16384], in[16384]; static char line[1 << 18]; int len = 0;   // state holds ctxt[0..len-1); ctxt[len-1] pending
+        static int ctxt[33792], in[33792]; static char line[1 << 21]; int len = 0;   // state holds ctxt[0..len-1); ctxt[len-1] pending
         int K = 0, mk = 2, ng = 3; float pk = 0, pt = 0.8f;
         if (sweep) sscanf(sweep, "%d:%d:%d:%f:%f", &K, &mk, &ng, &pk, &pt);
         if (K > NORD_MAXV - 1) K = NORD_MAXV - 1; if (mk > NORD_MAXV - 1) mk = NORD_MAXV - 1;
         Drafter *dm = ms ? drafter_mtp(&m, ctx, mk, pt, pk) : NULL, *dn = drafter_ngram(maxng, ng);
-        int lim = ctx - NORD_MAXV - 1; if (lim > 16000) lim = 16000;
+        int lim = ctx - NORD_MAXV - 1; if (lim > 33000) lim = 33000;
         const int nocache = getenv("NORD_NOCACHE") != NULL, live = getenv("NORD_CACHE_LIVE") != NULL;
         if (batch % NORD_MAXV) fprintf(stderr, "serve: --batch %d is not a multiple of %d: prompt-cache snapshots are exact only for multiples\n", batch, NORD_MAXV);
         enum { SNAPMAX = 2048 };
-        typedef struct { State *st; void *mt; int *tok; int len, cap; } Snap;
+        typedef struct { State *st; void *mt; int *tok; int len, cap; NordImg img[NORD_MAXIMG]; int nimg; } Snap;   // img: images inside tok[0..len)
+        static NordImg prev_img[NORD_MAXIMG]; int prev_nimg = 0;   // layout of the request in ctxt (live reuse)
         Snap ss = { 0 }, ps = { 0 };   // ss: system turn (max SNAPMAX tokens), ps: previous prompt (max ctx)
         Snap *sn[2] = { &ps, &ss };
         int caps[2] = { ctx, SNAPMAX };
         for (int k = 0; k < 2; k++) sn[k]->cap = caps[k];
         printf("R %d\n", V); fflush(stdout);
         while (fgets(line, sizeof line, stdin)) {
+            if (line[0] == 'I' && line[1] == ' ') {   // image for the next G: I <start> <nx> <ny> <key hex> <file>
+                NordImg g = { 0 }; char path[1024], err[300] = ""; unsigned long long key = 0;
+                if (n_img_pend < NORD_MAXIMG && sscanf(line + 2, "%d %d %d %llx %1023s", &g.start, &g.nx, &g.ny, &key, path) == 5 && g.nx > 0 && g.ny > 0) {
+                    g.key = key; g.emb = img_load(path, g.nx, g.ny, m.n_embd, g.key, err);
+                    if (g.emb) img_pend[n_img_pend++] = g; else { fprintf(stderr, "serve: %s\n", err); g.nx = -1; img_pend[n_img_pend++] = g; }
+                }
+                continue;
+            }
             int max, n, off; if (sscanf(line, "G %d %d%n", &max, &n, &off) != 2 || n < 1) continue;
+            {   // this request's image layout (sorted by start); a failed image fails the request
+                int bad = 0; for (int i = 0; i < n_img_pend; i++) bad |= img_pend[i].nx < 0 || img_pend[i].start < 0 || img_pend[i].start + img_pend[i].nx * img_pend[i].ny > n || (i && img_pend[i].start < img_pend[i - 1].start + img_pend[i - 1].nx * img_pend[i - 1].ny);
+                nord_nimg = 0; int ni = n_img_pend; n_img_pend = 0;
+                if (bad) { printf("E image could not be loaded\n"); printf("D 0 0 0 0 0\n"); fflush(stdout); len = 0; continue; }
+                memcpy(nord_img, img_pend, sizeof(NordImg) * ni); nord_nimg = ni;
+            }
             if (n > lim) { printf("E context too long (%d > %d tokens)\n", n, lim); printf("D 0 0 0 0 0\n"); fflush(stdout); continue; }
             char *s = line + off; for (int i = 0; i < n; i++) in[i] = strtol(s, &s, 10);
             if (max > lim - n) max = lim - n; if (max < 1) max = 1;
-            int keep = (live && !nocache && len && n > len - 1 && !memcmp(in, ctxt, (size_t)(len - 1) * 4)) ? len - 1 : 0;
+            int keep = (live && !nocache && len && n > len - 1 && !memcmp(in, ctxt, (size_t)(len - 1) * 4) && img_same(prev_img, prev_nimg, nord_img, nord_nimg, len - 1)) ? len - 1 : 0;
             {   // drafting config may be changed between requests: DRAFTCFG file "K:mtpk:ngmin:pskip:pth"
                 FILE *cf = fopen(getenv("NORD_DRAFTCFG") ? getenv("NORD_DRAFTCFG") : "/data/local/tmp/chat/draft.cfg", "r");
                 if (cf) { if (fscanf(cf, "%d:%d:%d:%f:%f", &K, &mk, &ng, &pk, &pt) >= 2) { if (K > NORD_MAXV - 1) K = NORD_MAXV - 1; if (mk > NORD_MAXV - 1) mk = NORD_MAXV - 1;
@@ -218,7 +268,7 @@ int main(int argc, char **argv) {
             if (!keep) {   // the longest snapshot that is a prefix of the request (and leaves at least one token to prefill)
                 state_reset(&m, st); if (dm) drafter_mtp_clear(dm);
                 Snap *best = NULL;
-                for (int k = 0; k < 2 && !nocache; k++) { Snap *x = sn[k]; if (x->len && x->len < n && !memcmp(in, x->tok, (size_t)x->len * 4) && (!best || x->len > best->len)) best = x; }
+                for (int k = 0; k < 2 && !nocache; k++) { Snap *x = sn[k]; if (x->len && x->len < n && !memcmp(in, x->tok, (size_t)x->len * 4) && img_same(x->img, x->nimg, nord_img, nord_nimg, x->len) && (!best || x->len > best->len)) best = x; }
                 if (best) { state_copy_prefix(&m, st, best->st, 0); if (dm) drafter_mtp_restore(dm, best->mt); keep = best->len; how = best == &ps ? "prompt" : "system"; }
             }
             // snapshot points of this prefill (16-aligned, after keep): A_s inside the system turn (first <|im_end|> + newline),
@@ -229,11 +279,12 @@ int main(int argc, char **argv) {
                                  As = sp / NORD_MAXV * NORD_MAXV; if (As <= keep || As > SNAPMAX || As >= n) As = -1; }
                 Ap = (n - 1) / NORD_MAXV * NORD_MAXV; if (Ap < keep || Ap <= 0 || Ap > ctx) Ap = -1;
             }
+            pool_wide = 1;   // prefill + MTP catch-up may use the extra (NORD_PREFILL_CPUS) cores
             double tp = now_sec(), tsnap = 0;
             for (int i = keep; ; ) {
                 for (int k = 0; k < 2; k++) {
                     Snap *x = sn[k]; int at = x == &ps ? Ap : As;
-                    if (at != i || (x->len == i && i == keep && !memcmp(in, x->tok, (size_t)i * 4))) continue;   // (already holds this state)
+                    if (at != i || (x->len == i && i == keep && !memcmp(in, x->tok, (size_t)i * 4) && img_same(x->img, x->nimg, nord_img, nord_nimg, i))) continue;   // (already holds this state)
                     double t0 = now_sec();
                     if (!x->st) { x->st = state_new(&m, x->cap); x->tok = malloc((size_t)x->cap * 4);
                                   free(x->st->gdn_buf); free(x->st->conv_save); free(x->st->conv_in); free(x->st->ple_save); free(x->st->ple_norm); free(x->st->h_out);
@@ -247,6 +298,7 @@ int main(int argc, char **argv) {
                     state_copy_prefix(&m, x->st, st, 0);
                     if (dm) { drafter_mtp_prefill(dm, in, i); x->mt = drafter_mtp_save(dm, x->mt, x->cap); }
                     memcpy(x->tok, in, (size_t)i * 4); x->len = i;
+                    x->nimg = 0; for (int g = 0; g < nord_nimg; g++) if (nord_img[g].start < i) x->img[x->nimg++] = nord_img[g];
                     tsnap += now_sec() - t0;
                 }
                 if (i >= n) break;
@@ -257,12 +309,13 @@ int main(int argc, char **argv) {
                 if (dm) dm->observe(dm, in + i, st->h_out, i, b);
                 i += b;
             }
-            memcpy(ctxt, in, (size_t)n * 4); len = n;
+            memcpy(ctxt, in, (size_t)n * 4); len = n; memcpy(prev_img, nord_img, sizeof(NordImg) * nord_nimg); prev_nimg = nord_nimg;
             double tpre = now_sec() - tp;   // target prefill (incl. snapshot copies): the first token is known now
             int tok = argmax(logits, V), ngot = 1, passes = 0, drafted = 0, accepted = 0;
             ctxt[len++] = tok; printf("P %d %d %.2f\n", n, keep, tpre); printf("T %d\n", tok); fflush(stdout);
             double tx = now_sec();
             if (dm) drafter_mtp_prefill(dm, in, n);   // MTP catch-up after the first token is out
+            pool_wide = 0;
             if (getenv("NORD_SERVE_LOG")) fprintf(stderr, "serve: prompt %d reused %d (%s) prefill %.2fs (snapshots %.3fs), then MTP catch-up %.2fs\n", n, keep, how, tpre, tsnap, now_sec() - tx);
             double tg = tx;   // decode time includes the MTP catch-up (it would otherwise run at the first draft)
             while (ngot < max && tok != stop) {
