@@ -622,6 +622,40 @@ static void rope(float *x, int pos, int n_dims, float base) {
         theta *= theta_scale;
     }
 }
+// interleaved M-RoPE (Qwen3-VL style, rope.dimension_sections 11/11/10): rotary pair i turns with position component i % 3
+// (t, row, col). For text all three are equal, so this is bit-identical to rope().
+static void rope3(float *x, const int p[3], int n_dims, float base) {
+    const float theta_scale = powf(base, -2.0f / n_dims);
+    float th[3] = { (float)p[0], (float)p[1], (float)p[2] };
+    for (int i0 = 0; i0 < n_dims; i0 += 2) {
+        float theta = th[(i0 / 2) % 3], c = cosf(theta), s = sinf(theta);
+        int i = i0 / 2; float x0 = x[i], x1 = x[i + n_dims / 2];
+        x[i] = x0 * c - x1 * s; x[i + n_dims / 2] = x0 * s + x1 * c;
+        th[0] *= theta_scale; th[1] *= theta_scale; th[2] *= theta_scale;
+    }
+}
+NordImg nord_img[NORD_MAXIMG]; int nord_nimg;
+// rope position (t, row, col) of context index idx under the current image layout
+static void rpos3(int idx, int p[3]) {
+    static int flat = -1; if (flat < 0) flat = getenv("NORD_IMG_FLATPOS") != NULL;   // test only: plain 1-D positions
+    if (flat) { p[0] = p[1] = p[2] = idx; return; }
+    int delta = 0;
+    for (int k = 0; k < nord_nimg; k++) {
+        const NordImg *g = &nord_img[k]; const int n = g->nx * g->ny;
+        if (idx < g->start) break;
+        if (idx < g->start + n) { int b = g->start - delta, o = idx - g->start; p[0] = b; p[1] = b + o / g->nx; p[2] = b + o % g->nx; return; }
+        delta += n - (g->nx > g->ny ? g->nx : g->ny);
+    }
+    p[0] = p[1] = p[2] = idx - delta;
+}
+// embedding row of token tok at context index idx: an image row there, else the token embedding
+static void embed_row(const Model *m, int tok, int idx, float *r) {
+    for (int k = 0; k < nord_nimg; k++) {
+        const NordImg *g = &nord_img[k];
+        if (idx >= g->start && idx < g->start + g->nx * g->ny) { memcpy(r, g->emb + (size_t)(idx - g->start) * m->n_embd, (size_t)m->n_embd * 4); return; }
+    }
+    dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tok * gt_row_bytes(m->tok_embd->type, m->n_embd), r, m->n_embd);
+}
 typedef struct { const Model *m; const State *st; int ai, N, pos0; } AttCtx;
 static void attn_unit(void *vc, int u, int tid) {
     (void)tid; AttCtx *c = vc; const Model *m = c->m; const State *st = c->st;
@@ -681,16 +715,16 @@ static void layer_attn(Model *m, State *st, int il, int N, const float *x, float
     prof_bytes[P_ATTN_PROJ] += run_mm(j, 3);
     double t1 = now_sec(); prof_t[P_ATTN_PROJ] += t1 - t0;
     for (int t = 0; t < N; t++) {
-        int pos = st->n_past + t;
+        int pos = st->n_past + t, rp[3]; if (nord_nimg) rpos3(pos, rp);
         for (int h = 0; h < H; h++) {
             float *q = W.q + (size_t)t * 2 * H * D + h * 2 * D; float sc = rms_scale(q, D, m->eps);
             for (int i = 0; i < D; i++) q[i] = (q[i] * sc) * L->q_norm[i];
-            rope(q, pos, m->rope_dims, m->rope_base);
+            if (nord_nimg) rope3(q, rp, m->rope_dims, m->rope_base); else rope(q, pos, m->rope_dims, m->rope_base);
         }
         for (int h = 0; h < HKV; h++) {
             float *k = W.k + (size_t)t * HKV * D + h * D; float sc = rms_scale(k, D, m->eps);
             for (int i = 0; i < D; i++) k[i] = (k[i] * sc) * L->k_norm[i];
-            rope(k, pos, m->rope_dims, m->rope_base);
+            if (nord_nimg) rope3(k, rp, m->rope_dims, m->rope_base); else rope(k, pos, m->rope_dims, m->rope_base);
             uint16_t *kc = st->kc + (((size_t)ai * st->max_ctx + pos) * HKV + h) * D;
             uint16_t *vc = st->vc + (((size_t)ai * st->max_ctx + pos) * HKV + h) * D;
             const float *v = W.v + (size_t)t * HKV * D + h * D;
@@ -900,7 +934,8 @@ int forward(Model *m, State *st, const int *tokens, int N, float *logits, bool a
     size_t erb = gt_row_bytes(m->tok_embd->type, E);
     for (int t = 0; t < N; t++) {
         float *r = W.res + (size_t)t * HE;
-        dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tokens[t] * erb, r, E);
+        if (nord_nimg) embed_row(m, tokens[t], st->n_past + t, r);
+        else dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tokens[t] * erb, r, E);
         for (int c = 1; c < hc; c++) memcpy(r + c * E, r, E * 4);
     }
     prof_t[P_EMB] += now_sec() - t0;
@@ -969,7 +1004,8 @@ int mtp_forward(Model *m, State *ms, const int *tokens, const float *h, int N, i
         static float *buf; if (!buf) buf = aligned_alloc(64, (size_t)MAXT * 2 * E * 4);
         for (int t = 0; t < nt; t++) {
             float e[4096];
-            dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tokens[t0_ + t] * erb, e, E);
+            if (nord_nimg) embed_row(m, tokens[t0_ + t], pos0 + t0_ + t, e);
+            else dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tokens[t0_ + t] * erb, e, E);
             float se = rms_scale(e, E, m->eps);
             for (int c = 0; c < hc; c++) {
                 float *row = buf + (size_t)(t * hc + c) * 2 * E;
@@ -1042,8 +1078,10 @@ void state_copy(const Model *m, State *d, const State *s, int is_mtp) {
     int na = 0, nl = 0; for (int i = 0; i < m->n_layer; i++) { if (m->L[i].recurrent) nl++; else na++; }
     if (is_mtp) na = 1, nl = 0;
     int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
-    size_t kvn = (size_t)na * s->max_ctx * m->n_head_kv * m->head_dim;
-    memcpy(d->kc, s->kc, kvn * 2); memcpy(d->vc, s->vc, kvn * 2);
+    {   // KV: only the first n_past rows of each layer are live (same max_ctx on both sides)
+        const size_t row = (size_t)m->n_head_kv * m->head_dim, lay = (size_t)s->max_ctx * row, used = (size_t)s->n_past * row;
+        for (int a = 0; a < na; a++) { memcpy(d->kc + a * lay, s->kc + a * lay, used * 2); memcpy(d->vc + a * lay, s->vc + a * lay, used * 2); }
+    }
     if (!is_mtp) {
         memcpy(d->gdn_state, s->gdn_state, (size_t)nl * m->ssm_dt_rank * S * S * 4);
         memcpy(d->conv_state, s->conv_state, (size_t)nl * (m->ssm_d_conv - 1) * conv_dim * 4);

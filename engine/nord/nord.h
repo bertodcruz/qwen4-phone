@@ -79,6 +79,8 @@ void mat_mul_rows(const Mat *m, const Act *x, float *y, int ldy, float scale, in
 typedef void (*pool_fn)(void *ctx, int unit, int tid);
 void pool_init(int nthreads, const int *cpus);
 void pool_run(pool_fn fn, void *ctx, int n_units);
+void pool_add_extra(int n, const int *cpus);   // extra workers used only while pool_wide (prefill)
+extern int pool_wide;
 int  pool_nthreads(void);
 double now_sec(void);
 
@@ -148,6 +150,12 @@ typedef struct {
     float *h_out;        // [MAXT][hc*n_embd] residual after the last layer (MTP input)
 } State;
 
+// Images in the current context (serve "I" lines): positions [start, start + nx*ny) take these embedding rows instead of
+// the token embedding, and the full-attention layers use Qwen-VL interleaved M-RoPE positions (t, row, col); text after an
+// image continues at start + max(nx, ny). Sorted by start. Empty = plain text (positions = indices).
+#define NORD_MAXIMG 8
+typedef struct { int start, nx, ny; float *emb; uint64_t key; } NordImg;
+extern NordImg nord_img[NORD_MAXIMG]; extern int nord_nimg;
 int  model_load(Model *m, const char *path, bool verbose);
 State *state_new(const Model *m, int max_ctx);
 void state_reset(const Model *m, State *s);
