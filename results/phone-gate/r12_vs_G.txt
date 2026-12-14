@@ -1,0 +1,8 @@
+  pause: skin 44942 > 42C
+  t3 5.14 tok/s 1.88 tok/pass
+### bat 68% skin 42755
+A r1: code mean 11.58 tok/s (3.19 tok/pass) | t1 12.85 | t3 8.82
+A r2: code mean 11.58 tok/s (3.19 tok/pass) | t1 12.83 | t3 8.82
+G r1: code mean 6.25 tok/s (3.38 tok/pass) | t1 6.57 | t3 5.16
+G r2: code mean 6.29 tok/s (3.38 tok/pass) | t1 6.58 | t3 5.14
+left A live

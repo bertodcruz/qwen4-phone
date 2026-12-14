@@ -1,0 +1,10 @@
+<p><b>Nord running Qwen4 35B: hourly update, 20:15</b></p>
+<p><b>Live on the phone:</b> code 9.2–9.5 tok/s, chat ~7.4 tok/s. All 256 experts, quality 0.61 vs 0.86 this morning (lower is better).</p>
+<table style="border-collapse:collapse">
+<tr><td style="padding:3px 14px 3px 0;color:#666">Target</td><td>15 tok/s on code</td></tr>
+<tr><td style="padding:3px 14px 3px 0;color:#666">Testing now</td><td>smaller shared weights + the phone's GPU doing part of the maths</td></tr>
+<tr><td style="padding:3px 14px 3px 0;color:#666">Ruled out</td><td>skipping experts (only faster once it damages answers)</td></tr>
+<tr><td style="padding:3px 14px 3px 0;color:#666">Quality repair</td><td>redoing on broader code + chat text, result ~21:30</td></tr>
+<tr><td style="padding:3px 14px 3px 0;color:#666">Fixed this hour</td><td>quality checks moved to the RTX: 4 min instead of 48</td></tr>
+</table>
+<p><b>Next:</b> first build aimed at 15 tok/s lands ~20:30–21:00. Phone is locked and serving; the PC is shared fairly with the web-use training.</p>

@@ -1,0 +1,44 @@
+### cpu (live) r1 | skin 37483 bat 52%
+N= 1: 172.4 ms per forward lin_proj 47.7
+N= 4: 281.4 ms per forward lin_proj 54.6
+N= 8: 486.4 ms per forward lin_proj 83.1
+    after: skin 39024 bat 52%
+### hvx qkv 2thr r1 | skin 39024 bat 52%
+hvx: power vote 0x0 (0 0 0 0)
+hvx: 30 matrices (qkv), 100% of rows on 2 HVX workers at N >= 1, arena 414 MB
+hvx: 3420 jobs, post 0.006 ms/job, wait 1.260 ms/job
+hvx: 360 jobs, post 0.012 ms/job, wait 2.094 ms/job
+hvx: 180 jobs, post 0.022 ms/job, wait 4.229 ms/job
+N= 1: 182.9 ms per forward lin_proj 47.0
+N= 4: 310.7 ms per forward lin_proj 83.2
+N= 8: 558.1 ms per forward lin_proj 159.4
+    after: skin 40650 bat 51%
+### cpu (live) r2 | skin 40657 bat 51%
+N= 1: 172.2 ms per forward lin_proj 47.7
+N= 4: 279.9 ms per forward lin_proj 54.7
+N= 8: 481.0 ms per forward lin_proj 82.1
+    after: skin 41714 bat 51%
+### hvx qkv 2thr r2 | skin 41714 bat 51%
+hvx: power vote 0x0 (0 0 0 0)
+hvx: 30 matrices (qkv), 100% of rows on 2 HVX workers at N >= 1, arena 414 MB
+hvx: 3420 jobs, post 0.006 ms/job, wait 1.260 ms/job
+hvx: 360 jobs, post 0.012 ms/job, wait 2.102 ms/job
+hvx: 180 jobs, post 0.021 ms/job, wait 4.193 ms/job
+N= 1: 179.5 ms per forward lin_proj 46.7
+N= 4: 313.8 ms per forward lin_proj 83.5
+N= 8: 562.2 ms per forward lin_proj 159.4
+    after: skin 42600 bat 51%
+### hvx qkv 1thr | skin 42592 bat 51%
+hvx: power vote 0x0 (0 0 0 0)
+hvx: 30 matrices (qkv), 100% of rows on 1 HVX workers at N >= 1, arena 414 MB
+hvx: 3420 jobs, post 0.006 ms/job, wait 1.961 ms/job
+hvx: 360 jobs, post 0.012 ms/job, wait 3.720 ms/job
+hvx: 180 jobs, post 0.021 ms/job, wait 7.857 ms/job
+N= 1: 185.2 ms per forward lin_proj 58.1
+N= 4: 357.8 ms per forward lin_proj 131.1
+N= 8: 670.4 ms per forward lin_proj 268.7
+    after: skin 43283 bat 51%
+### hvx qkv 4thr | skin 43268 bat 51%
+hvx: power vote 0x0 (0 0 0 0)
+hvx: 30 matrices (qkv), 100% of rows on 4 HVX workers at N >= 1, arena 414 MB
+Terminated 

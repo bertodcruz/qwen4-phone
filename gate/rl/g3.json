@@ -1,0 +1,1 @@
+{"messages": [{"role": "user", "content": "Write a SQL query that returns the top 3 customers by revenue per month from an orders table with columns customer_id, amount, created_at."}], "max_tokens": 256}

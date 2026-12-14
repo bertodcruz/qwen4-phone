@@ -1,0 +1,9 @@
+### sh base4.sh
+quiet after 0s, load 8.27 9.54 9.71, hugepages free 8
+R=4 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    5788 us/pass (wall   5895)  weights  2.81 GB/s    44.9 GOP/s  per-token  723.5 us  relerr 1.1e-01
+R=2 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    7877 us/pass (wall   7968)  weights  2.06 GB/s    33.0 GOP/s  per-token  984.6 us  relerr 1.1e-01
+R=4 G= 2 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    6499 us/pass (wall   6601)  weights  2.50 GB/s    40.0 GOP/s  per-token  812.4 us  relerr 1.1e-01
+R=2 G= 8 WG=128 i8  dot=1 N= 8 M=  7936 K=2048   10442 us/pass (wall  10533)  weights  1.56 GB/s    24.9 GOP/s  per-token 1305.2 us  relerr 1.1e-01
+R=1 G= 8 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    8895 us/pass (wall   9010)  weights  1.83 GB/s    29.2 GOP/s  per-token 1111.9 us  relerr 1.1e-01
+R=4 G= 8 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    9281 us/pass (wall   9479)  weights  1.75 GB/s    28.0 GOP/s  per-token 1160.1 us  relerr 1.1e-01
+ALLDONE

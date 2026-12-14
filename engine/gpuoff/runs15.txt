@@ -1,0 +1,8 @@
+### env GPUOFF_REPACK=1 QUICK=1 ./bench check
+quiet after 0s, load 9.56 9.42 9.55, hugepages free 0
+di 260x8192 checked (cpu kernel relerr 5.0e-06)
+up 8192x256 checked (cpu kernel relerr 4.9e-05)
+qkv 12288x2048 checked (cpu kernel relerr 4.3e-06)
+o 2048x4096 checked (cpu kernel relerr 2.9e-05)
+qkv8 12288x2048 checked (cpu kernel relerr 8.0e-06)
+check: all ok

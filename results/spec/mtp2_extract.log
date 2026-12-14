@@ -1,0 +1,27 @@
+blk.40.attn_k.weight (2048, 512) -> 8 1.114112 MB
+blk.40.attn_k_norm.weight (256,) -> 0 0.001024 MB
+blk.40.attn_output.weight (4096, 2048) -> 8 8.912896 MB
+blk.40.attn_q.weight (2048, 8192) -> 8 17.825792 MB
+blk.40.attn_q_norm.weight (256,) -> 0 0.001024 MB
+blk.40.attn_v.weight (2048, 512) -> 8 1.114112 MB
+blk.40.ffn_down_exps.weight (512, 2048, 256) -> 2 150.994944 MB
+blk.40.ffn_down_shexp.weight (512, 2048) -> 8 1.114112 MB
+blk.40.ffn_gate_exps.weight (2048, 512, 256) -> 2 150.994944 MB
+blk.40.ffn_gate_inp.weight (2048, 256) -> 0 2.097152 MB
+blk.40.ffn_gate_inp_shexp.weight (2048,) -> 0 0.008192 MB
+blk.40.ffn_gate_shexp.weight (2048, 512) -> 8 1.114112 MB
+blk.40.ffn_up_exps.weight (2048, 512, 256) -> 2 150.994944 MB
+blk.40.ffn_up_shexp.weight (2048, 512) -> 8 1.114112 MB
+blk.40.hc_attn_down_inject.weight (8192, 260) -> 8 2.26304 MB
+blk.40.hc_attn_norm.weight (8192,) -> 0 0.032768 MB
+blk.40.hc_attn_up.weight (256, 8192) -> 8 2.228224 MB
+blk.40.hc_ffn_down_inject.weight (8192, 260) -> 8 2.26304 MB
+blk.40.hc_ffn_norm.weight (8192,) -> 0 0.032768 MB
+blk.40.hc_ffn_up.weight (256, 8192) -> 8 2.228224 MB
+blk.40.nextn.eh_proj.weight (4096, 2048) -> 8 8.912896 MB
+blk.40.nextn.enorm.weight (2048,) -> 0 0.008192 MB
+blk.40.nextn.hc_head_down.weight (8192, 256) -> 8 2.228224 MB
+blk.40.nextn.hc_head_norm.weight (8192,) -> 0 0.032768 MB
+blk.40.nextn.hc_head_up.weight (256, 8192) -> 8 2.228224 MB
+blk.40.nextn.hnorm.weight (8192,) -> 0 0.032768 MB
+wrote /data/nord/nord-mtp2-q8d.gguf

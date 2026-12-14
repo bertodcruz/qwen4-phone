@@ -1,0 +1,16 @@
+== t1 A  freq7 2400000
+prompt 446 tokens prefill 46.93s (9.50 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 47.13s = 2.72 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 20.49s = 6.25 tok/s | 36 passes, 3.56 tok/pass | drafted 107 accepted 92 (86%) | mtp: 36 drafts, accepted 91/107, 56.5 ms per draft call | accepted b
+== t1 B --dense dense-qkv.gguf freq7 2400000
+prompt 446 tokens prefill 30.56s (14.59 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.64s = 5.19 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 15.51s = 8.25 tok/s | 36 passes, 3.56 tok/pass | drafted 107 accepted 92 (86%) | mtp: 36 drafts, accepted 91/107, 38.0 ms per draft call | accepted b
+== t3 A  freq7 1766400
+prompt 45 tokens prefill 3.72s (12.11 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.95s = 5.34 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.97s = 5.34 tok/s | 57 passes, 2.25 tok/pass | drafted 170 accepted 71 (42%) | mtp: 57 drafts, accepted 70/170, 34.4 ms per draft call | accepted b
+== t3 B --dense dense-qkv.gguf freq7 1766400
+prompt 45 tokens prefill 3.09s (14.56 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.65s = 5.41 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 21.53s = 5.95 tok/s | 53 passes, 2.42 tok/pass | drafted 157 accepted 75 (48%) | mtp: 53 drafts, accepted 74/157, 33.4 ms per draft call | accepted b

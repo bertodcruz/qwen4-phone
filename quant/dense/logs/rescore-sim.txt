@@ -1,0 +1,29 @@
+/home/admin1/nord-llm/quant/dense/rescore_sim.py:38: RuntimeWarning: invalid value encountered in subtract
+  kl[k] += float(np.where(pa > 0, pa * (la - lm), 0).sum()); top1[k] += int((lm.argmax(1) == amax).sum())
+tokens 10200
+rescore top-0  : KL(Q8 head || rescored) = 0.000000   top-1 agreement 100.000%
+rescore top-32 : KL(Q8 head || rescored) = 0.000000   top-1 agreement 100.000%
+== q4_0
+/home/admin1/nord-llm/quant/dense/rescore_sim.py:38: RuntimeWarning: invalid value encountered in subtract
+  kl[k] += float(np.where(pa > 0, pa * (la - lm), 0).sum()); top1[k] += int((lm.argmax(1) == amax).sum())
+tokens 10200
+rescore top-0  : KL(Q8 head || rescored) = 0.013133   top-1 agreement 93.804%
+rescore top-16 : KL(Q8 head || rescored) = 0.001453   top-1 agreement 100.000%
+rescore top-32 : KL(Q8 head || rescored) = 0.000881   top-1 agreement 100.000%
+rescore top-64 : KL(Q8 head || rescored) = 0.000553   top-1 agreement 100.000%
+== iq3_s
+/home/admin1/nord-llm/quant/dense/rescore_sim.py:38: RuntimeWarning: invalid value encountered in subtract
+  kl[k] += float(np.where(pa > 0, pa * (la - lm), 0).sum()); top1[k] += int((lm.argmax(1) == amax).sum())
+tokens 10200
+rescore top-0  : KL(Q8 head || rescored) = 0.038316   top-1 agreement 90.294%
+rescore top-16 : KL(Q8 head || rescored) = 0.005445   top-1 agreement 100.000%
+rescore top-32 : KL(Q8 head || rescored) = 0.003381   top-1 agreement 100.000%
+rescore top-64 : KL(Q8 head || rescored) = 0.002160   top-1 agreement 100.000%
+== iq3_xxs
+/home/admin1/nord-llm/quant/dense/rescore_sim.py:38: RuntimeWarning: invalid value encountered in subtract
+  kl[k] += float(np.where(pa > 0, pa * (la - lm), 0).sum()); top1[k] += int((lm.argmax(1) == amax).sum())
+tokens 10200
+rescore top-0  : KL(Q8 head || rescored) = 0.065587   top-1 agreement 87.137%
+rescore top-16 : KL(Q8 head || rescored) = 0.009073   top-1 agreement 99.990%
+rescore top-32 : KL(Q8 head || rescored) = 0.005567   top-1 agreement 100.000%
+rescore top-64 : KL(Q8 head || rescored) = 0.003530   top-1 agreement 100.000%

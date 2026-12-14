@@ -1,0 +1,21 @@
+arena: need 8.00 GB, hugetlb 1G pages 8 GB, normal 0.00 GB
+  loaded 10 layers (5.6s)
+  loaded 20 layers (8.8s)
+  loaded 30 layers (12.1s)
+  loaded 40 layers (15.4s)
+model: 40 layers, embd 2048, experts 8/256, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 7.85 GB huge + 0.00 GB normal; load 15.4s
+loaded in 15.6s, 6 threads
+mtp: loaded nord-mtp2-q8d.gguf, 256 experts, draft vocab 32768
+prompt 251 tokens prefill 15.35s (16.35 tok/s, batch 16) incl. MTP catch-up | majflt 138 pswpin 0 MemAvailable 1051 MB
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 11.23s = 11.40 tok/s | 27 passes, 4.74 tok/pass | drafted 106 accepted 101 (95%) | mtp: 27 drafts, accepted 100/106, 44.9 ms per draft call | majflt 72 (0.6/tok) pswpin 0 (0.0/tok) avail 776 MB | cold experts 35.41/tok | Nhist 2:6 3:2 4:5 5:3 6:3 7:2 8:6 dsteps 106 | accepted by depth: 25/27 21/21 18/19 13/14 10/11 7/8 6/6
+    tokens: 71093 12305 198 464 2857 198 464 2556 198 1445 18904 1120 5586 11 28173 11 1697 1358 727 2706 5164 5406 25 592 8 1411 28173 16793 11 5586 5491 198 262 4071 5697 264 4566 6343 999 494 12977 13 271 262 17167 25 198 285 1752 25 2793 8678 1752 310 279 4566 2124 999 13 271 262 5019 25 198 285 561 15215 6343 430 264 10675 13 271 262 58276 25 198 285 14953 25 1368 279 2124 1503 524 6435 264 328 591 1 1328 13 198 262 4071 198 262 440 1724 5406 8 430 281 25 198 285 795 283 2857 4942 925 8 198 262 413 328 591 1 524 303 795 25 198 285 4673 14953 437 1617
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 10.71s = 11.96 tok/s | 27 passes, 4.74 tok/pass | drafted 106 accepted 101 (95%) | mtp: 27 drafts, accepted 100/106, 42.9 ms per draft call | majflt 0 (0.0/tok) pswpin 0 (0.0/tok) avail 776 MB | cold experts 35.41/tok | Nhist 2:6 3:2 4:5 5:3 6:3 7:2 8:6 dsteps 106 | accepted by depth: 25/27 21/21 18/19 13/14 10/11 7/8 6/6
+    identical to first config: YES (first diff -1), speedup 1.05x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 10.70s = 11.96 tok/s | 27 passes, 4.74 tok/pass | drafted 105 accepted 101 (96%) | mtp: 27 drafts, accepted 100/105, 42.6 ms per draft call | majflt 0 (0.0/tok) pswpin 0 (0.0/tok) avail 776 MB | cold experts 35.23/tok | Nhist 2:6 3:4 4:3 5:2 6:4 7:2 8:6 dsteps 105 | accepted by depth: 26/27 20/21 17/17 14/14 10/12 7/8 6/6
+    identical to first config: YES (first diff -1), speedup 1.05x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.95] 128 tok in 11.00s = 11.64 tok/s | 30 passes, 4.27 tok/pass | drafted 101 accepted 98 (97%) | mtp: 30 drafts, accepted 97/101, 37.0 ms per draft call | majflt 0 (0.0/tok) pswpin 0 (0.0/tok) avail 775 MB | cold experts 35.84/tok | Nhist 2:12 3:3 4:2 5:2 6:3 7:2 8:6 dsteps 101 | accepted by depth: 29/30 17/18 15/15 13/13 10/11 7/8 6/6
+    identical to first config: YES (first diff -1), speedup 1.02x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 11.31s = 11.32 tok/s | 26 passes, 4.92 tok/pass | drafted 116 accepted 102 (88%) | mtp: 26 drafts, accepted 101/116, 50.3 ms per draft call | majflt 7 (0.1/tok) pswpin 0 (0.0/tok) avail 775 MB | cold experts 35.30/tok | Nhist 2:4 3:2 4:4 5:4 6:1 7:2 8:9 dsteps 116 | accepted by depth: 24/26 21/22 17/20 12/16 11/12 9/11 7/9
+    identical to first config: YES (first diff -1), speedup 0.99x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 10.71s = 11.95 tok/s | 27 passes, 4.74 tok/pass | drafted 106 accepted 101 (95%) | mtp: 27 drafts, accepted 100/106, 43.0 ms per draft call | majflt 0 (0.0/tok) pswpin 0 (0.0/tok) avail 775 MB | cold experts 35.41/tok | Nhist 2:6 3:2 4:5 5:3 6:3 7:2 8:6 dsteps 106 | accepted by depth: 25/27 21/21 18/19 13/14 10/11 7/8 6/6
+    identical to first config: YES (first diff -1), speedup 1.05x

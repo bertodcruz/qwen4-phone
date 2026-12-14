@@ -1,0 +1,152 @@
+
+exit 0
+skip head-q4_0
+skip head-iq3_s
+14:59:11 build hc-q4_0
+15:00:10 kld hc-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.610292 ±   0.108900 Mean    KLD:   0.177810 ±   0.004525 Same top p: 85.176 ± 0.352 % 
+15:00:53 build hc-iq3_s
+15:01:55 kld hc-iq3_s
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   5.007170 ±   0.119458 Mean    KLD:   0.299910 ±   0.005363 Same top p: 79.559 ± 0.399 % 
+15:02:35 build dnqkv-q4_0
+15:03:15 kld dnqkv-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.268171 ±   0.094988 Mean    KLD:   0.091362 ±   0.002284 Same top p: 88.225 ± 0.319 % 
+15:04:02 build dnqkv-iq3_s
+15:05:22 kld dnqkv-iq3_s
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.228012 ±   0.092650 Mean    KLD:   0.095481 ±   0.002018 Same top p: 87.951 ± 0.322 % 
+15:05:56 build dnout-q4_0
+15:06:28 kld dnout-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.286206 ±   0.095763 Mean    KLD:   0.091876 ±   0.002235 Same top p: 88.539 ± 0.315 % 
+15:07:07 build dnout-iq3_s
+15:07:57 kld dnout-iq3_s
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.241947 ±   0.093994 Mean    KLD:   0.097622 ±   0.002143 Same top p: 87.853 ± 0.323 % 
+15:08:31 build attn-q4_0
+15:09:13 kld attn-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.255437 ±   0.094562 Mean    KLD:   0.097463 ±   0.002154 Same top p: 87.657 ± 0.326 % 
+15:09:51 build attn-iq3_s
+15:10:39 kld attn-iq3_s
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.277211 ±   0.094979 Mean    KLD:   0.118291 ±   0.002528 Same top p: 86.598 ± 0.337 % 
+15:11:17 build shexp-q4_0
+15:11:55 kld shexp-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.264740 ±   0.094662 Mean    KLD:   0.086976 ±   0.002085 Same top p: 88.529 ± 0.316 % 
+15:12:34 build shexp-iq3_s
+15:13:19 kld shexp-iq3_s
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.244922 ±   0.093804 Mean    KLD:   0.089251 ±   0.002155 Same top p: 88.088 ± 0.321 % 
+15:13:52 build router-bf16
+15:15:05 kld router-bf16
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.240486 ±   0.094115 Mean    KLD:   0.080385 ±   0.002092 Same top p: 89.000 ± 0.310 % 
+15:15:44 build router-q8_0
+15:17:15 kld router-q8_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.253537 ±   0.094879 Mean    KLD:   0.081125 ±   0.002186 Same top p: 89.186 ± 0.308 % 
+15:17:50 build router-q4_0
+15:18:40 kld router-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.250029 ±   0.094545 Mean    KLD:   0.088440 ±   0.002151 Same top p: 88.892 ± 0.311 % 
+15:19:07 build head-iq3_xxs
+15:21:44 kld head-iq3_xxs
+15:22:17 logits head-iq3_xxs
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.561783 ±   0.105405 Mean    KLD:   0.148707 ±   0.002584 Same top p: 83.088 ± 0.371 % 
+15:22:40 build head-iq2_xs
+/home/admin1/nord-llm/quant/dense/mkvar.sh: line 14: 275935 Aborted                    LD_LIBRARY_PATH=$B $B/llama-quantize $DRY --allow-requantize --imatrix $IM --tensor-type "ffn_gate_exps=iq3_xxs" --tensor-type "ffn_up_exps=iq3_xxs" --tensor-type "ffn_down_exps=iq3_s" --tensor-type "per_layer_token_embd=iq4_nl" --tensor-type "ple_conv1d=bf16" "$@" $BASE $OUT Q8_0 12 > /home/admin1/nord-llm/quant/dense/logs/quant-$N.log 2>&1
+quant failed head-iq2_xs
+15:22:42 build head-iq2_xxs
+/home/admin1/nord-llm/quant/dense/mkvar.sh: line 14: 276263 Aborted                    LD_LIBRARY_PATH=$B $B/llama-quantize $DRY --allow-requantize --imatrix $IM --tensor-type "ffn_gate_exps=iq3_xxs" --tensor-type "ffn_up_exps=iq3_xxs" --tensor-type "ffn_down_exps=iq3_s" --tensor-type "per_layer_token_embd=iq4_nl" --tensor-type "ple_conv1d=bf16" "$@" $BASE $OUT Q8_0 12 > /home/admin1/nord-llm/quant/dense/logs/quant-$N.log 2>&1
+quant failed head-iq2_xxs
+15:22:45 build hc-iq4_nl
+15:23:18 kld hc-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.284733 ±   0.095820 Mean    KLD:   0.096794 ±   0.003031 Same top p: 88.529 ± 0.316 % 
+15:23:46 build hcup-q4_0
+15:24:19 kld hcup-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.581762 ±   0.107736 Mean    KLD:   0.170211 ±   0.004385 Same top p: 85.667 ± 0.347 % 
+15:24:42 build hcdn-q4_0
+15:25:12 kld hcdn-q4_0
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.237960 ±   0.094248 Mean    KLD:   0.084659 ±   0.002061 Same top p: 88.539 ± 0.315 % 
+15:25:33 build dnqkv-iq3_xxs
+15:26:18 kld dnqkv-iq3_xxs
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.267021 ±   0.093793 Mean    KLD:   0.108003 ±   0.002706 Same top p: 87.216 ± 0.331 % 
+15:26:34 build dnqkv-iq4_nl
+15:26:57 kld dnqkv-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.235228 ±   0.093821 Mean    KLD:   0.085661 ±   0.002076 Same top p: 88.510 ± 0.316 % 
+15:27:26 build dnqkv-iq2_xs
+15:28:01 kld dnqkv-iq2_xs
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.306530 ±   0.092832 Mean    KLD:   0.159819 ±   0.003126 Same top p: 84.402 ± 0.359 % 
+15:28:14 build dnout-iq3_xxs
+15:28:42 kld dnout-iq3_xxs
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.306106 ±   0.095461 Mean    KLD:   0.114414 ±   0.002605 Same top p: 86.912 ± 0.334 % 
+15:28:55 build attn-iq4_nl
+15:29:20 kld attn-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.287740 ±   0.096142 Mean    KLD:   0.092072 ±   0.002143 Same top p: 88.353 ± 0.318 % 
+15:29:34 build shexp-iq3_xxs
+15:30:12 kld shexp-iq3_xxs
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.286535 ±   0.095920 Mean    KLD:   0.094579 ±   0.002199 Same top p: 87.971 ± 0.322 % 
+15:30:38 build head-iq4_nl
+15:31:02 kld head-iq4_nl
+15:31:17 logits head-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.276046 ±   0.095257 Mean    KLD:   0.091153 ±   0.002153 Same top p: 87.686 ± 0.325 % 
+15:31:32 build dnout-iq4_nl
+15:31:58 kld dnout-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.251791 ±   0.094756 Mean    KLD:   0.087451 ±   0.002059 Same top p: 88.647 ± 0.314 % 
+15:32:21 build shexp-iq4_nl
+15:32:50 kld shexp-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.249928 ±   0.094649 Mean    KLD:   0.084139 ±   0.002073 Same top p: 88.941 ± 0.311 % 
+15:33:11 build hc-q4_1
+15:33:41 kld hc-q4_1
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.239231 ±   0.094063 Mean    KLD:   0.085267 ±   0.002143 Same top p: 88.686 ± 0.314 % 
+15:34:07 build hcup-iq4_nl
+15:34:38 kld hcup-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.280840 ±   0.095731 Mean    KLD:   0.095806 ±   0.003014 Same top p: 88.755 ± 0.313 % 
+15:34:58 build hcdn-iq3_s
+15:35:33 kld hcdn-iq3_s
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.246837 ±   0.093786 Mean    KLD:   0.088364 ±   0.002302 Same top p: 88.167 ± 0.320 % 
+15:35:56 build hcdn-iq4_nl
+15:36:26 kld hcdn-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.230166 ±   0.094119 Mean    KLD:   0.082399 ±   0.002136 Same top p: 89.255 ± 0.307 % 
+15:36:53 build hcup-q4_1
+15:37:27 kld hcup-q4_1
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.239617 ±   0.093953 Mean    KLD:   0.084004 ±   0.002117 Same top p: 88.647 ± 0.314 % 
+15:37:52 build attn-q4_1
+15:38:29 kld attn-q4_1
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.274720 ±   0.095347 Mean    KLD:   0.091323 ±   0.002233 Same top p: 88.265 ± 0.319 % 
+15:38:55 sweep done
+skip head-q4_0
+skip head-iq3_s
+skip hc-q4_0
+skip hc-iq3_s
+skip dnqkv-q4_0
+skip dnqkv-iq3_s
+skip dnout-q4_0
+skip dnout-iq3_s
+skip attn-q4_0
+skip attn-iq3_s
+skip shexp-q4_0
+skip shexp-iq3_s
+skip router-bf16
+skip router-q8_0
+skip router-q4_0
+skip head-iq3_xxs
+skip head-iq2_xs
+skip head-iq2_xxs
+skip hc-iq4_nl
+skip hcup-q4_0
+skip hcdn-q4_0
+skip dnqkv-iq3_xxs
+skip dnqkv-iq4_nl
+skip dnqkv-iq2_xs
+skip dnout-iq3_xxs
+skip attn-iq4_nl
+skip shexp-iq3_xxs
+skip head-iq4_nl
+skip dnout-iq4_nl
+skip shexp-iq4_nl
+skip hc-q4_1
+skip hcup-iq4_nl
+skip hcdn-iq3_s
+skip hcdn-iq4_nl
+skip hcup-q4_1
+skip attn-q4_1
+15:56:09 build attnq-iq4_nl
+15:57:19 kld attnq-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.243942 ±   0.094621 Mean    KLD:   0.082001 ±   0.002069 Same top p: 89.137 ± 0.308 % 
+15:57:54 build attno-iq4_nl
+15:58:41 kld attno-iq4_nl
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.250256 ±   0.094436 Mean    KLD:   0.088262 ±   0.001958 Same top p: 88.627 ± 0.314 % 
+15:59:20 sweep done

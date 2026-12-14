@@ -1,0 +1,5 @@
+### sh base2.sh
+quiet after 32s, load 11.30 10.17 9.91, hugepages free 8
+R=4 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    2308 us/pass (wall   2430)  weights  7.04 GB/s   112.7 GOP/s  per-token  288.5 us  relerr 2.0e-09
+R=4 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    7715 us/pass (wall   7821)  weights  2.11 GB/s    33.7 GOP/s  per-token  964.4 us  relerr 4.3e+00
+ALLDONE

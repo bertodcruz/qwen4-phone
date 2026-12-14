@@ -1,0 +1,12 @@
+0.05.041.343 I cmn          init: llama threadpool init, n_threads = 8
+0.05.160.074 I 
+0.05.160.170 I system_info: n_threads = 8 (n_threads_batch = 8) / 32 | CUDA : ARCHS = 500,610,700,750,800,860,890,900,1200 | USE_GRAPHS = 1 | FA_QUANTS = q4_0-q4_0,q8_0-q8_0,f16-f16,bf16-bf16,f8_e4m3-f8_e4m3 | NATIVE_FP8 = 1 | BLACKWELL_NATIVE_FP4 = 1 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.05.160.401 I perplexity: saving all logits to /data/nord/dense/logits-head-iq3_xxs.bin
+0.05.160.409 I perplexity: tokenizing the input ..
+0.05.227.675 I perplexity: tokenization took 67.25 ms
+0.05.227.826 I perplexity: calculating perplexity over 40 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.06.503.999 I perplexity: 1.20 seconds per pass - ETA 0.20 minutes
+[1]2.7760,[2]3.4111,[3]3.5950,[4]3.9685,[5]4.0428,[6]4.1325,[7]4.4410,[8]4.6635,[9]4.6034,[10]4.6076,[11]4.7820,[12]4.7339,[13]4.7828,[14]4.8016,[15]4.7245,[16]4.9165,[17]5.1364,[18]4.8886,[19]4.7633,[20]4.4980,[21]4.7992,[22]4.9800,[23]4.8320,[24]4.6829,[25]4.5405,[26]4.4002,[27]4.4322,[28]4.4187,[29]4.4201,[30]4.4318,[31]4.4604,[32]4.5272,[33]4.5181,[34]4.5458,[35]4.5581,[36]4.5484,[37]4.5605,[38]4.5596,[39]4.5622,[40]4.5618,
+0.20.426.953 I Final estimate: PPL = 4.5618 +/- 0.10541
+
+exit 0

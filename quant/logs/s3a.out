@@ -1,0 +1,77 @@
+/home/admin1/nord-llm/quant/s3/nvq_model.py:79: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  b = torch.from_numpy(np.ascontiguousarray(blob).reshape(E, -1))
+loaded 891 dense tensors + 120 NVQ expert tensors from /data/nord/quant/qwen4-experts-nvq2.nvq
+{"event": "start", "build_s": 47, "train_chunks": 276, "val_chunks": 24, "n_params": 534835200, "gpu_gib": 15.3}
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+{"event": "val", "step": 0, "val_kl": 0.27975061163306236, "val_top1": 0.8852941691875458, "val_ppl": 2.5786720536922996, "sec": 129}
+/home/admin1/nord-llm/quant/s3/train_kd.py:67: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  return kl.mean(), float(top1), float(nll)
+{"event": "step", "step": 10, "kl": 0.23644, "top1": 0.9059, "sec": 331}
+{"event": "step", "step": 20, "kl": 0.23686, "top1": 0.7804, "sec": 532}
+{"event": "step", "step": 30, "kl": 0.44742, "top1": 0.7647, "sec": 712}
+{"event": "step", "step": 40, "kl": 0.33107, "top1": 0.8902, "sec": 916}
+{"event": "step", "step": 50, "kl": 0.24169, "top1": 0.898, "sec": 1126}
+{"event": "step", "step": 60, "kl": 0.23441, "top1": 0.8235, "sec": 1336}
+{"event": "step", "step": 70, "kl": 0.2006, "top1": 0.9176, "sec": 1544}
+{"event": "step", "step": 80, "kl": 0.25437, "top1": 0.8, "sec": 1763}
+{"event": "step", "step": 90, "kl": 0.2764, "top1": 0.8392, "sec": 1965}
+{"event": "step", "step": 100, "kl": 0.34722, "top1": 0.7922, "sec": 2149}
+{"event": "val", "step": 100, "val_kl": 0.22125044713417688, "val_top1": 0.8885621403654417, "val_ppl": 2.541012487943933, "sec": 2228}
+{"event": "step", "step": 110, "kl": 0.2005, "top1": 0.8353, "sec": 2439}
+{"event": "step", "step": 120, "kl": 0.21027, "top1": 0.8471, "sec": 2646}
+{"event": "step", "step": 130, "kl": 0.19883, "top1": 0.9412, "sec": 2847}
+{"event": "step", "step": 140, "kl": 0.18611, "top1": 0.9373, "sec": 3055}
+{"event": "step", "step": 150, "kl": 0.47159, "top1": 0.7608, "sec": 3264}
+{"event": "step", "step": 160, "kl": 0.10022, "top1": 0.9569, "sec": 3457}
+{"event": "step", "step": 170, "kl": 0.07393, "top1": 0.9843, "sec": 3651}
+{"event": "step", "step": 180, "kl": 0.15187, "top1": 0.8941, "sec": 3844}
+{"event": "step", "step": 190, "kl": 0.20652, "top1": 0.7882, "sec": 4040}
+{"event": "step", "step": 200, "kl": 0.18434, "top1": 0.9059, "sec": 4235}
+{"event": "val", "step": 200, "val_kl": 0.16374677838757634, "val_top1": 0.891830121477445, "val_ppl": 2.568913840443837, "sec": 4308}
+{"event": "step", "step": 210, "kl": 0.3717, "top1": 0.8196, "sec": 4498}
+{"event": "step", "step": 220, "kl": 0.28864, "top1": 0.8078, "sec": 4692}
+{"event": "step", "step": 230, "kl": 0.22726, "top1": 0.8314, "sec": 4856}
+{"event": "step", "step": 240, "kl": 0.2006, "top1": 0.8078, "sec": 5031}
+{"event": "step", "step": 250, "kl": 0.27363, "top1": 0.8118, "sec": 5234}
+{"event": "step", "step": 260, "kl": 0.23125, "top1": 0.9059, "sec": 5443}
+{"event": "step", "step": 270, "kl": 0.38412, "top1": 0.8275, "sec": 5680}
+{"event": "step", "step": 280, "kl": 0.06802, "top1": 0.9608, "sec": 5907}
+{"event": "step", "step": 290, "kl": 0.09659, "top1": 0.9529, "sec": 6135}
+{"event": "step", "step": 300, "kl": 0.15058, "top1": 0.9216, "sec": 6364}
+{"event": "val", "step": 300, "val_kl": 0.1548203759205838, "val_top1": 0.8973856767018636, "val_ppl": 2.5266687895044164, "sec": 6436}
+{"event": "step", "step": 310, "kl": 0.15284, "top1": 0.8863, "sec": 6621}
+{"event": "step", "step": 320, "kl": 0.11161, "top1": 0.949, "sec": 6803}
+{"event": "step", "step": 330, "kl": 0.18886, "top1": 0.8667, "sec": 6982}
+{"event": "step", "step": 340, "kl": 0.16039, "top1": 0.8745, "sec": 7173}
+{"event": "step", "step": 350, "kl": 0.09224, "top1": 0.949, "sec": 7367}
+{"event": "step", "step": 360, "kl": 0.06422, "top1": 0.9765, "sec": 7570}
+{"event": "step", "step": 370, "kl": 0.11841, "top1": 0.9255, "sec": 7764}
+{"event": "step", "step": 380, "kl": 0.16396, "top1": 0.9529, "sec": 7949}
+{"event": "step", "step": 390, "kl": 0.19552, "top1": 0.9294, "sec": 8131}
+{"event": "step", "step": 400, "kl": 0.14387, "top1": 0.898, "sec": 8324}
+{"event": "val", "step": 400, "val_kl": 0.15064998002101979, "val_top1": 0.8970588793357214, "val_ppl": 2.518021997734424, "sec": 8384}
+{"event": "step", "step": 410, "kl": 0.06605, "top1": 1.0, "sec": 8552}
+{"event": "step", "step": 420, "kl": 0.17658, "top1": 0.8039, "sec": 8693}
+{"event": "step", "step": 430, "kl": 0.203, "top1": 0.9059, "sec": 8830}
+{"event": "step", "step": 440, "kl": 0.06605, "top1": 0.9765, "sec": 8967}
+{"event": "step", "step": 450, "kl": 0.16951, "top1": 0.8314, "sec": 9104}
+{"event": "step", "step": 460, "kl": 0.07908, "top1": 0.9451, "sec": 9230}
+{"event": "step", "step": 470, "kl": 0.0999, "top1": 0.9216, "sec": 9342}
+{"event": "step", "step": 480, "kl": 0.11895, "top1": 0.9412, "sec": 9450}
+{"event": "step", "step": 490, "kl": 0.16912, "top1": 0.8745, "sec": 9551}
+{"event": "step", "step": 500, "kl": 0.04473, "top1": 0.9961, "sec": 9659}
+{"event": "val", "step": 500, "val_kl": 0.14549449179321527, "val_top1": 0.8967320794860522, "val_ppl": 2.523756320658382, "sec": 9689}
+{"event": "step", "step": 510, "kl": 0.04087, "top1": 0.9961, "sec": 9784}
+{"event": "step", "step": 520, "kl": 0.13084, "top1": 0.8784, "sec": 9870}
+{"event": "step", "step": 530, "kl": 0.16647, "top1": 0.8235, "sec": 9955}
+{"event": "step", "step": 540, "kl": 0.18772, "top1": 0.851, "sec": 10041}
+{"event": "step", "step": 550, "kl": 0.14088, "top1": 0.9294, "sec": 10127}
+{"event": "step", "step": 560, "kl": 0.05298, "top1": 0.9804, "sec": 10212}
+{"event": "step", "step": 570, "kl": 0.1462, "top1": 0.8745, "sec": 10296}
+{"event": "step", "step": 580, "kl": 0.07973, "top1": 0.9569, "sec": 10380}
+{"event": "step", "step": 590, "kl": 0.11737, "top1": 0.9176, "sec": 10465}
+{"event": "step", "step": 600, "kl": 0.15406, "top1": 0.9176, "sec": 10556}
+{"event": "val", "step": 600, "val_kl": 0.142901626881212, "val_top1": 0.8921569163600603, "val_ppl": 2.520665832378539, "sec": 10580}
+{"event": "done", "out": "/data/nord/quant/qwen4-experts-nvq2-v3a.nvq", "minutes": 176.5}

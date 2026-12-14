@@ -1,0 +1,75 @@
+// Persistent pinned thread pool; units handed out by an atomic counter (work stealing across big/little cores).
+#define _GNU_SOURCE
+#include "nord.h"
+#include <pthread.h>
+#include <sched.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <time.h>
+
+double now_sec(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec * 1e-9; }
+
+static int nth = 1;
+static int cpu_of[64];
+static _Atomic int gen, next_unit, done_threads;
+static pool_fn cur_fn; static void *cur_ctx; static int cur_n;
+
+static void pin(int cpu) { if (cpu < 0) return; cpu_set_t s; CPU_ZERO(&s); CPU_SET(cpu, &s); sched_setaffinity(0, sizeof s, &s); }
+
+static inline void cpu_relax(void) {
+#if defined(__aarch64__)
+    __asm__ volatile("yield");
+#else
+    __builtin_ia32_pause();
+#endif
+}
+
+static void work(int tid) {
+    for (;;) {
+        int u = atomic_fetch_add_explicit(&next_unit, 1, memory_order_relaxed);
+        if (u >= cur_n) break;
+        cur_fn(cur_ctx, u, tid);
+    }
+}
+
+static void *worker(void *arg) {
+    int tid = (int)(intptr_t)arg; pin(cpu_of[tid]);
+    int seen = 0;
+    for (;;) {
+        int g;
+        // spin while work is arriving back-to-back (decode), back off to short sleeps when idle (serve mode between messages)
+        for (long spins = 0; (g = atomic_load_explicit(&gen, memory_order_acquire)) == seen; spins++) {
+            if (spins < 200000) cpu_relax(); else { struct timespec ts = { 0, 200000 }; nanosleep(&ts, NULL); }
+        }
+        seen = g;
+        work(tid);
+        atomic_fetch_add_explicit(&done_threads, 1, memory_order_release);
+    }
+    return NULL;
+}
+
+static int cpu_isolated(int c) {   // Qualcomm core_ctl isolates cores; a thread pinned there gets migrated onto a busy core
+    char p[96]; snprintf(p, sizeof p, "/sys/devices/system/cpu/cpu%d/isolate", c);
+    FILE *f = fopen(p, "r"); if (!f) return 0; int v = 0; if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); return v;
+}
+void pool_init(int n, const int *cpus) {
+    nth = 0;
+    for (int i = 0; i < n; i++) {
+        if (cpus && cpu_isolated(cpus[i])) { fprintf(stderr, "pool: cpu%d is isolated (core_ctl), skipping\n", cpus[i]); continue; }
+        cpu_of[nth++] = cpus ? cpus[i] : -1;
+    }
+    pin(cpu_of[0]);
+    for (int i = 1; i < nth; i++) { pthread_t t; pthread_create(&t, NULL, worker, (void *)(intptr_t)i); }
+}
+int pool_nthreads(void) { return nth; }
+
+void pool_run(pool_fn fn, void *ctx, int n_units) {
+    if (n_units <= 0) return;
+    if (nth == 1 || n_units == 1) { for (int u = 0; u < n_units; u++) fn(ctx, u, 0); return; }
+    cur_fn = fn; cur_ctx = ctx; cur_n = n_units;
+    atomic_store_explicit(&next_unit, 0, memory_order_relaxed);
+    atomic_store_explicit(&done_threads, 0, memory_order_relaxed);
+    atomic_fetch_add_explicit(&gen, 1, memory_order_release);
+    work(0);
+    while (atomic_load_explicit(&done_threads, memory_order_acquire) < nth - 1) cpu_relax();
+}

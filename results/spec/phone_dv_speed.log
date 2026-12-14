@@ -1,0 +1,52 @@
+### speed L | skin 41751 max7 2400000 MemAvailable 1200 MB
+N= 1: 172.6 ms per forward hc_mix 35.1 lin_proj 47.9 attn_proj 12.0 moe_gate_up 24.4 moe_down 13.4 head 22.0
+N= 2: 206.4 ms per forward hc_mix 37.2 lin_proj 50.0 attn_proj 12.5 moe_gate_up 39.5 moe_down 22.3 head 22.7
+N= 4: 278.4 ms per forward hc_mix 48.9 lin_proj 54.6 attn_proj 13.9 moe_gate_up 64.0 moe_down 37.5 head 24.4
+N= 8: 479.8 ms per forward hc_mix 77.3 lin_proj 82.7 attn_proj 25.3 moe_gate_up 114.3 moe_down 69.9 head 43.3
+code1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.68s = 5.19 tok/s | 127 passes, 1.01 tok/pass| majflt 48 (0.4/tok) pswpin 0 (0.0/tok) avail 481 MB| Nhist 1:127 dsteps 0
+code1     tokens: 71093 12305 198 464 2857 198 464 2556 198 1445 18904 1120 5586 11 28173 11 1697 1358 727 2706 5164 5406 25 592 8 1411 28173 16793 11 5586 5491 198 262 4071 5697 264 4566 6343 999 321 9307 424 13 271 262 17167 25 198 285 1752 25 2793 8678 1752 310 279 4566 2124 999 13 271 262 5019 25 198 285 561 15215 6343 430 264 10675 13 271 262 58276 25 198 285 14953 25 1368 279 2124 1503 524 6435 264 328 591 1 1328 13 198 262 4071 198 262 440 1724 5406 8 430 281 25 198 285 795 283 2857 4942 925 8 198 262 413 328 591 1 524 303 795 25 198 285 4673 14953 437
+code1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 12.97s = 9.87 tok/s | 31 passes, 4.13 tok/pass| mtp: 31 drafts, accepted 96/114, 42.5 ms per draft call| cold experts 28.15/tok | Nhist 2:8 3:4 4:4 5:5 6:1 7:2 8:7 dsteps 114
+code1     identical to first config: NO (first diff 55), speedup 1.90x
+t1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.51s = 5.22 tok/s | 127 passes, 1.01 tok/pass| majflt 45 (0.4/tok) pswpin 0 (0.0/tok) avail 484 MB| Nhist 1:127 dsteps 0
+t1     tokens: 71093 12305 198 1445 1259 20409 548 1120 31144 271 464 2857 198 1445 795 8588 1120 795 1005 1358 31 673 1005 198 1005 27213 1192 25 198 262 50566 25 592 198 262 803 25 592 198 262 41761 25 514 198 262 3240 25 2153 1358 1005 27213 25 198 262 687 1259 2251 3676 701 11 1752 25 592 8 1411 2168 25 198 285 638 3745 25 592 283 1752 198 285 638 9328 25 6249 16793 11 27213 1192 60 283 4535 198 285 638 4942 363 271 262 687 2706 1153 8 1411 2168 25 198 285 1380 25 198 309 440 1724 1153 3745 8 430 281 25 198 388 795 25 1103 58 8217 16793 11 1576 4891 283
+t1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.19s = 9.70 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/126, 64.3 ms per draft call| cold experts 45.70/tok | Nhist 2:2 3:1 4:1 5:2 6:3 7:2 8:12 dsteps 126
+t1     identical to first config: YES (first diff -1), speedup 1.86x
+### speed H | skin 44365 max7 2400000 MemAvailable 1201 MB
+N= 1: 163.4 ms per forward hc_mix 23.1 lin_proj 49.4 attn_proj 12.2 moe_gate_up 24.7 moe_down 13.5 head 22.2
+N= 2: 198.7 ms per forward hc_mix 26.1 lin_proj 51.3 attn_proj 12.8 moe_gate_up 39.8 moe_down 22.4 head 22.9
+N= 4: 274.9 ms per forward hc_mix 39.9 lin_proj 57.5 attn_proj 14.5 moe_gate_up 64.4 moe_down 37.9 head 24.9
+N= 8: 476.9 ms per forward hc_mix 71.5 lin_proj 84.7 attn_proj 24.7 moe_gate_up 114.4 moe_down 69.9 head 43.0
+code1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.84s = 5.61 tok/s | 127 passes, 1.01 tok/pass| majflt 51 (0.4/tok) pswpin 0 (0.0/tok) avail 491 MB| Nhist 1:127 dsteps 0
+code1     tokens: 71093 12305 198 464 2857 198 464 2556 198 1445 18904 1120 5586 11 28173 11 1697 1358 727 2706 5164 5406 25 592 8 1411 28173 16793 11 5586 5491 198 262 4071 5697 264 4566 6343 999 494 12977 13 271 262 17167 25 198 285 1752 25 2793 8678 1752 310 279 4566 2124 999 13 271 262 5019 25 198 285 561 15215 6343 430 264 10675 13 271 262 58276 25 198 285 14953 25 1368 279 6452 2124 1503 524 6435 264 328 591 1 1328 13 198 262 4071 198 262 440 1724 5406 8 430 281 25 198 285 795 283 2857 4942 925 8 198 262 413 328 591 1 524 303 795 25 198 285 4673 14953 437
+code1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 11.84s = 10.81 tok/s | 26 passes, 4.92 tok/pass| mtp: 26 drafts, accepted 101/111, 47.8 ms per draft call| cold experts 35.34/tok | Nhist 2:4 3:1 4:5 5:5 6:3 7:1 8:7 dsteps 111
+code1     identical to first config: NO (first diff 39), speedup 1.93x
+t1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.38s = 5.47 tok/s | 127 passes, 1.01 tok/pass| majflt 45 (0.4/tok) pswpin 0 (0.0/tok) avail 478 MB| Nhist 1:127 dsteps 0
+t1     tokens: 71093 12305 198 1445 1259 20409 548 1120 31144 271 464 2857 198 1445 795 8588 1120 795 1005 1358 31 673 1005 198 1005 27213 1192 25 198 262 50566 25 592 198 262 803 25 592 198 262 41761 25 514 198 262 3240 25 2153 1358 1005 27213 25 198 262 687 1259 2251 3676 701 11 1752 25 592 8 1411 2168 25 198 285 638 3745 25 592 283 1752 198 285 638 9328 25 6249 16793 11 27213 1192 60 283 4535 198 285 638 4942 363 271 262 687 2706 1153 8 1411 2168 25 198 285 1380 25 198 309 440 1724 1153 3745 8 430 281 25 198 388 795 25 1103 58 8217 16793 11 1576 4891 283
+t1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 12.76s = 10.03 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/124, 62.9 ms per draft call| cold experts 44.58/tok | Nhist 2:3 4:1 5:2 6:4 7:1 8:12 dsteps 124
+t1     identical to first config: YES (first diff -1), speedup 1.83x
+### speed A3 | skin 44905 max7 2400000 MemAvailable 1196 MB
+N= 1: 233.3 ms per forward hc_mix 22.4 lin_proj 97.7 attn_proj 25.1 moe_gate_up 30.2 moe_down 17.8 head 22.0
+N= 2: 326.3 ms per forward hc_mix 26.3 lin_proj 139.9 attn_proj 35.7 moe_gate_up 49.2 moe_down 29.4 head 22.7
+N= 4: 461.4 ms per forward hc_mix 40.1 lin_proj 188.1 attn_proj 48.0 moe_gate_up 79.3 moe_down 46.5 head 24.6
+N= 8: 885.1 ms per forward hc_mix 75.1 lin_proj 377.4 attn_proj 95.8 moe_gate_up 145.5 moe_down 80.8 head 43.1
+code1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 32.36s = 3.96 tok/s | 127 passes, 1.01 tok/pass| majflt 40 (0.3/tok) pswpin 6 (0.0/tok) avail 487 MB| Nhist 1:127 dsteps 0
+code1     tokens: 71093 12305 198 464 2857 198 464 2556 1358 727 2706 5164 5406 25 592 8 1411 6249 25 198 262 4071 5697 264 4566 6343 999 494 279 2574 1752 13 271 262 17167 25 198 285 1752 318 485 1590 561 999 1752 310 279 6343 4566 999 13 271 262 5019 25 198 285 6249 25 561 15215 6343 795 13 271 262 58276 25 198 285 14953 25 1368 279 6343 795 1503 524 6435 264 328 591 1 1328 13 198 262 4071 198 262 440 1724 5406 8 430 281 25 198 285 795 283 2857 4942 925 8 198 262 413 328 591 1 524 303 795 25 198 285 4673 14953 437 1617 3749 264 803 871 198 262 460
+code1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 20.84s = 6.14 tok/s | 27 passes, 4.74 tok/pass| mtp: 27 drafts, accepted 100/122, 50.3 ms per draft call| cold experts 41.44/tok | Nhist 2:5 3:3 4:5 6:1 8:13 dsteps 122
+code1     identical to first config: NO (first diff 74), speedup 1.55x
+t1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 32.49s = 3.94 tok/s | 127 passes, 1.01 tok/pass| majflt 52 (0.4/tok) pswpin 78 (0.6/tok) avail 486 MB| Nhist 1:127 dsteps 0
+t1     tokens: 71093 12305 198 1445 1259 20409 548 1120 31144 271 464 2857 198 1445 795 8588 1120 795 1005 1358 31 673 1005 198 1005 27213 1192 25 198 262 50566 25 592 198 262 803 25 592 198 262 41761 25 514 198 262 3240 25 2153 1358 1005 27213 25 198 262 687 1259 2251 3676 701 11 1752 25 592 8 1411 2168 25 198 285 638 3745 25 592 283 1752 198 285 638 9328 25 6249 16793 11 27213 1192 60 283 4535 198 285 638 4942 363 271 262 687 2706 1153 8 1411 2168 25 198 285 1380 25 198 309 440 1724 1153 3745 8 430 281 25 198 388 795 25 1103 58 8217 16793 11 592 735 514
+t1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 21.86s = 5.86 tok/s | 25 passes, 5.12 tok/pass| mtp: 25 drafts, accepted 102/130, 59.9 ms per draft call| cold experts 48.96/tok | Nhist 2:4 3:2 4:1 5:1 6:1 7:2 8:14 dsteps 130
+t1     identical to first config: YES (first diff -1), speedup 1.49x
+### speed A2 | skin 45555 max7 2400000 MemAvailable 1200 MB
+N= 1: 203.3 ms per forward hc_mix 24.1 lin_proj 65.0 attn_proj 25.2 moe_gate_up 30.2 moe_down 17.8 head 22.2
+N= 2: 293.8 ms per forward hc_mix 27.2 lin_proj 105.3 attn_proj 35.8 moe_gate_up 49.4 moe_down 29.5 head 23.0
+N= 4: 436.6 ms per forward hc_mix 43.2 lin_proj 158.9 attn_proj 48.2 moe_gate_up 79.9 moe_down 45.5 head 24.9
+N= 8: 831.2 ms per forward hc_mix 73.7 lin_proj 319.9 attn_proj 96.2 moe_gate_up 146.1 moe_down 81.0 head 44.3
+code1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 32.68s = 3.92 tok/s | 127 passes, 1.01 tok/pass| majflt 57 (0.4/tok) pswpin 3 (0.0/tok) avail 497 MB| Nhist 1:127 dsteps 0
+code1     tokens: 71093 12305 198 464 2857 198 464 2556 1358 727 2706 5164 5406 25 592 8 1411 6249 16793 11 1576 5491 198 262 4071 5697 264 4566 6343 999 13 271 262 17167 25 198 285 1752 25 7683 310 279 4566 2124 999 13 271 262 5019 25 198 285 561 15215 6343 10675 13 271 262 58276 25 198 285 14953 25 1368 279 2124 35538 264 328 591 1 1328 13 198 262 4071 198 262 440 1724 5406 8 430 281 25 198 285 795 283 2857 4942 925 8 198 262 413 328 591 1 524 303 795 25 198 285 4673 14953 437 1617 3749 264 803 871 198 262 460 795 1358 727 10562 57150 12300 25 6249 16793 11
+code1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 24.30s = 5.27 tok/s | 26 passes, 4.92 tok/pass| mtp: 26 drafts, accepted 101/119, 57.1 ms per draft call| cold experts 39.59/tok | Nhist 2:4 3:5 4:1 5:2 6:1 7:2 8:11 dsteps 119
+code1     identical to first config: YES (first diff -1), speedup 1.34x
+t1 [K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 28.50s = 4.49 tok/s | 127 passes, 1.01 tok/pass| majflt 43 (0.3/tok) pswpin 6 (0.0/tok) avail 486 MB| Nhist 1:127 dsteps 0
+t1     tokens: 71093 12305 198 1445 795 8588 1120 795 1005 198 1445 18904 1120 28173 11 1697 271 31 673 1005 198 1005 27213 1192 25 198 262 50566 25 592 198 262 803 25 592 198 262 41761 25 514 198 262 3240 25 2153 271 1005 27213 25 198 262 687 1259 2251 3676 701 11 1752 25 592 1590 198 285 638 3745 25 592 283 1752 198 285 638 9328 25 28173 16793 11 27213 1192 60 283 4535 198 285 638 4942 363 271 262 687 2706 1153 8 1411 2168 25 198 285 1380 25 198 309 440 1724 1153 3745 8 430 281 25 198 388 795 283 2857 4942 925 8 198 285 3525 92527 25 198 309 795 283 2958
+t1 [K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 19.76s = 6.48 tok/s | 26 passes, 4.92 tok/pass| mtp: 26 drafts, accepted 101/119, 56.1 ms per draft call| cold experts 51.68/tok | Nhist 2:5 3:1 4:5 6:3 7:2 8:10 dsteps 119
+t1     identical to first config: NO (first diff 65), speedup 1.44x

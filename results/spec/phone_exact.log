@@ -1,0 +1,9 @@
+### t1 skin 33489 max7 2400000
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.85s = 5.60 tok/s | 127 passes, 1.01 tok/pass| majflt 15 (0.1/tok) pswpin 1 (0.0/tok) avail 371 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 12.76s = 10.03 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/104, 33.9 ms per draft call | majflt 6 (0.0/tok) pswpin 0 (0.0/tok) avail 353 MB
+    identical to first config: YES (first diff -1), speedup 1.79x
+### t3 skin 37382 max7 2400000
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.10s = 5.79 tok/s | 127 passes, 1.01 tok/pass| majflt 83 (0.6/tok) pswpin 5 (0.0/tok) avail 391 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 17.93s = 7.14 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/163, 29.4 ms per draft call | majflt 48 (0.4/tok) pswpin 1 (0.0/tok) avail 369 MB
+    identical to first config: YES (first diff -1), speedup 1.23x
+server restarted, replies: 1

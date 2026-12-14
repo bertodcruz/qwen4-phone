@@ -1,0 +1,66 @@
+=== ESKIP 0
+### esk0 code1.txt | skin 36112 max7 2400000 MemAvailable 869 MB
+prompt 251 tokens prefill 15.25s (16.46 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.21s = 5.29 tok/s | 127 passes, 1.01 tok/pass| majflt 59 (0.5/tok) pswpin 0 (0.0/tok) avail 494 MB | cold experts 44.79/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 12.86s = 9.95 tok/s | 31 passes, 4.13 tok/pass| mtp: 31 drafts, accepted 96/114, 42.7 ms per draft call| cold experts 28.15/tok | Nhist 2:8 3:4 4:4 5:5 6:1 7:2 8:7 dsteps 114
+    identical to first config: NO (first diff 55), speedup 1.88x
+### esk0 t1.txt | skin 39291 max7 2400000 MemAvailable 1202 MB
+prompt 446 tokens prefill 27.82s (16.03 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.68s = 5.19 tok/s | 127 passes, 1.01 tok/pass| majflt 46 (0.4/tok) pswpin 0 (0.0/tok) avail 485 MB | cold experts 54.12/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.02s = 9.83 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/126, 63.2 ms per draft call| cold experts 45.70/tok | Nhist 2:2 3:1 4:1 5:2 6:3 7:2 8:12 dsteps 126
+    identical to first config: YES (first diff -1), speedup 1.90x
+=== ESKIP 0.02
+### esk0.02 code1.txt | skin 41076 max7 2400000 MemAvailable 1200 MB
+prompt 251 tokens prefill 15.43s (16.27 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.84s = 5.37 tok/s | 127 passes, 1.01 tok/pass| majflt 54 (0.4/tok) pswpin 667 (5.2/tok) avail 484 MB | cold experts 32.70/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 12.45s = 10.28 tok/s | 26 passes, 4.92 tok/pass| mtp: 26 drafts, accepted 101/112, 50.0 ms per draft call| cold experts 35.16/tok | Nhist 2:5 3:1 4:4 5:5 6:1 7:2 8:8 dsteps 112
+    identical to first config: NO (first diff 55), speedup 1.91x
+### esk0.02 t1.txt | skin 41891 max7 2400000 MemAvailable 1191 MB
+prompt 446 tokens prefill 27.87s (16.00 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.84s = 5.15 tok/s | 127 passes, 1.01 tok/pass| majflt 59 (0.5/tok) pswpin 0 (0.0/tok) avail 484 MB | cold experts 54.02/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.46s = 9.51 tok/s | 24 passes, 5.33 tok/pass| mtp: 24 drafts, accepted 103/129, 61.3 ms per draft call| cold experts 47.27/tok | Nhist 2:2 3:2 4:1 5:1 6:4 7:2 8:12 dsteps 129
+    identical to first config: YES (first diff -1), speedup 1.85x
+=== ESKIP 0.04
+### esk0.04 code1.txt | skin 42592 max7 2400000 MemAvailable 1203 MB
+prompt 251 tokens prefill 15.50s (16.20 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.20s = 5.29 tok/s | 127 passes, 1.01 tok/pass| majflt 158 (1.2/tok) pswpin 568 (4.4/tok) avail 487 MB | cold experts 44.20/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 12.78s = 10.02 tok/s | 29 passes, 4.41 tok/pass| mtp: 29 drafts, accepted 98/110, 44.8 ms per draft call| cold experts 36.12/tok | Nhist 2:8 3:1 4:6 5:4 6:2 8:8 dsteps 110
+    identical to first config: NO (first diff 39), speedup 1.89x
+### esk0.04 t1.txt | skin 42868 max7 2400000 MemAvailable 1198 MB
+prompt 446 tokens prefill 27.79s (16.05 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.84s = 5.15 tok/s | 127 passes, 1.01 tok/pass| majflt 121 (0.9/tok) pswpin 0 (0.0/tok) avail 485 MB | cold experts 50.11/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.03s = 9.83 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/126, 63.5 ms per draft call| cold experts 45.96/tok | Nhist 2:1 3:2 4:1 5:2 6:4 7:1 8:12 dsteps 126
+    identical to first config: NO (first diff 48), speedup 1.91x
+=== ESKIP 0.06
+### esk0.06 code1.txt | skin 43222 max7 2400000 MemAvailable 1204 MB
+prompt 251 tokens prefill 15.41s (16.29 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.18s = 5.29 tok/s | 127 passes, 1.01 tok/pass| majflt 53 (0.4/tok) pswpin 587 (4.6/tok) avail 489 MB | cold experts 43.85/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 12.49s = 10.25 tok/s | 28 passes, 4.57 tok/pass| mtp: 28 drafts, accepted 99/112, 45.8 ms per draft call| cold experts 35.09/tok | Nhist 2:6 3:2 4:6 5:4 7:2 8:8 dsteps 112
+    identical to first config: NO (first diff 84), speedup 1.94x
+### esk0.06 t1.txt | skin 43339 max7 2400000 MemAvailable 1199 MB
+prompt 446 tokens prefill 27.58s (16.17 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.64s = 5.20 tok/s | 127 passes, 1.01 tok/pass| majflt 89 (0.7/tok) pswpin 0 (0.0/tok) avail 489 MB | cold experts 54.42/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.00s = 9.85 tok/s | 24 passes, 5.33 tok/pass| mtp: 24 drafts, accepted 103/124, 59.8 ms per draft call| cold experts 45.16/tok | Nhist 2:3 3:1 4:3 5:2 6:1 7:1 8:13 dsteps 124
+    identical to first config: YES (first diff -1), speedup 1.90x
+=== ESKIP 0.08
+### esk0.08 code1.txt | skin 43573 max7 2400000 MemAvailable 1208 MB
+prompt 251 tokens prefill 14.85s (16.91 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.57s = 5.43 tok/s | 127 passes, 1.01 tok/pass| majflt 190 (1.5/tok) pswpin 80 (0.6/tok) avail 495 MB | cold experts 36.00/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 12.69s = 10.09 tok/s | 33 passes, 3.88 tok/pass| mtp: 33 drafts, accepted 94/120, 39.3 ms per draft call| cold experts 21.77/tok | Nhist 2:8 3:3 4:5 5:8 6:2 8:7 dsteps 120
+    identical to first config: NO (first diff 74), speedup 1.86x
+### esk0.08 t1.txt | skin 43743 max7 2400000 MemAvailable 1203 MB
+prompt 446 tokens prefill 27.13s (16.44 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.38s = 5.25 tok/s | 127 passes, 1.01 tok/pass| majflt 55 (0.4/tok) pswpin 0 (0.0/tok) avail 482 MB | cold experts 44.48/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.43s = 9.53 tok/s | 27 passes, 4.74 tok/pass| mtp: 27 drafts, accepted 100/130, 54.2 ms per draft call| cold experts 42.28/tok | Nhist 2:5 3:1 4:3 5:2 6:3 8:13 dsteps 130
+    identical to first config: NO (first diff 55), speedup 1.82x
+=== ESKIP 0.12
+### esk0.12 code1.txt | skin 43981 max7 2400000 MemAvailable 1200 MB
+prompt 251 tokens prefill 12.13s (20.69 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 20.85s = 6.14 tok/s | 127 passes, 1.01 tok/pass| majflt 58 (0.5/tok) pswpin 74 (0.6/tok) avail 500 MB | cold experts 6.87/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.23s = 9.68 tok/s | 51 passes, 2.51 tok/pass| mtp: 51 drafts, accepted 76/122, 23.8 ms per draft call| cold experts 6.26/tok | Nhist 2:27 3:5 4:4 5:8 6:2 7:4 8:1 dsteps 122
+    identical to first config: NO (first diff 4), speedup 1.58x
+### esk0.12 t1.txt | skin 43996 max7 2400000 MemAvailable 1205 MB
+prompt 446 tokens prefill 21.79s (20.47 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 21.61s = 5.92 tok/s | 127 passes, 1.01 tok/pass| majflt 49 (0.4/tok) pswpin 0 (0.0/tok) avail 494 MB | cold experts 8.39/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 11.26s = 11.37 tok/s | 32 passes, 4.00 tok/pass| mtp: 32 drafts, accepted 95/124, 42.4 ms per draft call| cold experts 10.55/tok | Nhist 2:6 3:6 4:5 5:2 6:2 7:4 8:7 dsteps 124
+    identical to first config: NO (first diff 9), speedup 1.92x

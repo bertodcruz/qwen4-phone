@@ -1,0 +1,555 @@
+Frequently Asked Questions about base-files
+===========================================
+
+* Questions about /etc/issue and /etc/debian_version:
+
+Q. I upgraded my system to the testing distribution and now my /etc/issue
+says "forky/sid". Should it not read "forky" or "testing"?
+
+Q. I upgraded my system to the unstable distribution and now my /etc/issue
+says "forky/sid". Should it not read "sid" or "unstable"?
+
+A. That would be nice, but it is not possible because of the way the
+testing distribution works. Packages uploaded for unstable reach
+testing after ten days, provided they are built for every released
+architecture, have no RC-bugs and their dependencies may be met in
+testing. You should consider the testing and unstable distributions as
+two sides of the same coin. Since the base-files package in testing
+was initially uploaded for unstable, the only sensible /etc/issue to
+have is one that is both valid for testing and unstable, hence
+"forky/sid" (or whatever is appropriate).
+
+Q. Why "forky/sid" and not "testing/unstable" as it used to be?
+
+A. The codename is a little bit more informative, as the meaning of
+"testing" changes over time.
+
+Q. Ok, but how do I know which distribution I'm running?
+
+A. If you are running testing or unstable, then /etc/debian_version is
+not a reliable way to know that anymore. Looking at the contents of
+your /etc/apt/sources.list file is probably a much better way.
+
+Q. There is a new point release and I've just upgraded my system.
+The /etc/debian_version file now says 13.x but /etc/issue still says 13.
+Is this ok?
+
+A. Yes. The release managers asked me not to touch /etc/issue, as that's
+a file which is often customized by the user. The /etc/debian_version file,
+on the other side, is updated at every point release, so that the exact
+Debian version is shown when used by tools like reportbug.
+
+* Other questions:
+
+Q. After upgrading my system recently, I noticed that some files from
+base-files do not match the ones which are installed on a fresh install
+of squeeze. Should I not be warned about that?
+
+A. Those files are configuration files, so they are completely under
+the control of the system admin. The files installed by base-files are
+just defaults. Changes in the default files are not important enough
+to warn the user, as it is also policy that prompting should be
+reduced to a minimum. This is also the reason they are not handled via
+dpkg's conffile mechanism.
+
+In either case, if you want to "upgrade" those files, just look at 
+The homepage of joblib with user documentation is located on:
+
+https://joblib.readthedocs.io
+
+Getting the latest code
+=======================
+
+To get the latest code using git, simply type::
+
+    git clone https://github.com/joblib/joblib.git
+
+If you don't have git installed, you can download a zip
+of the latest code: https://github.com/joblib/joblib/archive/refs/heads/main.zip
+
+Installing
+==========
+
+You can use `pip` to install joblib from any directory::
+
+    pip install joblib
+
+or install it in editable mode from the source directory::
+
+    pip install -e .
+
+Dependencies
+============
+
+- Joblib has no mandatory dependencies besides Python (supported versions are
+  3.9+).
+- Joblib has an optional dependency on Numpy (at least version 1.6.1) for array
+  manipulation.
+- Joblib includes its own vendored copy of
+  `loky <https://github.com/tomMoral/loky>`_ for process management.
+- Joblib can efficiently dump and load numpy arrays but does not require numpy
+  to be installed.
+- Joblib has an optional dependency on
+  `python-lz4 <https://pypi.python.org/pypi/lz4>`_ as a faster alternative to
+  zlib and gzip for compressed serialization.
+- Joblib has an optional dependency on psutil to mitigate memory leaks in
+  parallel worker processes.
+- Some examples require external dependencies such as pandas. See the
+  instructions in the `Building the docs`_ section for details.
+
+Workflow to contribute
+======================
+
+To contribute to joblib, first create an account on `github
+<https://github.com/>`_. Once this is done, fork the `joblib repository
+<https://github.com/joblib/joblib>`_ to have your own repository,
+clone it using ``git clone``. Make your changes in a branch of your clone, push
+them to your github account, test them locally, and when you are happy with
+them, send a pull request to the main repository.
+
+You can use `pre-commit <https://pre-commit.com/#install>`_ to run code style checks
+before each commit::
+
+    pip install pre-commit
+    pre-commit install
+
+pre-commit checks can be disabled for a single commit with::
+
+    git commit -n
+
+Running the test suite
+======================
+
+To run the test suite, you need the pytest (version >= 3) and coverage modules.
+Run the test suite using::
+
+    pytest joblib
+
+from the root of the project.
+
+Building the docs
+=================
+
+To build the docs you need to have sphinx (>=1.4) and some dependencies
+installed::
+
+    pip install -U -r .readthedocs-requirements.txt
+
+The docs can then be built with the fol
+Dash sources for Debian
+-----------------------
+
+The dash Debian package sources are available through git, and
+through 'apt-get source dash'.  Getting the sources through git
+should be preferred:
+
+    # apt-get install git  # if not yet done
+
+    $ git clone https://salsa.debian.org/debian/dash.git
+    $ cd dash
+
+After cloning the repository, you have checked out the debian/master
+branch, ready to be used by dpkg-buildpackage, e.g.
+
+    $ dpkg-buildpackage -i -uc -us
+
+If you want to make changes in the ./debian/ subdirectory, this is the
+correct branch to work on.  After making changes, document them in
+debian/changelog, and commit through 'git add' and 'git commit', or 'git
+commit -a', or similar.  If you think the changes should be incorporated
+into the standard Debian package, create the patch[es] through 'git
+format-patch', and send them to the Debian Bug Tracking System, e.g.
+
+    $ vi debian/rules
+    $ debchange -pi
+    $ git commit -a
+    $ git format-patch HEAD^
+
+This package uses 3.0 (quilt) format, which means patches to the upstream
+sources are stored in debian/patches, and are automatically applied by
+dpkg-source and dpkg-buildpackage.
+
+If you want to make changes to the upstream dash sources, be aware that
+debian/master branch doesn't have patches applied to the upstream sources.
+Should you prefer working with git to manage patches rather than quilt,
+you need to fetch a branch with patches applied from dgit.
+
+    $ dgit fetch
+
+The dgit/sid branch holds patches on top of the current release version
+that is packaged for Debian unstable. For each release, there are
+two tags: debian/* for patches-unappliedn, archive/debian/* for
+patches-applied.
+
+After checking out the dgit/sid branch, make the desired changes
+to the upstream sources, and commit them.  To integrate the changes into
+the Debian package, extract these changes, and change to the debian/master
+branch.
+
+    $ git format-patch dgit/dgit/sid..dgit/sid
+    $ git checkout debian/master
+
+Now move the extracted patches into the debian/patches/ directory, add the
+patch to the debian/patches/series, add a meaningful message to
+debian/changelog, and commit the changes to the debian/master branch
+
+    $ mv *.patch debian/patches/
+    $ git add debian/patches
+    $ debchange -pi
+    $ git add debian/changelog
+    $ git commit
+
+Again, if you think the changes should be incorporated into the standard
+Debian package, create the patch[es] from the debian/master branch through
+'git format-patch', sen
+This directory tree holds version 1.8.0 of the m17n database.
+Copyright (C) 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012,
+  2013, 2014
+  National Institute of Advanced Industrial Science and Technology (AIST)
+  Registration Number H15PRO112
+Copyright (C) 2015-2024 Kenichi Handa <handa@gnu.org>
+See the end for copying conditions.
+
+----------------------------------------------------------------------
+## INSTALL ##
+
+(0) Prerequisite
+
+The make procedure requires "charmap" files.  The configure script
+cheks the directory /usr/share/i18n/charmaps which usually should be
+found on GNU/Linux system.
+
+If you don't have that directory, you must get the files from the
+source of glibc, and inform the configure script of the directory by
+the argument "--with-charmaps=DIR".
+
+If you have "wget", the script "./get-glibc.sh" is a convenient tool
+to download the source of glibc (2.3) and extract files in a directory
+where the configure script finds automatically, thus no need of
+"--with-charmaps=DIR" argument.
+
+Please note that /usr/share/i18n/charmaps may contain incomplete
+GB18030.gz (e.g. /xfe/xa0.. /xfe/xfe are not mapped).  In that case,
+you need the newer glibc source (glibc-2.3) by using "./get-glibc.sh".
+
+(1) Installation from CVS working directory.
+
+Just after you checked out or updated this package, run the script
+"./bootstrap.sh", then follows (2).
+
+(2) Installation from a tar ball.
+
+% ./configure
+% make
+% make install
+
+----------------------------------------------------------------------
+## Files and directories ##
+
+mdb.dir -- defining database files
+FLT/ -- directory containing font layout table (*.flt)
+LANGDATA/ -- directory containing language names data (*.lnm)
+MIM/ -- directory containing input methdos (*.mim)
+icons/ -- directory containing icon files of input methdos (*.png)
+po/ -- directory containing localized messages of input methods
+*.map -- Charaset set mapping tables
+
+----------------------------------------------------------------------
+## Thanks ##
+
+We appreciate all contributers (see the section "Contributed files"
+below) improving the m17n library.  We also appreciate Harshula
+Jayasuriya helping this project in various aspects (setting up
+Savannah infrastructure, advising on GIT, appropriate suggestions,
+etc).
+
+----------------------------------------------------------------------
+## Copyright information ##
+
+Most files in this package are copyrighted by AIST as below;
+exceptions are listed in the file AUTHORS.
+
+Copyright (C) 2003
+# Dex
+
+Dex provides Future-based programming for GLib-based applications.
+
+It both integrates with and brings new features for application and library
+authors who want to structure concurrent code in an easy to manage way.
+
+Dex also provides Fibers which allow writing synchronous looking code in C
+that uses asynchronous and future-based APIs.
+
+Dex is licensed as LGPL-2.1+.
+
+## Documentation
+
+You can find
+[documentation for Dex](https://gnome.pages.gitlab.gnome.org/libdex/libdex-1/index.html)
+updated as part of the CI pipeline.
+
+## Building
+
+Dex requires GLib 2.68 or newer but can likely be ported to older versions.
+For those interested, you can add missing API to `dex-compat-private.h`.
+
+Some examples require additional libraries but will not be compiled if the
+libraries are unavailable while building.
+
+Use Meson to build the project.
+
+```sh
+$ cd libdex/
+$ meson setup build . --prefix=/usr
+$ cd build/
+$ ninja
+$ ninja test
+```
+
+You can build for Windows using mingw which is easy on Fedora Linux, or
+using Visual Studio 2022 17.5 or later, or with `clang-cl`. Building with
+Visual Studio or `clang-cl` would involve using a Visual Studio command
+prompt and running something like what is done on UNIX platforms above,
+and setting the envvars `CC` and `CXX` to point to `clang-cl` if needed.
+
+```sh
+$ sudo dnf install mingw64-gcc mingw64-glib2
+$ cd libdex/
+$ meson setup build-win64 . --cross-file=/usr/share/mingw/toolchain-mingw64.meson
+$ cd build/
+$ ninja
+
+# You can test using wine, but will need access to libraries
+$ cd /usr/x86_64-w64-mingw32/sys-root/mingw/bin/
+$ wine $builddir/examples/tcp-echo.exe
+```
+
+## Supported Platforms
+
+ * Linux
+ * macOS
+ * FreeBSD
+ * Windows
+ * Illumos
+
+## Library Versioning
+
+Libdex follows a somewhat modern library scheme of GNOME libraries.
+Before libdex 1.0, an odd semantic minor number indicated unstable releases.
+From 1.0 on, the minor number does not have such meaning.
+The micro number now indicates alpha, beta, and rc for release-candidates.
+
+## More Information
+
+You can read about why this is being created and what led to it over the
+past two decades of contributing to GNOME and GTK.
+
+ * https://blogs.gnome.org/chergert/2022/11/24/concurrency-parallelism-i-o-scheduling-thread-pooling-and-work-stealing/
+ * https://blogs.gnome.org/chergert/2022/12/13/threading-fibers/
+ * https://blogs.gnome.org/chergert/2022/12/16/dex-examples-and-windows-support/
+
+## Projects using Libdex
+
+These projects may serve as inspiration for how to use Li
+-- $MawkId: README,v 1.7 2023/02/16 00:19:21 tom Exp $
+-- vile:txtmode fc=78
+
+mawk -- an implementation of new/posix awk
+version 1.3.4
+
+Generic installation instructions are in file INSTALL.
+This file gives more specific information.
+
+Send bug reports, comments, questions, etc. to 
+
+	Thomas E. Dickey <dickey@invisible-island.net>
+	https://invisible-island.net/mawk/
+
+-------------------------------------------------------------------------------
+
+Portability:
+-----------
+
+	This program builds/runs on several POSIX-style platforms.
+	It has been recently tested for these:
+
+	AIX (5.1 and 5.3, using cc and gcc)
+	Cygwin (1.5.21 on Windows/XP)
+	FreeBSD (6.0)
+	HPUX (10.20, 11.00, 11.11 and 11.23, using cc and gcc)
+	IRIX64 (using cc and gcc)
+	Linux (several flavors, using gcc and icc)
+	MinGW/MSYS (on Windows/XP)
+	OpenBSD (4.1)
+	Solaris (2.6 to 10, using cc and gcc)
+	Tru64 (4.0D and 5.1, using cc and gcc)
+
+Options:
+-------
+
+	The configure script has these application-specific options:
+
+	--disable-echo          display "compiling" commands
+
+		Show "compiling foo.c" rather than the full compiler and
+		options.  Those are clutter useful only to a developer. 
+		Developers focus on compiler warnings anyway.
+
+	--enable-warnings       test: turn on gcc compiler warnings
+
+		This turns on the usual gcc compiler warnings needed to
+		do useful development.  If you happen to be using the
+		Intel compiler icc, it does the right thing for that.
+
+	--with-builtin-regex    use mawk's own regular-expressions engine
+
+		Normally mawk's configure script uses the built-in regular
+		expressions.  The choice of default is based on where the
+		greatest lossage occurs.  More scripts use gawk's
+		null-character extension than use POSIX brace expressions.  If
+		your needs are different, build mawk using an external library.
+
+Limitations:
+-----------
+
+	mawk 1.3.3 was developed to correspond with a POSIX draft.  POSIX
+	continued, and incorporated some of mawk's extensions as features. 
+	The 1.3.4 release fills in the major areas in which POSIX grew past
+	the mawk 1.3.3 implementation.
+
+	mawk's built-in regular expression engine does not yet support brace
+	expressions, e.g.,
+
+		/a{,4}/
+
+	Use an external regular expression library if you require brace
+	expressions.  Aside from that, mawk's built-in regular expressions
+	provide POSIX functionality.
+
+	Using an external regular expression library means that mawk cannot
+	match expressions containing the null character.  That is a
+	nonstandard feature 
+zsh-syntax-highlighting
+=======================
+
+**[Fish shell][fish]-like syntax highlighting for [Zsh][zsh].**
+
+*Requirements: zsh 4.3.11+.*
+
+[fish]: https://fishshell.com/
+[zsh]: https://www.zsh.org/
+
+This package provides syntax highlighting for the shell zsh.  It enables
+highlighting of commands whilst they are typed at a zsh prompt into an
+interactive terminal.  This helps in reviewing commands before running
+them, particularly in catching syntax errors.
+
+Some examples:
+
+Before: [![Screenshot #1.1](images/before1-smaller.png)](images/before1.png)
+<br/>
+After:&nbsp; [![Screenshot #1.2](images/after1-smaller.png)](images/after1.png)
+
+Before: [![Screenshot #2.1](images/before2-smaller.png)](images/before2.png)
+<br/>
+After:&nbsp; [![Screenshot #2.2](images/after2-smaller.png)](images/after2.png)
+
+Before: [![Screenshot #3.1](images/before3-smaller.png)](images/before3.png)
+<br/>
+After:&nbsp; [![Screenshot #3.2](images/after3-smaller.png)](images/after3.png)
+
+Before: [![Screenshot #4.1](images/before4-smaller.png)](images/before4-smaller.png)
+<br/>
+After:&nbsp; [![Screenshot #4.2](images/after4-smaller.png)](images/after4-smaller.png)
+
+
+
+How to install
+--------------
+
+See [INSTALL.md](INSTALL.md).
+
+
+FAQ
+---
+
+### Why must `zsh-syntax-highlighting.zsh` be sourced at the end of the `.zshrc` file?
+
+zsh-syntax-highlighting works by hooking into the Zsh Line Editor (ZLE) and
+computing syntax highlighting for the command-line buffer as it stands at the
+time z-sy-h's hook is invoked.
+
+In zsh 5.2 and older,
+`zsh-syntax-highlighting.zsh` hooks into ZLE by wrapping ZLE widgets.  It must
+be sourced after all custom widgets have been created (i.e., after all `zle -N`
+calls and after running `compinit`) in order to be able to wrap all of them.
+Widgets created after z-sy-h is sourced will work, but will not update the
+syntax highlighting.
+
+In zsh newer than 5.8 (not including 5.8 itself),
+zsh-syntax-highlighting uses the `add-zle-hook-widget` facility to install
+a `zle-line-pre-redraw` hook.  Hooks are run in order of registration,
+therefore, z-sy-h must be sourced (and register its hook) after anything else
+that adds hooks that modify the command-line buffer.
+
+### Does syntax highlighting work during incremental history search?
+
+Highlighting the command line during an incremental history search (by default bound to
+to <kbd>Ctrl+R</kbd> in zsh's emacs keymap) requires zsh 5.4 or newer.
+
+Under zsh versions older than 5.4, the zsh-default [underlining][zshzle-Character-Hig
+[![Actions Status: MinGW](https://github.com/ruby/ruby/workflows/MinGW/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"MinGW")
+[![Actions Status: RJIT](https://github.com/ruby/ruby/workflows/RJIT/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"RJIT")
+[![Actions Status: Ubuntu](https://github.com/ruby/ruby/workflows/Ubuntu/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"Ubuntu")
+[![Actions Status: Windows](https://github.com/ruby/ruby/workflows/Windows/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"Windows")
+[![AppVeyor status](https://ci.appveyor.com/api/projects/status/0sy8rrxut4o0k960/branch/master?svg=true)](https://ci.appveyor.com/project/ruby/ruby/branch/master)
+[![Travis Status](https://app.travis-ci.com/ruby/ruby.svg?branch=master)](https://app.travis-ci.com/ruby/ruby)
+
+# What is Ruby?
+
+Ruby is an interpreted object-oriented programming language often
+used for web development. It also offers many scripting features
+to process plain text and serialized files, or manage system tasks.
+It is simple, straightforward, and extensible.
+
+## Features of Ruby
+
+* Simple Syntax
+* **Normal** Object-oriented Features (e.g. class, method calls)
+* **Advanced** Object-oriented Features (e.g. mix-in, singleton-method)
+* Operator Overloading
+* Exception Handling
+* Iterators and Closures
+* Garbage Collection
+* Dynamic Loading of Object Files (on some architectures)
+* Highly Portable (works on many Unix-like/POSIX compatible platforms as
+  well as Windows, macOS, etc.) cf.
+    https://docs.ruby-lang.org/en/master/maintainers_md.html#label-Platform+Maintainers
+
+## How to get Ruby
+
+For a complete list of ways to install Ruby, including using third-party tools
+like rvm, see:
+
+https://www.ruby-lang.org/en/downloads/
+
+You can download release packages and the snapshot of the repository. If you want to
+download whole versions of Ruby, please visit https://www.ruby-lang.org/en/downloads/releases/.
+
+### Download with Git
+
+The mirror of the Ruby source tree can be checked out with the following command:
+
+    $ git clone https://github.com/ruby/ruby.git
+
+There are some other branches under development. Try the following command
+to see the list of branches:
+
+    $ git ls-remote https://github.com/ruby/ruby.git
+
+You may also want to use https://git.ruby-lang.org/ruby.git (actual master of Ruby source)
+if you are a committer.
+
+## How to build
+
+See [Building Ruby](https://docs.ruby-lang.org/en/master/contribu

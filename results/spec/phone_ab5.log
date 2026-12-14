@@ -1,0 +1,18 @@
+### qkv-Q4S N-bench | skin 33228 bat 31% iso6/7 00
+N= 1: 160.7 ms per forward lin_proj 47.5
+N= 2: 196.3 ms per forward lin_proj 49.3
+N= 4: 270.7 ms per forward lin_proj 54.3
+N= 8: 476.6 ms per forward lin_proj 83.2
+N=16: 915.9 ms per forward lin_proj 158.1
+### qkv-NVQ2-d1 N-bench | skin 37500 bat 31% iso6/7 00
+N= 1: 152.8 ms per forward lin_proj 39.1
+N= 2: 196.7 ms per forward lin_proj 49.0
+N= 4: 267.8 ms per forward lin_proj 50.6
+N= 8: 482.0 ms per forward lin_proj 89.3
+N=16: 917.0 ms per forward lin_proj 168.6
+### qkv-Q4S again N-bench | skin 39798 bat 31% iso6/7 00
+N= 1: 160.1 ms per forward lin_proj 47.6
+N= 2: 198.6 ms per forward lin_proj 50.1
+N= 4: 267.9 ms per forward lin_proj 54.0
+N= 8: 474.4 ms per forward lin_proj 84.4
+N=16: 904.5 ms per forward lin_proj 157.5

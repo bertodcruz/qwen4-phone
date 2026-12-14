@@ -1,0 +1,1 @@
+{"messages": [{"role": "user", "content": "Write a Rust function that parses a semantic version string like 1.2.3-beta and returns a struct."}], "max_tokens": 256}

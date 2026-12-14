@@ -1,0 +1,8 @@
+base4		KL
+87.281	0.316522	2.453880
+q3r-all	qkv=q3r ssmout=q3r head=q3r attn=q3r hc=q3r	KL
+85.893	0.389608	2.609503
+q3r-big	qkv=q3r ssmout=q3r head=q3r	KL
+86.367	0.356014	2.539160
+q2rqkv-q3r	qkv=q2r ssmout=q3r head=q3r attn=q3r hc=q3r	KL
+83.509	0.483654	2.823661

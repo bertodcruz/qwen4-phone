@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-alloc.dir/link.d "CMakeFiles/test-alloc.dir/test-alloc.cpp.o" -o ../bin/test-alloc  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

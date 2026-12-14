@@ -1,0 +1,18 @@
+stopped
+### CPU alone
+N= 1: 176.1 ms per forward
+N= 4: 289.4 ms per forward
+N= 8: 494.5 ms per forward
+N=16: 929.0 ms per forward
+### CPU + DSP int8 GEMM N=8 2 thr
+N= 1: 433.8 ms per forward
+N= 4: 576.2 ms per forward
+N= 8: 780.6 ms per forward
+N=16: 1242.8 ms per forward
+ROUND 1 mode=10 threads=2: aggregate 12.27 GB/s (dsp-timed), 12.27 GB/s (wall incl. rpc)
+### CPU alone again
+N= 1: 174.1 ms per forward
+N= 4: 280.8 ms per forward
+N= 8: 480.4 ms per forward
+N=16: 914.5 ms per forward
+nordchat pid 15841

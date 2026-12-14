@@ -1,0 +1,14 @@
+[gpu_wait] 21:26:51 sweep shrink 0: 37948 MiB free < 46 GB -> waiting
+[gpu_wait] 21:27:21 sweep shrink 0: 37064 MiB free < 46 GB -> waiting
+[gpu_wait] 21:27:51 sweep shrink 0: 72756 MiB free, needs 26 GB + 20 GB reserve -> launch
+shrink=0 {"layer": 5, "val_moe_relerr_v1": 0.13070474565029144, "val_moe_relerr_new": 0.07041841000318527, "gen_moe_relerr_v1": 0.15141181647777557, "gen_moe_relerr_new": 0.10054511576890945, "kept": true}
+shrink=0 {"layer": 20, "val_moe_relerr_v1": 0.14448250830173492, "val_moe_relerr_new": 0.09548930078744888, "gen_moe_relerr_v1": 0.18747559189796448, "gen_moe_relerr_new": 0.15069176256656647, "kept": true}
+shrink=0 {"layer": 35, "val_moe_relerr_v1": 0.16462169587612152, "val_moe_relerr_new": 0.09769056737422943, "gen_moe_relerr_v1": 0.22220826148986816, "gen_moe_relerr_new": 0.1780034750699997, "kept": true}
+[gpu_wait] 21:30:29 sweep shrink 0.5: 72752 MiB free, needs 26 GB + 20 GB reserve -> launch
+shrink=0.5 {"layer": 5, "val_moe_relerr_v1": 0.13070474565029144, "val_moe_relerr_new": 0.08298499882221222, "gen_moe_relerr_v1": 0.15141181647777557, "gen_moe_relerr_new": 0.10976653546094894, "kept": true}
+shrink=0.5 {"layer": 20, "val_moe_relerr_v1": 0.14448250830173492, "val_moe_relerr_new": 0.10355719178915024, "gen_moe_relerr_v1": 0.18747559189796448, "gen_moe_relerr_new": 0.14980414509773254, "kept": true}
+shrink=0.5 {"layer": 35, "val_moe_relerr_v1": 0.16462169587612152, "val_moe_relerr_new": 0.1071004718542099, "gen_moe_relerr_v1": 0.22220826148986816, "gen_moe_relerr_new": 0.17570532858371735, "kept": true}
+[gpu_wait] 21:32:20 sweep shrink 0.9: 72755 MiB free, needs 26 GB + 20 GB reserve -> launch
+shrink=0.9 {"layer": 5, "val_moe_relerr_v1": 0.13070474565029144, "val_moe_relerr_new": 0.11244398355484009, "gen_moe_relerr_v1": 0.15141181647777557, "gen_moe_relerr_new": 0.1312139481306076, "kept": true}
+shrink=0.9 {"layer": 20, "val_moe_relerr_v1": 0.14448250830173492, "val_moe_relerr_new": 0.12600764632225037, "gen_moe_relerr_v1": 0.18747559189796448, "gen_moe_relerr_new": 0.16419707238674164, "kept": true}
+shrink=0.9 {"layer": 35, "val_moe_relerr_v1": 0.16462169587612152, "val_moe_relerr_new": 0.13478657603263855, "gen_moe_relerr_v1": 0.22220826148986816, "gen_moe_relerr_new": 0.19287079572677612, "kept": true}

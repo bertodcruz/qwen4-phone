@@ -1,0 +1,36 @@
+== mode=10 N=4 threads=1
+ROUND 1 mode=10 threads=1: aggregate 7.73 GB/s (dsp-timed), 7.12 GB/s (wall incl. rpc)
+== mode=10 N=4 threads=4
+ROUND 1 mode=10 threads=4: aggregate 12.41 GB/s (dsp-timed), 9.65 GB/s (wall incl. rpc)
+== mode=10 N=8 threads=1
+ROUND 1 mode=10 threads=1: aggregate 8.16 GB/s (dsp-timed), 7.42 GB/s (wall incl. rpc)
+== mode=10 N=8 threads=4
+ROUND 1 mode=10 threads=4: aggregate 15.59 GB/s (dsp-timed), 10.72 GB/s (wall incl. rpc)
+== mode=10 N=16 threads=1
+ROUND 1 mode=10 threads=1: aggregate 4.37 GB/s (dsp-timed), 4.15 GB/s (wall incl. rpc)
+== mode=10 N=16 threads=4
+ROUND 1 mode=10 threads=4: aggregate 8.09 GB/s (dsp-timed), 6.60 GB/s (wall incl. rpc)
+== mode=11 N=4 threads=1
+ROUND 1 mode=11 threads=1: aggregate 9.53 GB/s (dsp-timed), 8.76 GB/s (wall incl. rpc)
+== mode=11 N=4 threads=4
+ROUND 1 mode=11 threads=4: aggregate 12.47 GB/s (dsp-timed), 9.48 GB/s (wall incl. rpc)
+== mode=11 N=8 threads=1
+ROUND 1 mode=11 threads=1: aggregate 4.31 GB/s (dsp-timed), 4.08 GB/s (wall incl. rpc)
+== mode=11 N=8 threads=4
+ROUND 1 mode=11 threads=4: aggregate 8.17 GB/s (dsp-timed), 6.66 GB/s (wall incl. rpc)
+== mode=11 N=16 threads=1
+ROUND 1 mode=11 threads=1: aggregate 2.37 GB/s (dsp-timed), 2.29 GB/s (wall incl. rpc)
+== mode=11 N=16 threads=4
+ROUND 1 mode=11 threads=4: aggregate 4.33 GB/s (dsp-timed), 3.91 GB/s (wall incl. rpc)
+== mode=12 N=4 threads=1
+ROUND 1 mode=12 threads=1: aggregate 6.28 GB/s (dsp-timed), 5.81 GB/s (wall incl. rpc)
+== mode=12 N=4 threads=4
+ROUND 1 mode=12 threads=4: aggregate 12.67 GB/s (dsp-timed), 9.73 GB/s (wall incl. rpc)
+== mode=12 N=8 threads=1
+ROUND 1 mode=12 threads=1: aggregate 2.30 GB/s (dsp-timed), 2.24 GB/s (wall incl. rpc)
+== mode=12 N=8 threads=4
+ROUND 1 mode=12 threads=4: aggregate 4.14 GB/s (dsp-timed), 3.83 GB/s (wall incl. rpc)
+== mode=12 N=16 threads=1
+ROUND 1 mode=12 threads=1: aggregate 1.24 GB/s (dsp-timed), 1.22 GB/s (wall incl. rpc)
+== mode=12 N=16 threads=4
+ROUND 1 mode=12 threads=4: aggregate 2.34 GB/s (dsp-timed), 2.20 GB/s (wall incl. rpc)

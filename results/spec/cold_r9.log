@@ -1,0 +1,60 @@
+### r1 code1 coldlast=0 drop=1 | cached 0.090 -> 0.000 (fadvise 0) | skin 33992 bat 62%
+  tokens md5 de6354fb
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 11.14s = 11.49 tok/s | 27 passes, 4.74 tok/pass | drafted 105 accepted 101 (96%) | majflt 71 (0.6/tok) pswpin 0 (0.0/tok) | cold experts 35.23/tok
+### r1 code1 coldlast=1 drop=1 | cached 0.087 -> 0.000 (fadvise 0) | skin 37264 bat 62%
+  tokens md5 de6354fb
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 11.13s = 11.50 tok/s | 27 passes, 4.74 tok/pass | drafted 105 accepted 101 (96%) | majflt 398 (3.1/tok) pswpin 0 (0.0/tok) | cold experts 35.23/tok
+### r2 code1 coldlast=1 drop=1 | cached 0.088 -> 0.000 (fadvise 0) | skin 37957 bat 62%
+  tokens md5 de6354fb
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 11.19s = 11.44 tok/s | 27 passes, 4.74 tok/pass | drafted 105 accepted 101 (96%) | majflt 323 (2.5/tok) pswpin 0 (0.0/tok) | cold experts 35.23/tok
+### r2 code1 coldlast=0 drop=1 | cached 0.085 -> 0.000 (fadvise 0) | skin 37943 bat 61%
+  tokens md5 de6354fb
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 11.21s = 11.42 tok/s | 27 passes, 4.74 tok/pass | drafted 105 accepted 101 (96%) | majflt 65 (0.5/tok) pswpin 0 (0.0/tok) | cold experts 35.23/tok
+### warm code1 coldlast=1 drop=0 |  | skin 37946 bat 61%
+  tokens md5 de6354fb
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 11.08s = 11.56 tok/s | 27 passes, 4.74 tok/pass | drafted 105 accepted 101 (96%) | majflt 71 (0.6/tok) pswpin 0 (0.0/tok) | cold experts 35.23/tok
+### r1 c1 coldlast=0 drop=1 | cached 0.086 -> 0.000 (fadvise 0) | skin 37987 bat 61%
+  tokens md5 fff92151
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.24s = 8.99 tok/s | 46 passes, 2.78 tok/pass | drafted 117 accepted 82 (70%) | majflt 104 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 19.05/tok
+### r1 c1 coldlast=1 drop=1 | cached 0.062 -> 0.000 (fadvise 0) | skin 37953 bat 61%
+  tokens md5 fff92151
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.08s = 9.09 tok/s | 46 passes, 2.78 tok/pass | drafted 117 accepted 82 (70%) | majflt 104 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 19.05/tok
+### r2 c1 coldlast=1 drop=1 | cached 0.062 -> 0.000 (fadvise 0) | skin 37886 bat 61%
+  tokens md5 fff92151
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.17s = 9.04 tok/s | 46 passes, 2.78 tok/pass | drafted 117 accepted 82 (70%) | majflt 104 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 19.05/tok
+### r2 c1 coldlast=0 drop=1 | cached 0.062 -> 0.000 (fadvise 0) | skin 37946 bat 61%
+  tokens md5 fff92151
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.09s = 9.09 tok/s | 46 passes, 2.78 tok/pass | drafted 117 accepted 82 (70%) | majflt 104 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 19.05/tok
+### warm c1 coldlast=1 drop=0 |  | skin 37926 bat 61%
+  tokens md5 fff92151
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.16s = 9.04 tok/s | 46 passes, 2.78 tok/pass | drafted 117 accepted 82 (70%) | majflt 104 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 19.05/tok
+### r1 c8 coldlast=0 drop=1 | cached 0.062 -> 0.000 (fadvise 0) | skin 37960 bat 61%
+  tokens md5 6f43f6e9
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 15.88s = 8.06 tok/s | 61 passes, 2.10 tok/pass | drafted 106 accepted 66 (62%) | majflt 120 (0.9/tok) pswpin 59 (0.5/tok) | cold experts 23.58/tok
+### r1 c8 coldlast=1 drop=1 | cached 0.064 -> 0.000 (fadvise 0) | skin 37879 bat 60%
+  tokens md5 6f43f6e9
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 15.94s = 8.03 tok/s | 61 passes, 2.10 tok/pass | drafted 106 accepted 66 (62%) | majflt 120 (0.9/tok) pswpin 0 (0.0/tok) | cold experts 23.58/tok
+### r2 c8 coldlast=1 drop=1 | cached 0.064 -> 0.000 (fadvise 0) | skin 37899 bat 60%
+  tokens md5 6f43f6e9
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 15.73s = 8.14 tok/s | 61 passes, 2.10 tok/pass | drafted 106 accepted 66 (62%) | majflt 120 (0.9/tok) pswpin 0 (0.0/tok) | cold experts 23.58/tok
+### r2 c8 coldlast=0 drop=1 | cached 0.064 -> 0.000 (fadvise 0) | skin 37930 bat 60%
+  tokens md5 6f43f6e9
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 15.93s = 8.04 tok/s | 61 passes, 2.10 tok/pass | drafted 106 accepted 66 (62%) | majflt 120 (0.9/tok) pswpin 0 (0.0/tok) | cold experts 23.58/tok
+### warm c8 coldlast=1 drop=0 |  | skin 37950 bat 60%
+  tokens md5 6f43f6e9
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 15.67s = 8.17 tok/s | 61 passes, 2.10 tok/pass | drafted 106 accepted 66 (62%) | majflt 120 (0.9/tok) pswpin 0 (0.0/tok) | cold experts 23.58/tok
+### r1 t3 coldlast=0 drop=1 | cached 0.064 -> 0.000 (fadvise 0) | skin 37913 bat 60%
+  tokens md5 7c39d631
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.89s = 8.60 tok/s | 57 passes, 2.25 tok/pass | drafted 100 accepted 70 (70%) | majflt 102 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 43.50/tok
+### r1 t3 coldlast=1 drop=1 | cached 0.066 -> 0.000 (fadvise 0) | skin 37953 bat 60%
+  tokens md5 7c39d631
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.68s = 8.72 tok/s | 57 passes, 2.25 tok/pass | drafted 100 accepted 70 (70%) | majflt 102 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 43.50/tok
+### r2 t3 coldlast=1 drop=1 | cached 0.066 -> 0.000 (fadvise 0) | skin 37946 bat 60%
+  tokens md5 7c39d631
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.77s = 8.67 tok/s | 57 passes, 2.25 tok/pass | drafted 100 accepted 70 (70%) | majflt 102 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 43.50/tok
+### r2 t3 coldlast=0 drop=1 | cached 0.066 -> 0.000 (fadvise 0) | skin 37987 bat 60%
+  tokens md5 7c39d631
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.74s = 8.68 tok/s | 57 passes, 2.25 tok/pass | drafted 100 accepted 70 (70%) | majflt 102 (0.8/tok) pswpin 0 (0.0/tok) | cold experts 43.50/tok
+### warm t3 coldlast=1 drop=0 |  | skin 37919 bat 60%
+  tokens md5 7c39d631
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.84s = 8.62 tok/s | 57 passes, 2.25 tok/pass | drafted 100 accepted 70 (70%) | majflt 102 (0.8/tok) pswpin 55 (0.4/tok) | cold experts 43.50/tok

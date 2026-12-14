@@ -1,0 +1,11 @@
+/home/admin1/nord-llm/quant/vq.py:34: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  x = torch.from_numpy(np.ascontiguousarray(raw)).to(dev).view(E, R, nb, 34)
+{"layer": 2, "type": "gate", "cfg": "d8k12G32s4", "bpw": 1.6328, "relerr": 0.12477550655603409, "sec": 27.0}
+{"layer": 2, "type": "gate", "cfg": "d8k12G16s4", "bpw": 1.7578, "relerr": 0.11689645051956177, "sec": 25.1}
+{"layer": 2, "type": "gate", "cfg": "d8k12G32s4H128", "bpw": 1.6328, "relerr": 0.1476975679397583, "sec": 26.5}
+{"layer": 2, "type": "gate", "cfg": "d8k8+8G32s4", "bpw": 2.1328, "relerr": 0.08326258510351181, "sec": 3.1}
+{"layer": 2, "type": "gate", "cfg": "d4k8G32s4", "bpw": 2.1328, "relerr": 0.0751110315322876, "sec": 3.0}
+{"layer": 2, "type": "gate", "cfg": "d8k14G32s4", "bpw": 1.8828, "relerr": 0.0885089859366417, "sec": 94.0}
+{"layer": 2, "type": "gate", "cfg": "d8k12+8G32s4", "bpw": 2.6328, "relerr": 0.04385639354586601, "sec": 27.6}
+{"layer": 2, "type": "gate", "cfg": "d8k10+10G32s4", "bpw": 2.6328, "relerr": 0.044954657554626465, "sec": 10.9}
+{"layer": 2, "type": "gate", "cfg": "d8k12+4G32s4", "bpw": 2.1328, "relerr": 0.0780276358127594, "sec": 25.6}

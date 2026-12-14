@@ -1,0 +1,18 @@
+### code1 | skin 36128 bat 76%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 11.19s = 11.44 tok/s | 27 passes, 4.74 tok/pass | drafted 106 accepte
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 11.32s = 11.31 tok/s | 26 passes, 4.92 tok/pass | drafted 116 accepte
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 10.70s = 11.97 tok/s | 27 passes, 4.74 tok/pass | drafted 105 accepte
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.95] 128 tok in 10.99s = 11.65 tok/s | 30 passes, 4.27 tok/pass | drafted 101 accepte
+    after: skin 40691 bat 76%
+### c1 | skin 37940 bat 76%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 14.82s = 8.64 tok/s | 40 passes, 3.20 tok/pass | drafted 143 accepted
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 14.18s = 9.03 tok/s | 38 passes, 3.37 tok/pass | drafted 145 accepted
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 13.90s = 9.21 tok/s | 46 passes, 2.78 tok/pass | drafted 117 accepted
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.95] 128 tok in 13.22s = 9.68 tok/s | 46 passes, 2.78 tok/pass | drafted 108 accepted
+    after: skin 41672 bat 76%
+### c3 | skin 37940 bat 75%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 14.64s = 8.74 tok/s | 46 passes, 2.78 tok/pass | drafted 125 accepted
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 14.01s = 9.13 tok/s | 37 passes, 3.46 tok/pass | drafted 141 accepted
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 13.69s = 9.35 tok/s | 49 passes, 2.61 tok/pass | drafted 108 accepted
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.95] 128 tok in 13.18s = 9.71 tok/s | 46 passes, 2.78 tok/pass | drafted 106 accepted
+    after: skin 41830 bat 75%

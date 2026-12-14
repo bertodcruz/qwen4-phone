@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>nord</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:18px/1.45 "DejaVu Sans Mono","Roboto Mono",ui-monospace,monospace;overflow:hidden}
+#log{position:absolute;inset:0;padding:14px 330px 30px 18px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+#hud{position:fixed;top:12px;right:16px;width:300px;font-size:12px;line-height:1.26;color:#8a8a8a;white-space:pre;text-align:left;border-left:1px solid #2a2a2a;padding-left:12px}
+#hud b{color:#fff;font-weight:normal}
+.u{color:#fff;margin-top:16px}
+.u:first-child{margin-top:0}
+.a{color:#cfcfcf}
+.cur{display:inline-block;width:10px;height:19px;background:#cfcfcf;vertical-align:-3px;animation:k 1s steps(1) infinite}
+@keyframes k{50%{opacity:0}}
+</style></head><body>
+<div id="log"></div>
+<div id="hud"></div>
+<script src="/tok.js"></script>
+<script>
+const IM_START = 248045, IM_END = 248046, L = document.getElementById('log'), H = document.getElementById('hud');
+let T = null, gen = [], out = null, t0 = 0, passes = 0, st = 'idle', pf = null, last = null, sys = {};
+function bytes(ids) { const parts = ids.map(i => T.bytes(i)); let n = 0; for (const p of parts) n += p.length; const u = new Uint8Array(n); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; } return u; }
+function text(ids) { return new TextDecoder().decode(bytes(ids.filter(i => i !== IM_END))); }
+function lastUser(ids) {
+  let s = -1; for (let i = ids.length - 1; i >= 0; i--) if (ids[i] === IM_START) { if (text(ids.slice(i + 1, i + 3)).startsWith('user')) { s = i + 1; break; } }
+  if (s < 0) return ''; let e = ids.indexOf(IM_END, s); if (e < 0) e = ids.length;
+  return text(ids.slice(s, e)).replace(/^user\s*/, '');
+}
+function trim() { while (L.scrollHeight > L.clientHeight && L.children.length > 2) L.removeChild(L.firstChild); L.scrollTop = 1e9; }
+function render(done) { if (!out) return; out.textContent = text(gen).replace(/<think>\s*<\/think>\s*/g, ''); if (!done) { const c = document.createElement('span'); c.className = 'cur'; out.appendChild(c); } trim(); }
+const f = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toFixed(d);
+function hud() {
+  const live = st === 'decoding' && gen.length && t0 ? gen.length / ((performance.now() - t0) / 1000) : (last ? last.tps : null);
+  H.innerHTML =
+`<b style="font-size:15px">OnePlus Nord · July 2020</b>
+6-year-old mid-range phone
+~$200 phone
+<b>Qwen4 35B-A3B</b> · 35B params in 12 GB
+256 experts, 8 active per token
+on device
+
+status    <b>${st}</b>
+tok/s     <b>${f(live)}</b>
+tok/pass  <b>${f(st === 'decoding' && passes ? gen.length / passes : last && last.tpp, 2)}</b>
+tokens    <b>${st === 'decoding' ? gen.length : last ? last.n : '–'}</b>
+prefill   <b>${pf == null ? '–' : f(pf, 2) + ' s'}</b>
+cpu       <b>${f(sys.cpu_c)} °C</b>
+skin      <b>${f(sys.skin_c)} °C</b>
+clock     <b>${sys.mhz ? (sys.mhz / 1000).toFixed(2) + ' GHz' : '–'}</b>
+ram free  <b>${sys.avail_mb ? (sys.avail_mb / 1024).toFixed(2) + ' GB' : '–'}</b>
+
+soc       Snapdragon 765G, 7 nm
+cpu       1x2.4 + 1x2.2 GHz A76
+          6x1.8 GHz A55
+ram       12 GB LPDDR4X
+storage   256 GB UFS 2.1
+os        Android 17 (LineageOS 24)`;
+}
+function onLine(l) {
+  const tag = l[0], rest = l.slice(2), nums = () => rest.trim().split(/\s+/).map(Number);
+  if (tag === 'Q') {
+    const u = document.createElement('div'); u.className = 'u'; u.textContent = '> ' + lastUser(nums()); L.appendChild(u);
+    out = document.createElement('div'); out.className = 'a'; L.appendChild(out);
+    gen = []; passes = 0; t0 = 0; pf = null; st = 'prefill'; render();
+  } else if (tag === 'P') {
+    pf = Number(rest.split(' ')[2]); st = 'decoding'; t0 = performance.now();
+  } else if (tag === 'T') {
+    if (!t0) { t0 = performance.now(); st = 'decoding'; }
+    gen.push(...nums()); passes++; render();
+  } else if (tag === 'D') {
+    const [n, s, p] = nums(); last = { n, tps: n / s, tpp: n / p }; st = 'idle'; render(true); out = null;
+  }
+  hud();
+}
+function poll() { fetch('/stats').then(r => r.json()).then(j => { sys = j; hud(); }).catch(() => {}); }
+function connect() { const es = new EventSource('/watch'); es.onmessage = e => onLine(e.data); es.onerror = () => { es.close(); setTimeout(connect, 2000); }; }
+document.addEventListener('click', () => { const d = document.documentElement, fs = d.requestFullscreen || d.webkitRequestFullscreen; if (fs) { const r = fs.call(d); if (r && r.catch) r.catch(() => {}); } });
+hud(); setInterval(poll, 2000); setInterval(hud, 500); poll();
+fetch('/vocab.json').then(r => r.json()).then(v => { T = new Tok(v); connect(); });
+</script>
+</body></html>

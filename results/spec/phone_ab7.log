@@ -1,0 +1,26 @@
+### cpu (live) r1 | skin 37933 bat 52%
+N= 1: 174.2 ms per forward lin_proj 49.3
+N= 4: 280.4 ms per forward lin_proj 56.0
+N= 8: 481.3 ms per forward lin_proj 83.0
+    after: skin 39781 bat 52%
+### hvx qkv r1 | skin 38896 bat 52%
+hvx: 3420 jobs, post 0.003 ms/job, wait 1.260 ms/job
+hvx: 360 jobs, post 0.004 ms/job, wait 1.421 ms/job
+hvx: 180 jobs, post 0.007 ms/job, wait 2.428 ms/job
+N= 1: 177.8 ms per forward lin_proj 52.0
+N= 4: 288.4 ms per forward lin_proj 62.2
+N= 8: 508.3 ms per forward lin_proj 107.2
+    after: skin 40514 bat 52%
+### cpu (live) r2 | skin 38987 bat 52%
+N= 1: 174.3 ms per forward lin_proj 48.8
+N= 4: 280.5 ms per forward lin_proj 55.4
+N= 8: 479.7 ms per forward lin_proj 82.4
+    after: skin 40733 bat 52%
+### hvx qkv r2 | skin 38957 bat 52%
+hvx: 3420 jobs, post 0.003 ms/job, wait 1.256 ms/job
+hvx: 360 jobs, post 0.004 ms/job, wait 1.412 ms/job
+hvx: 180 jobs, post 0.006 ms/job, wait 2.480 ms/job
+N= 1: 178.2 ms per forward lin_proj 52.0
+N= 4: 289.2 ms per forward lin_proj 62.3
+N= 8: 509.5 ms per forward lin_proj 108.1
+    after: skin 40835 bat 52%

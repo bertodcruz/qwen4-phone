@@ -1,0 +1,13 @@
+grep: server-t-dflash2-b8.log: No such file or directory
+== t-dflash2-b8 up, ncmoe 12, VRAM used 73164 MiB
+{"label": "t-dflash2-b8", "n_max": 7, "block": 8, "AL_by_task": {"code": 3.878, "summ": 2.468, "chat": 2.346, "math": 3.276}, "AL_all": 2.868, "summary": true}
+== t-dflash2-b8 server stopped
+grep: server-t-dflash2-b16.log: No such file or directory
+== t-dflash2-b16 up, ncmoe 12, VRAM used 57080 MiB
+{"label": "t-dflash2-b16", "n_max": 15, "block": 16, "AL_by_task": {"code": 3.725, "summ": 2.346, "chat": 2.159, "math": 3.519}, "AL_all": 2.774, "summary": true}
+== t-dflash2-b16 server stopped
+grep: server-t-mtp-3.log: No such file or directory
+== t-mtp-3 up, ncmoe 12, VRAM used 57547 MiB
+{"label": "t-mtp-3", "n_max": 3, "block": 4, "AL_by_task": {"code": 3.455, "summ": 2.836, "chat": 2.317, "math": 3.276}, "AL_all": 2.901, "summary": true}
+== t-mtp-3 server stopped
+ALL_DONE

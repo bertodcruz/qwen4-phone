@@ -1,0 +1,17 @@
+== t3 nord-mtp-q4.gguf
+prompt 45 tokens prefill 2.90s (15.49 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 25.62s = 5.00 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=1 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.72s = 6.84 tok/s | 76 passes, 1.68 tok/pass | drafted 76 accepted 51 (67%) | mtp: 76 drafts, accepted 51/76, 11.3 ms per draft call | accepted by depth: 51/76
+    identical to first config: YES (first diff -1), speedup 1.37x
+[K=0 mtp=2 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.56s = 6.90 tok/s | 64 passes, 2.00 tok/pass | drafted 128 accepted 64 (50%) | mtp: 64 drafts, accepted 63/128, 21.1 ms per draft call | accepted by depth: 47/64 16/64
+    identical to first config: YES (first diff -1), speedup 1.38x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 21.23s = 6.03 tok/s | 62 passes, 2.06 tok/pass | drafted 185 accepted 66 (36%) | mtp: 62 drafts, accepted 65/185, 30.2 ms per draft call | accepted by depth: 43/62 16/62 6/61
+    identical to first config: YES (first diff -1), speedup 1.21x
+== t3 nord-mtp2-q8d.gguf
+prompt 45 tokens prefill 3.50s (12.87 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.45s = 5.23 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=1 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 19.23s = 6.66 tok/s | 75 passes, 1.71 tok/pass | drafted 75 accepted 52 (69%) | mtp: 75 drafts, accepted 52/75, 13.0 ms per draft call | accepted by depth: 52/75
+    identical to first config: YES (first diff -1), speedup 1.27x
+[K=0 mtp=2 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 21.45s = 5.97 tok/s | 63 passes, 2.03 tok/pass | drafted 126 accepted 65 (52%) | mtp: 63 drafts, accepted 64/126, 26.1 ms per draft call | accepted by depth: 43/63 21/63
+    identical to first config: YES (first diff -1), speedup 1.14x
+Terminated 

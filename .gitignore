@@ -1,0 +1,12 @@
+# internal text (Wednesday / Off Grid AI code and chats): never in this repo. Rebuild from your own text, see calib/README.md
+calib/calib.txt
+calib/eval.txt
+calib/heldout/chat.txt
+calib/heldout/heldout.txt
+calib/heldout/ho60.txt
+calib/mix/codechat.txt
+# weights and binaries live outside git (see docs/PIPELINE.md)
+*.gguf
+*.nvq
+*.bin
+*.pt

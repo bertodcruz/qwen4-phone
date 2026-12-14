@@ -1,0 +1,12 @@
+NT_DBG=1
+  treeP row 1 vs plain step 1: max|diff| 1.87 argmax 25439/25439
+  treeP row 2 vs plain step 2: max|diff| 1.6 argmax 430/506
+NT_DBG=2
+  treeP row 1 vs plain step 1: max|diff| 1.87 argmax 25439/25439
+  treeP row 2 vs plain step 2: max|diff| 1.61 argmax 430/506
+NT_DBG=4
+  treeP row 1 vs plain step 1: max|diff| 0 argmax 25439/25439
+  treeP row 2 vs plain step 2: max|diff| 0 argmax 506/506
+NT_DBG=8
+  treeP row 1 vs plain step 1: max|diff| 1.87 argmax 25439/25439
+  treeP row 2 vs plain step 2: max|diff| 1.61 argmax 430/506

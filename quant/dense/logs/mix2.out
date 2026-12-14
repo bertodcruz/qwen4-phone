@@ -1,0 +1,5 @@
+16:09:58 build mix2
+mix2 40ch: chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.243398 ±   0.093625 Mean    KLD:   0.102801 ±   0.002398 Same top p: 87.598 ± 0.326 % 
+mix2 60ch: chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.257044 ±   0.075250 Mean    KLD:   0.101764 ±   0.001774 Same top p: 87.706 ± 0.265 % 
+mix2h-iq2_xs converted: 1 tensors
+mix2h-iq2_xs 40ch (no rescoring): chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.683487 ±   0.106905 Mean    KLD:   0.194800 ±   0.003101 Same top p: 80.343 ± 0.394 % 

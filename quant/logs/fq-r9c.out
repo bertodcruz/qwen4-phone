@@ -1,0 +1,43 @@
+/home/admin1/nord-llm/quant/s3/nvq_model.py:137: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  b = torch.from_numpy(np.ascontiguousarray(blob).reshape(E, -1))
+layer 0
+layer 1
+layer 2
+layer 3
+layer 4
+layer 5
+layer 6
+layer 7
+layer 8
+layer 9
+layer 10
+layer 11
+layer 12
+layer 13
+layer 14
+layer 15
+layer 16
+layer 17
+layer 18
+layer 19
+layer 20
+layer 21
+layer 22
+layer 23
+layer 24
+layer 25
+layer 26
+layer 27
+layer 28
+layer 29
+layer 30
+layer 31
+layer 32
+layer 33
+layer 34
+layer 35
+layer 36
+layer 37
+layer 38
+layer 39
+done

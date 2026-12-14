@@ -1,0 +1,25 @@
+# Device profile: filled by stage 1 (research + adb probe). Every later stage reads only this file.
+id: oneplus-nord-avicii
+model: AC2001
+codename: avicii
+soc: {name: Snapdragon 765G, part: SM7250}
+cpu:
+  big:    {cores: [7], uarch: cortex-a76, max_khz: 2400000}
+  mid:    {cores: [6], uarch: cortex-a76, max_khz: 2208000}
+  little: {cores: [0,1,2,3,4,5], uarch: cortex-a55, max_khz: 1804800}
+  isa: armv8.2-a+dotprod+fp16
+gpu: {name: Adreno 620, apis: [vulkan, opencl, gles3.2]}
+npu: {name: Hexagon 696, hvx: v66, libs_on_device: [SNPE, hexagon_nn, hta]}
+ram_gb: 12          # MemTotal 11.65 GB
+mem: {type: LPDDR4X, practical_gbps: 15}
+storage: {type: UFS 2.1, size_gb: 256}
+stock_os: {name: OxygenOS 12, build: AC2001_11_F.24, android: 12}
+setup:
+  route: lineageos       # lineageos | stock-root | stock
+  lineage: {version: "24.0", build: 20261209, files: lineage/}
+  root: magisk
+  bootloader_unlock: fastboot oem unlock
+  needs: [oem_unlock_toggle, remove_google_accounts, battery_min_pct: 30]
+quirks:
+  - charging port loose: tape cable; only charges on solid contact
+  - battery old: cap charge 50-60% when running 24/7

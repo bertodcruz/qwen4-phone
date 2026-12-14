@@ -1,0 +1,22 @@
+Tasks: 728 total,   1 running, 727 sleeping,   0 stopped,   0 zombie
+  Mem:    11345M total,    10702M used,      642M free,        9M buffers
+ Swap:        0M total,        0M used,        0M free,     1239M cached
+800%cpu   4%user   0%nice   7%sys 789%idle   0%iow   0%irq   0%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 5708 root         20   0  10G 5.7M 4.3M R  7.1   0.0   0:00.03 top -b -n1
+ 5709 root         20   0  10G 3.9M 3.2M S  0.0   0.0   0:00.00 head -12
+ 5706 root         20   0  10G 3.7M 3.0M S  0.0   0.0   0:00.00 sh -c top -b -n1 | head -12; cd /data/local/tmp/q4/bin; for f in v2k4 v4k6 v4k8 v8k12; do ./vqgemv $f 262144 8 10; done; DYN=1 ./gemv2 262144 0.3 2 8; for f in v2k4 v4k6 v4k8 v8k12; do ./vqgemv $f 262144 2 5; done; DYN=1 ./gemv2 262144 0.3 2 2
+ 5686 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/0:0H]
+ 5314 root         20   0    0    0    0 I  0.0   0.0   0:00.01 [kworker/u16:1-adb]
+ 5049 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:2]
+ 5017 root         20   0    0    0    0 I  0.0   0.0   0:00.03 [kworker/0:2-events]
+V2K4  cpus=8  2.133 bpw   11.32 GB/s   42.45 Gweights/s  (143 MB matrix)
+V4K6  cpus=8  1.633 bpw    6.61 GB/s   32.41 Gweights/s  (110 MB matrix)
+V4K8  cpus=8  2.133 bpw    5.24 GB/s   19.66 Gweights/s  (143 MB matrix)
+V8K12 cpus=8  1.633 bpw    4.00 GB/s   19.58 Gweights/s  (110 MB matrix)
+Q2R set8 12.6 GB/s
+V2K4  cpus=2  2.133 bpw    7.76 GB/s   29.10 Gweights/s  (143 MB matrix)
+V4K6  cpus=2  1.633 bpw    3.99 GB/s   19.55 Gweights/s  (110 MB matrix)
+V4K8  cpus=2  2.133 bpw    2.96 GB/s   11.12 Gweights/s  (143 MB matrix)
+V8K12 cpus=2  1.633 bpw    2.39 GB/s   11.71 Gweights/s  (110 MB matrix)
+Q2R set2 11.2 GB/s

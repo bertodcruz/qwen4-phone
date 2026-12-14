@@ -1,0 +1,3 @@
+# set by the nord engine owner: leave cpus 4,5 to the UI; updated MTP head (dense at source Q8) with Q2R MTP experts;
+# all 256 experts NVQ2 v2 (GPTQ re-encode), 192 hottest per layer in RAM (rank from chat/code router traffic), the rest read from flash on use; 256-expert routers, qkv_gate Q4S
+ARGS=$(echo "$ARGS" | sed "s/--cpus [0-9,]*/--cpus 7,6,0,1,2,3/; s/--experts [^ ]*/--experts qwen4-experts-nvq2-v2.nvq --nvq-rank nvq-rank-chat.bin --nvq-hot 192/; s/nord-mtp-q4.gguf/nord-mtp2-q8d.gguf --mtp-experts mtp2-exp-q2r.gguf --dense router-e256.gguf,dense-qkv.gguf/")

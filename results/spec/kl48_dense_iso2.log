@@ -1,0 +1,9 @@
+base-newbin SUMMARY: top1 agree 31/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5026, mean KL 0.86030, worst maxdiff 11.785
+wrote /data/nord/dense-t-hc.gguf: 80 tensors, 178.3 MB
+hc SUMMARY: top1 agree 30/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.4998, mean KL 0.93874, worst maxdiff 13.073
+wrote /data/nord/dense-t-inj.gguf: 80 tensors, 93.2 MB
+inj SUMMARY: top1 agree 29/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.4944, mean KL 0.89988, worst maxdiff 14.022
+wrote /data/nord/dense-t-head.gguf: 11 tensors, 324.0 MB
+head SUMMARY: top1 agree 30/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5085, mean KL 1.02430, worst maxdiff 14.133
+wrote /data/nord/dense-t-attn.gguf: 190 tensors, 355.5 MB
+attn SUMMARY: top1 agree 29/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5028, mean KL 1.10264, worst maxdiff 11.262

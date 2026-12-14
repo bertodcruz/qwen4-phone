@@ -1,0 +1,21 @@
+0
+== CPU alone
+Q4R set8 12.6 GB/s
+== GPU alone
+R=8 G= 2 WG=128 q4  dot=1 N=16 M= 55808 K=2048   86801 us/pass (wall  87207)  weights  0.74 GB/s    42.1 GOP/s  per-token 5425.0 us  relerr 4.1e-07
+== both
+CPU_START 6065.31
+Q4R set8 11.1 GB/s
+Q4R set8 11.4 GB/s
+CPU_END 6068.86
+T 6064.999 0.75 GB/s 85637 us/pass
+T 6065.644 0.80 GB/s 80330 us/pass
+T 6066.318 0.77 GB/s 83969 us/pass
+T 6067.016 0.74 GB/s 87031 us/pass
+T 6067.650 0.81 GB/s 78960 us/pass
+T 6068.349 0.74 GB/s 87111 us/pass
+T 6069.032 0.76 GB/s 85089 us/pass
+T 6069.710 0.76 GB/s 84477 us/pass
+T 6070.396 0.75 GB/s 85613 us/pass
+R=8 G= 2 WG=128 q4  dot=1 N=16 M= 55808 K=2048   84246 us/pass (wall  84499)  weights  0.76 GB/s    43.4 GOP/s  per-token 5265.4 us  relerr 4.1e-07
+    0m11.04s real     0m23.20s user     0m01.46s system

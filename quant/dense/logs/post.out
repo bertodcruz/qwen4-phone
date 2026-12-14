@@ -1,0 +1,11 @@
+15:38:55 kld topk7
+topk7 chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.385051 ±   0.098473 Mean    KLD:   0.108510 ±   0.002343 Same top p: 87.324 ± 0.329 % 
+15:39:24 kld topk6
+topk6 chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.595282 ±   0.105259 Mean    KLD:   0.167519 ±   0.003506 Same top p: 84.441 ± 0.359 % 
+15:39:39 imatrix (output tensor)
+imatrix exit 0
+15:45:05 build head-iq2_xs
+head-iq2_xs chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.679436 ±   0.107706 Mean    KLD:   0.173454 ±   0.002841 Same top p: 81.676 ± 0.383 % 
+15:51:25 build head-iq2_xxs
+head-iq2_xxs chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p Mean PPL(Q)                   :   4.814856 ±   0.111073 Mean    KLD:   0.212619 ±   0.003214 Same top p: 79.098 ± 0.403 % 
+15:56:09 post done

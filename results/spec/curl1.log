@@ -1,0 +1,52 @@
+/system/bin/curl
+1796983005
+1796983022 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"role":"
+1796983022 
+1796983023 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983023 
+1796983023 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983023 
+1796983023 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983023 
+1796983023 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983023 
+1796983024 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983024 
+1796983024 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983024 
+1796983024 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983024 
+1796983024 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983024 
+1796983025 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983025 
+1796983025 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983025 
+1796983025 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983025 
+1796983025 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983025 
+1796983026 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983026 
+1796983026 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983026 
+1796983026 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983026 
+1796983026 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983026 
+1796983026 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983026 
+1796983027 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983027 
+1796983027 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983027 
+1796983027 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983027 
+1796983027 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983027 
+1796983028 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{"content
+1796983028 
+1796983028 data: {"id":"chatcmpl-nord","object":"chat.completion.chunk","created":1796983005,"model":"qwen4-35b-a3b-nord","choices":[{"index":0,"delta":{},"finis
+1796983028 
+1796983028 data: [DONE]
+1796983028 

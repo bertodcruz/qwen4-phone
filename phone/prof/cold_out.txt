@@ -1,0 +1,11 @@
+arena: need 8.00 GB, hugetlb 1G pages 8 GB, normal 0.00 GB
+  loaded 10 layers (5.5s)
+  loaded 20 layers (8.8s)
+  loaded 30 layers (12.0s)
+  loaded 40 layers (15.4s)
+model: 40 layers, embd 2048, experts 8/256, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 7.85 GB huge + 0.00 GB normal; load 15.4s
+loaded in 15.6s, 6 threads
+mtp: loaded nord-mtp2-q8d.gguf, 256 experts, draft vocab 32768
+prompt 45 tokens prefill 2.93s (15.35 tok/s, batch 16) incl. MTP catch-up | majflt 44 pswpin 0 MemAvailable 1061 MB
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 14.84s = 8.62 tok/s | 57 passes, 2.25 tok/pass | drafted 100 accepted 70 (70%) | mtp: 57 drafts, accepted 70/100, 18.6 ms per draft call | majflt 102 (0.8/tok) pswpin 55 (0.4/tok) avail 780 MB | cold experts 43.50/tok | Nhist 2:31 3:16 4:5 5:3 6:2 dsteps 100 | accepted by depth: 40/57 17/26 8/10 3/5 2/2
+    tokens: 45884 25439 506 220 19 15 369 264 2172 4374 1892 12236 3827 20648 1056 2748 11 3428 10281 303 1010 5337 321 27467 303 3672 13 5514 579 1092 310 1660 321 1204 310 1870 23271 4936 13 271 550 3437 310 1660 303 279 1118 1007 271 332 760 6618 15196 369 1865 694 67657 159029 1394 3172 8070 279 1118 2342 3818 383 54939 25 45702 11 1375 2234 11 5122 1330 10972 3720 23540 11 321 63208 2107 5888 13 1061 369 279 352 2059 28170 919 314 279 15196 1892 424 10751 1040 678 7853 369 4313 310 635 1330 2433 506 2957 321 13468 799 369 5354 3482 13 271 332 9216 369 2397 59229 159029 1394 3172 599 11629 11516 13

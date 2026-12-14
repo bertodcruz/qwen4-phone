@@ -1,0 +1,74 @@
+{
+  "name": "qwen4-35b-a3b-nvq2-r13",
+  "url": "https://huggingface.co/off-grid-ai/qwen4-35b-a3b-phone/resolve/main",
+  "engine": "nord-r13",
+  "layers": 40,
+  "experts": 256,
+  "expert_bytes": 843264,
+  "fixed_gb": 5.3,
+  "fixed_gb_note": "RAM the pack's fixed part plus Android need, calibrated on the OnePlus Nord: 11.9 GB -> 192 hot experts per layer (r9); with less RAM the engine streams more experts from flash, so storage speed sets tok/s",
+  "stop_token": 248046,
+  "draft": "0:10:1:0:0.9",
+  "files": {
+    "trunk": "trunk-slim.gguf",
+    "experts": "qwen4-experts-nvq2-v3hi.nvq",
+    "rank": "nvq-rank-chat.bin",
+    "mtp": "nord-mtp-h4s300.gguf",
+    "mtp_experts": "mtp2-exp-q2r.gguf",
+    "dense": [
+      "router-e256.gguf",
+      "d4-hc.gguf",
+      "d-qkv-iq4.gguf",
+      "dense-qkv.gguf"
+    ],
+    "draft_vocab": "nord-draft-vocab.bin"
+  },
+  "sha256": [
+    {
+      "sha256": "64a4686ae8615c739b8de4f3e9be95d99f07c4f6e9adea5b8b2f6ccd2ee31ae3",
+      "name": "d-qkv-iq4.gguf"
+    },
+    {
+      "sha256": "3e73d55435e96eef0873a08bfb07f9cec14b5609523922a214fbde6b48c7bedd",
+      "name": "d4-hc.gguf"
+    },
+    {
+      "sha256": "089e3ef74a1d0e6c8beab25c6075aca180b056fc38bc12265c3a58711fb1fbb0",
+      "name": "dense-qkv.gguf"
+    },
+    {
+      "sha256": "dba7f870fc81709aa46c73889251bce7cffc2ca28d2ccba32e09780f029cfa5b",
+      "name": "mtp2-exp-q2r.gguf"
+    },
+    {
+      "sha256": "4472a8bf69b83f153dfa81c591003b8488f465a00262275605a8e0d6215ccc80",
+      "name": "nord-mtp-h4s300.gguf"
+    },
+    {
+      "sha256": "193edf638defdd0fcc010dbd45659c5700b60186fa1c1c18a47ce5bf03a736d5",
+      "name": "router-e256.gguf"
+    },
+    {
+      "sha256": "0cefc2cb346852a1e694b6333670d3e0afee85253728286ac26460ed98327873",
+      "name": "trunk-slim.gguf"
+    },
+    {
+      "sha256": "da952de1b3d184cc645ccda35a4991c098fe526ae3b953b032356faa0e746871",
+      "name": "qwen4-experts-nvq2-v3hi.nvq"
+    },
+    {
+      "sha256": "42f4176da9c43e2795bedabee9e71819c9c3d0686685a775224596b3313b5ff4",
+      "name": "nord-draft-vocab.bin"
+    },
+    {
+      "sha256": "84f6402265f37352d34b2c1853bbd4a6c6ee8ac8108b3b9ed42f4db2f53a6653",
+      "name": "nvq-rank-chat.bin"
+    }
+  ],
+  "min_ram_gb": 3.5,
+  "env": {
+    "NORD_TOPK": "4",
+    "NORD_COLDLAST": "1"
+  },
+  "env_note": "4 routed experts per token (r13: 11.9 tok/s code on the Nord, held-out same-top 87.4% vs the full model); cold experts computed last"
+}

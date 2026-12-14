@@ -1,0 +1,17 @@
+RUN
+== cold 8 cores uni
+N= 1 nvqb      10.40 GB/s    0.647 ms/pass    80.9 us/et  (1.00 tok/expert)
+N= 1 nvq       10.77 GB/s    0.625 ms/pass    78.1 us/et  (1.00 tok/expert)
+N= 1 q2r       12.27 GB/s    0.641 ms/pass    80.1 us/et  (1.00 tok/expert)
+N= 2 nvqb       8.06 GB/s    0.835 ms/pass    52.2 us/et  (2.00 tok/expert)
+N= 2 nvq        8.43 GB/s    0.799 ms/pass    49.9 us/et  (2.00 tok/expert)
+N= 2 q2r       10.41 GB/s    0.756 ms/pass    47.2 us/et  (2.00 tok/expert)
+N= 4 nvqb       5.48 GB/s    1.228 ms/pass    38.4 us/et  (4.00 tok/expert)
+N= 4 nvq        5.37 GB/s    1.255 ms/pass    39.2 us/et  (4.00 tok/expert)
+N= 4 q2r        6.50 GB/s    1.211 ms/pass    37.8 us/et  (4.00 tok/expert)
+N= 8 nvqb       3.22 GB/s    2.091 ms/pass    32.7 us/et  (8.00 tok/expert)
+N= 8 nvq        2.81 GB/s    2.400 ms/pass    37.5 us/et  (8.00 tok/expert)
+N= 8 q2r        3.73 GB/s    2.110 ms/pass    33.0 us/et  (8.00 tok/expert)
+N=16 nvqb       1.78 GB/s    3.780 ms/pass    29.5 us/et  (16.00 tok/expert)
+N=16 nvq        1.43 GB/s    4.703 ms/pass    36.7 us/et  (16.00 tok/expert)
+N=16 q2r        1.81 GB/s    4.346 ms/pass    34.0 us/et  (16.00 tok/expert)

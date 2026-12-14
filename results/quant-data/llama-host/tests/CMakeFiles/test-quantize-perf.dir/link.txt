@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-quantize-perf.dir/link.d "CMakeFiles/test-quantize-perf.dir/test-quantize-perf.cpp.o" -o ../bin/test-quantize-perf  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

@@ -1,0 +1,1 @@
+{"messages": [{"role": "user", "content": "Write a bash script that finds the 10 largest files under a directory and prints their sizes in human-readable form."}], "max_tokens": 256}

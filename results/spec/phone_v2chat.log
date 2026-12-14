@@ -1,0 +1,13 @@
+### v2chat t1 | screen mWakefulness=Awake skin 30267 max7 2400000 max6 2208000 MemAvailable 1120 MB
+   mid-run: screen mWakefulness=Awake skin 33219 max7 2400000 max6 2208000 MemAvailable 637 MB
+prompt 446 tokens prefill 28.47s (15.67 tok/s, batch 16) | majflt 578 pswpin 0 MemAvailable 635 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.91s = 5.14 tok/s | 127 passes, 1.01 tok/pass| majflt 64 (0.5/tok) pswpin 0 (0.0/tok) avail 398 MB | cold experts 55.48/tok
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 13.59s = 9.42 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/105, 35.0 ms per draft call | majflt 81 (0.6/tok) pswpin 0 (0.0/tok) avail 380 MB | cold experts 48.73/tok
+    identical to first config: YES (first diff -1), speedup 1.83x
+### v2chat t3 | screen mWakefulness=Awake skin 35351 max7 2400000 max6 2208000 MemAvailable 1113 MB
+   mid-run: screen mWakefulness=Awake skin 36510 max7 2400000 max6 2208000 MemAvailable 487 MB
+prompt 45 tokens prefill 2.91s (15.45 tok/s, batch 16) | majflt 44 pswpin 0 MemAvailable 756 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.23s = 5.51 tok/s | 127 passes, 1.01 tok/pass| majflt 97 (0.8/tok) pswpin 0 (0.0/tok) avail 503 MB | cold experts 67.76/tok
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 19.24s = 6.65 tok/s | 58 passes, 2.21 tok/pass| mtp: 58 drafts, accepted 69/172, 29.6 ms per draft call | majflt 68 (0.5/tok) pswpin 2 (0.0/tok) avail 480 MB | cold experts 66.26/tok
+    identical to first config: NO (first diff 19), speedup 1.21x
+### end | screen mWakefulness=Awake skin 37318 max7 2400000 max6 2208000 MemAvailable 1197 MB

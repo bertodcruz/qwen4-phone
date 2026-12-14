@@ -1,0 +1,25 @@
+## BIN=nord5 NORD_GDNC=0
+start freq7 2400000 max7 2400000 max6 2208000 skin 34011
+N= 1: 169.8 ms per forward, 169.8 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 35.3/364MB lin_proj 48.4/559MB gdn+conv 8.8/0MB attn_proj 12.0/153MB attn 0.8/0MB router 5.8/63MB moe_gate_up 21.8/257MB moe_down 13.5/129MB ple 1.1/12MB head 22.0/286MB
+N= 2: 203.2 ms per forward, 101.6 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 38.4/364MB lin_proj 50.1/559MB gdn+conv 13.6/0MB attn_proj 12.6/153MB attn 1.3/0MB router 6.4/63MB moe_gate_up 34.2/379MB moe_down 22.3/190MB ple 1.4/12MB head 22.8/286MB
+N= 4: 284.5 ms per forward, 71.1 ms per token, 20.1 distinct experts/layer | embed 0.1/0MB hc_mix 50.3/364MB lin_proj 55.0/559MB gdn+conv 25.7/0MB attn_proj 14.2/153MB attn 2.2/0MB router 8.6/63MB moe_gate_up 58.0/575MB moe_down 44.1/288MB ple 1.8/12MB head 24.6/286MB
+N= 8: 486.0 ms per forward, 60.7 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 78.1/364MB lin_proj 84.4/559MB gdn+conv 51.7/0MB attn_proj 25.2/153MB attn 4.2/0MB router 15.6/63MB moe_gate_up 106.0/868MB moe_down 74.3/434MB ple 3.3/12MB head 42.8/286MB
+N=16: 937.4 ms per forward, 58.6 ms per token, 47.4 distinct experts/layer | embed 0.2/0MB hc_mix 148.7/364MB lin_proj 160.5/559MB gdn+conv 119.8/0MB attn_proj 49.8/153MB attn 8.3/0MB router 27.8/63MB moe_gate_up 189.8/1290MB moe_down 138.2/645MB ple 6.6/12MB head 87.4/286MB
+end freq7 2400000 max7 2400000 max6 2208000 skin 37189
+## BIN=nord5 NORD_GDNC=1
+start freq7 2400000 max7 2400000 max6 2208000 skin 37203
+N= 1: 168.6 ms per forward, 168.6 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 35.2/364MB lin_proj 47.3/559MB gdn+conv 9.6/0MB attn_proj 11.9/153MB attn 0.8/0MB router 5.5/63MB moe_gate_up 21.7/257MB moe_down 13.5/129MB ple 1.1/12MB head 21.9/286MB
+N= 2: 201.7 ms per forward, 100.8 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 37.5/364MB lin_proj 49.3/559MB gdn+conv 14.3/0MB attn_proj 12.5/153MB attn 1.3/0MB router 6.1/63MB moe_gate_up 34.2/379MB moe_down 22.4/190MB ple 1.3/12MB head 22.6/286MB
+N= 4: 280.0 ms per forward, 70.0 ms per token, 20.1 distinct experts/layer | embed 0.1/0MB hc_mix 49.7/364MB lin_proj 54.1/559MB gdn+conv 25.0/0MB attn_proj 13.8/153MB attn 2.2/0MB router 8.3/63MB moe_gate_up 57.9/574MB moe_down 42.7/288MB ple 1.8/12MB head 24.4/286MB
+N= 8: 484.4 ms per forward, 60.5 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 77.8/364MB lin_proj 84.0/559MB gdn+conv 51.3/0MB attn_proj 25.3/153MB attn 4.1/0MB router 15.0/63MB moe_gate_up 106.3/869MB moe_down 74.1/435MB ple 3.3/12MB head 42.8/286MB
+N=16: 921.7 ms per forward, 57.6 ms per token, 47.5 distinct experts/layer | embed 0.2/0MB hc_mix 147.0/364MB lin_proj 158.6/559MB gdn+conv 107.6/0MB attn_proj 49.2/153MB attn 8.3/0MB router 27.8/63MB moe_gate_up 190.2/1293MB moe_down 138.6/647MB ple 6.6/12MB head 87.5/286MB
+end freq7 2400000 max7 2400000 max6 2208000 skin 38811
+## BIN=nord5 NORD_GDNC=0
+start freq7 2400000 max7 2400000 max6 2208000 skin 38818
+N= 1: 169.9 ms per forward, 169.9 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 35.2/364MB lin_proj 48.7/559MB gdn+conv 8.8/0MB attn_proj 12.1/153MB attn 0.8/0MB router 5.7/63MB moe_gate_up 21.7/257MB moe_down 13.4/129MB ple 1.1/12MB head 22.0/286MB
+N= 2: 204.3 ms per forward, 102.2 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 38.7/364MB lin_proj 50.8/559MB gdn+conv 13.9/0MB attn_proj 12.7/153MB attn 1.3/0MB router 6.2/63MB moe_gate_up 34.2/379MB moe_down 22.2/190MB ple 1.4/12MB head 22.8/286MB
+N= 4: 285.6 ms per forward, 71.4 ms per token, 20.1 distinct experts/layer | embed 0.1/0MB hc_mix 50.3/364MB lin_proj 56.0/559MB gdn+conv 26.5/0MB attn_proj 14.2/153MB attn 2.2/0MB router 8.4/63MB moe_gate_up 58.0/575MB moe_down 43.3/288MB ple 1.8/12MB head 24.7/286MB
+N= 8: 489.1 ms per forward, 61.1 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 78.5/364MB lin_proj 83.4/559MB gdn+conv 55.7/0MB attn_proj 25.2/153MB attn 4.2/0MB router 14.8/63MB moe_gate_up 106.1/868MB moe_down 74.7/434MB ple 3.3/12MB head 42.7/286MB
+N=16: 960.9 ms per forward, 60.1 ms per token, 47.4 distinct experts/layer | embed 0.2/0MB hc_mix 153.5/364MB lin_proj 162.6/559MB gdn+conv 134.3/0MB attn_proj 50.0/153MB attn 8.3/0MB router 29.3/63MB moe_gate_up 189.7/1290MB moe_down 138.4/645MB ple 6.6/12MB head 87.8/286MB
+end freq7 2400000 max7 2400000 max6 2208000 skin 39720
+server restarted, replies: 1

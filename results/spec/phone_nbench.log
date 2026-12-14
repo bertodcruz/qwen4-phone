@@ -1,0 +1,12 @@
+pool: cpu4 is isolated (core_ctl), skipping
+pool: cpu5 is isolated (core_ctl), skipping
+arena: need 8.00 GB, hugetlb 1G pages 8 GB, normal 0.00 GB
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 8.00 GB huge + 0.00 GB normal; load 11.2s
+N= 1: 210.0 ms per forward, 210.0 ms per token
+N= 2: 286.9 ms per forward, 143.4 ms per token
+N= 3: 357.0 ms per forward, 119.0 ms per token
+N= 4: 435.6 ms per forward, 108.9 ms per token
+N= 6: 626.6 ms per forward, 104.4 ms per token
+N= 8: 799.8 ms per forward, 100.0 ms per token
+N=12: 1173.1 ms per forward, 97.8 ms per token
+N=16: 1548.4 ms per forward, 96.8 ms per token

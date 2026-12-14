@@ -1,0 +1,17 @@
+grep: server-th-dflash2-b8.log: No such file or directory
+== th-dflash2-b8 up, ncmoe 12, VRAM used 56975 MiB
+{"label": "th-dflash2-b8", "n_max": 7, "block": 8, "AL_by_task": {"code": 3.333, "summ": 3.22, "chat": 2.568, "math": 3.115}, "AL_all": 3.028, "summary": true}
+== th-dflash2-b8 server stopped
+grep: server-th-mtp-3.log: No such file or directory
+== th-mtp-3 up, ncmoe 12, VRAM used 57536 MiB
+{"label": "th-mtp-3", "n_max": 3, "block": 4, "AL_by_task": {"code": 3.333, "summ": 3.016, "chat": 3.065, "math": 3.22}, "AL_all": 3.154, "summary": true}
+== th-mtp-3 server stopped
+grep: server-t-mtp-7.log: No such file or directory
+== t-mtp-7 up, ncmoe 12, VRAM used 57612 MiB
+{"label": "t-mtp-7", "n_max": 7, "block": 8, "AL_by_task": {"code": 5.758, "summ": 3.878, "chat": 2.568, "math": 4.318}, "AL_all": 3.8, "summary": true}
+== t-mtp-7 server stopped
+grep: server-t-incoai-b8.log: No such file or directory
+== t-incoai-b8 up, ncmoe 12, VRAM used 73272 MiB
+{"label": "t-incoai-b8", "n_max": 7, "block": 8, "AL_by_task": {"code": 3.8, "summ": 2.568, "chat": 2.375, "math": 3.585}, "AL_all": 2.957, "summary": true}
+== t-incoai-b8 server stopped
+ALL_DONE

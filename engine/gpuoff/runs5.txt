@@ -1,0 +1,7 @@
+### env GPUOFF_PROF=1 GPUOFF_REPACK=1 ONLY_NT=4,8 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 6.92 8.96 9.58, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  17886.5 us/call    22.5 GOP/s  (post->submitted 428.5 us, kernel 16398.1 us)
+gpu qkv8 N= 8 nt= 8 sk=  0  25776.2 us/call    15.6 GOP/s  (post->submitted 448.7 us, kernel 24384.5 us)
+### env GPUOFF_REPACK=1 ./bench check
+quiet after 50s, load 9.54 9.28 9.65, hugepages free 8
+ALLDONE

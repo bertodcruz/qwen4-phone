@@ -1,0 +1,15 @@
+<|im_start|>user
+Summarise the following passage in five bullet points.
+
+The town of Harrowmere sits where two rivers meet, and for most of its history that fact decided everything about it. In the twelfth century the rivers carried timber and wool down to the coast, and the town grew rich on the tolls charged at its single stone bridge. The bridge was rebuilt three times after floods, and each rebuilding was paid for by a levy on the merchants who used it, which is why the oldest guild hall in the town still carries the carved names of the families who paid the most. By the fifteenth century Harrowmere had a market charter, a grammar school and a population of nearly four thousand people, large for an inland town of that period.
+
+The arrival of the railway in 1851 changed the town's fortunes in two directions at once. Goods that had moved slowly by river now moved quickly by rail, and the river trade collapsed within a single generation. The bridge tolls, which had funded the town for six hundred years, fell to almost nothing, and the council was forced to sell much of its common land to pay its debts. At the same time the railway brought new industries. A brickworks opened on the clay pits to the north, a brewery was built beside the station, and a small engineering firm began making agricultural machinery that it sold across the region. By 1900 the population had doubled, and most of the new residents worked in factories rather than on the land or the river.
+
+The twentieth century was harder. The engineering firm closed during the depression of the 1930s, the brickworks shut in 1962 when the clay ran out, and the branch line was closed in 1965 as part of a national programme of railway cuts. For two decades the town lost people every year, and its high street filled with empty shops. Several of the medieval buildings were demolished to make way for a ring road that was never fully finished.
+
+Recovery began in the late 1980s, driven by people rather than industry. House prices in the nearby cities rose sharply, and families began moving to Harrowmere for its cheaper homes, its schools and its countryside. The old station was turned into a museum, the brewery buildings were converted into flats and workshops, and a weekly farmers' market revived the medieval market square. Today the town has around eleven thousand residents, many of whom commute to work elsewhere. Local historians argue that Harrowmere has survived for eight hundred years because it has always been willing to change what it does while keeping the shape of the place it is, and the restored stone bridge, now closed to traffic, has become the symbol of that idea.<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

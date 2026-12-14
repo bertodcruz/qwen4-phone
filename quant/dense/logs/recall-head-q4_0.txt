@@ -1,0 +1,8 @@
+tokens 10200
+top-1    contains base argmax:  93.8039%  (632 misses)
+top-4    contains base argmax:  99.9118%  (9 misses)
+top-8    contains base argmax: 100.0000%  (0 misses)
+top-16   contains base argmax: 100.0000%  (0 misses)
+top-32   contains base argmax: 100.0000%  (0 misses)   contains full base top-20:  97.108%
+top-64   contains base argmax: 100.0000%  (0 misses)   contains full base top-20:  98.206%
+top-128  contains base argmax: 100.0000%  (0 misses)   contains full base top-20:  98.333%

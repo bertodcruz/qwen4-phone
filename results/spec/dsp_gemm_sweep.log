@@ -1,0 +1,72 @@
+== mode=10 N=1 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=8812 pcyc=12348363 (1401 MHz) cs=-4278190080 7.62 GB/s wall=9.8 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=10 threads=2: aggregate 15.00 GB/s (dsp-timed), 11.78 GB/s (wall incl. rpc)
+== mode=10 N=1 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=8844 pcyc=12393527 (1401 MHz) cs=-4278190080 7.59 GB/s wall=9.7 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=10 threads=2: aggregate 14.88 GB/s (dsp-timed), 12.19 GB/s (wall incl. rpc)
+== mode=10 N=4 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=10044 pcyc=14076022 (1401 MHz) cs=67108864 6.68 GB/s wall=11.1 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=10 threads=2: aggregate 12.70 GB/s (dsp-timed), 10.50 GB/s (wall incl. rpc)
+== mode=10 N=4 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=9143 pcyc=12813168 (1401 MHz) cs=67108864 7.34 GB/s wall=10.2 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=10 threads=2: aggregate 14.51 GB/s (dsp-timed), 11.76 GB/s (wall incl. rpc)
+== mode=10 N=8 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=9512 pcyc=13329265 (1401 MHz) cs=134217728 7.06 GB/s wall=10.6 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=10 threads=2: aggregate 14.02 GB/s (dsp-timed), 11.46 GB/s (wall incl. rpc)
+== mode=10 N=8 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=12760 pcyc=17881823 (1401 MHz) cs=134217728 5.26 GB/s wall=14.0 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=10 threads=2: aggregate 10.52 GB/s (dsp-timed), 9.14 GB/s (wall incl. rpc)
+== mode=10 N=16 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=16241 pcyc=22760731 (1401 MHz) cs=268435456 4.13 GB/s wall=17.7 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=10 threads=2: aggregate 8.19 GB/s (dsp-timed), 7.26 GB/s (wall incl. rpc)
+== mode=10 N=16 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=25455 pcyc=35675262 (1402 MHz) cs=268435456 2.64 GB/s wall=27.2 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=10 threads=2: aggregate 5.27 GB/s (dsp-timed), 4.81 GB/s (wall incl. rpc)
+== mode=11 N=1 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=11546 pcyc=16180296 (1401 MHz) cs=-503316480 5.81 GB/s wall=12.5 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=11 threads=2: aggregate 11.15 GB/s (dsp-timed), 9.58 GB/s (wall incl. rpc)
+== mode=11 N=1 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=11388 pcyc=15959154 (1401 MHz) cs=-503316480 5.89 GB/s wall=12.2 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=11 threads=2: aggregate 11.25 GB/s (dsp-timed), 9.54 GB/s (wall incl. rpc)
+== mode=11 N=4 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=10353 pcyc=14508384 (1401 MHz) cs=-2013265920 6.48 GB/s wall=11.4 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=11 threads=2: aggregate 12.66 GB/s (dsp-timed), 10.65 GB/s (wall incl. rpc)
+== mode=11 N=4 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=12106 pcyc=16966282 (1401 MHz) cs=-2013265920 5.54 GB/s wall=13.3 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=11 threads=2: aggregate 11.09 GB/s (dsp-timed), 9.67 GB/s (wall incl. rpc)
+== mode=11 N=8 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=17515 pcyc=24547490 (1402 MHz) cs=-4026531840 3.83 GB/s wall=18.6 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=11 threads=2: aggregate 7.65 GB/s (dsp-timed), 6.98 GB/s (wall incl. rpc)
+== mode=11 N=8 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=20921 pcyc=29322831 (1402 MHz) cs=-4026531840 3.21 GB/s wall=23.1 ms vtcm=0xfff90000 q=0 pg=0x4000000000001
+ROUND 1 mode=11 threads=2: aggregate 6.41 GB/s (dsp-timed), 5.65 GB/s (wall incl. rpc)
+== mode=11 N=16 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=30228 pcyc=42365747 (1402 MHz) cs=536870912 2.22 GB/s wall=31.4 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=11 threads=2: aggregate 4.42 GB/s (dsp-timed), 4.11 GB/s (wall incl. rpc)
+== mode=11 N=16 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=38562 pcyc=54046142 (1402 MHz) cs=536870912 1.74 GB/s wall=40.3 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=11 threads=2: aggregate 3.48 GB/s (dsp-timed), 3.27 GB/s (wall incl. rpc)
+== mode=12 N=1 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=11606 pcyc=16265343 (1401 MHz) cs=-201326592 5.78 GB/s wall=12.8 ms vtcm=0x3d726576646f6d5f q=7885631832374390321 pg=0x707364633d
+ROUND 1 mode=12 threads=2: aggregate 11.22 GB/s (dsp-timed), 10.00 GB/s (wall incl. rpc)
+== mode=12 N=1 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=11677 pcyc=16365339 (1402 MHz) cs=-201326592 5.75 GB/s wall=13.1 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=12 threads=2: aggregate 11.16 GB/s (dsp-timed), 9.50 GB/s (wall incl. rpc)
+== mode=12 N=4 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=12402 pcyc=17382777 (1402 MHz) cs=-805306368 5.41 GB/s wall=13.8 ms vtcm=0x3d726576646f6d5f q=7885631832374390321 pg=0x707364633d
+ROUND 1 mode=12 threads=2: aggregate 10.82 GB/s (dsp-timed), 9.34 GB/s (wall incl. rpc)
+== mode=12 N=4 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=20454 pcyc=28665705 (1401 MHz) cs=-805306368 3.28 GB/s wall=21.6 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=12 threads=2: aggregate 6.56 GB/s (dsp-timed), 6.01 GB/s (wall incl. rpc)
+== mode=12 N=8 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=32657 pcyc=45769878 (1402 MHz) cs=-1610612736 2.05 GB/s wall=33.7 ms vtcm=0x0 q=0 pg=0x0
+ROUND 1 mode=12 threads=2: aggregate 4.10 GB/s (dsp-timed), 3.87 GB/s (wall incl. rpc)
+== mode=12 N=8 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=41031 pcyc=57506115 (1402 MHz) cs=-1610612736 1.64 GB/s wall=42.3 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=12 threads=2: aggregate 3.27 GB/s (dsp-timed), 3.13 GB/s (wall incl. rpc)
+== mode=12 N=16 vtcm=0
+  r1 t0: err=0x0 lock=0 dsp_us=57740 pcyc=80926350 (1402 MHz) cs=-3221225472 1.16 GB/s wall=59.6 ms vtcm=0x3d726576646f6d5f q=7885631832374390321 pg=0x707364633d
+ROUND 1 mode=12 threads=2: aggregate 2.32 GB/s (dsp-timed), 2.23 GB/s (wall incl. rpc)
+== mode=12 N=16 vtcm=65536
+  r1 t0: err=0x0 lock=0 dsp_us=74894 pcyc=104968784 (1402 MHz) cs=-3221225472 0.90 GB/s wall=76.5 ms vtcm=0xfff80000 q=0 pg=0x4000000000001
+ROUND 1 mode=12 threads=2: aggregate 1.79 GB/s (dsp-timed), 1.74 GB/s (wall incl. rpc)

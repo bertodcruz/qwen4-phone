@@ -1,0 +1,2 @@
+router8+gdn4 SUMMARY: top1 agree 29/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.4963, mean KL 0.89141, worst maxdiff 9.818
+router8 SUMMARY: top1 agree 30/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5029, mean KL 1.01723, worst maxdiff 9.464

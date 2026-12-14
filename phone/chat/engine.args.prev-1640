@@ -1,0 +1,2 @@
+# set by the nord engine owner: leave cpus 4,5 to the UI; updated MTP head (dense at source Q8, experts Q4_0); Q2R experts (NVQ2 measured slower on the phone)
+ARGS=$(echo "$ARGS" | sed "s/--cpus [0-9,]*/--cpus 7,6,0,1,2,3/; s/nord-mtp-q4.gguf/nord-mtp2-q8d.gguf/")

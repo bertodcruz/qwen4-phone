@@ -1,0 +1,9 @@
+{"layer": 2, "type": "gate", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.10209921002388}
+{"layer": 2, "type": "up", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.10108478367328644}
+{"layer": 2, "type": "down", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.09493177384138107}
+{"layer": 20, "type": "gate", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.11022020876407623}
+{"layer": 20, "type": "up", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.11137523502111435}
+{"layer": 20, "type": "down", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.10157782584428787}
+{"layer": 37, "type": "gate", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.10005024075508118}
+{"layer": 37, "type": "up", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.09948915988206863}
+{"layer": 37, "type": "down", "cfg": "iq2_xxs", "qtype": "IQ2_XXS", "relerr": 0.036934804171323776}

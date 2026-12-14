@@ -1,0 +1,48 @@
+### H code1 | skin 43973
+[K=0 mtp=0 pth=0.00] 128 tok in 22.99s = 5.57 tok/s | 127 passes, 1.01 tok/pass| majflt 139 (1.1/tok) pswpin 3 (0.0/tok) avail 493 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=5 pth=0.70] 128 tok in 12.62s = 10.15 tok/s | 29 passes, 4.41 tok/pass| mtp: 29 drafts, accepted 98/118, 45.1 ms per draft call| cold experts 38.41/tok
+    identical to first config: NO (first diff 82), speedup 1.82x
+[K=0 mtp=7 pth=0.80] 128 tok in 11.98s = 10.69 tok/s | 26 passes, 4.92 tok/pass| mtp: 26 drafts, accepted 101/111, 47.8 ms per draft call| cold experts 35.34/tok
+    identical to first config: NO (first diff 39), speedup 1.92x
+[K=0 mtp=7 pth=0.70] 128 tok in 13.07s = 9.80 tok/s | 26 passes, 4.92 tok/pass| mtp: 26 drafts, accepted 101/123, 55.5 ms per draft call| cold experts 38.88/tok
+    identical to first config: NO (first diff 82), speedup 1.76x
+### H t1 | skin 45702
+[K=0 mtp=0 pth=0.00] 128 tok in 24.29s = 5.27 tok/s | 127 passes, 1.01 tok/pass| majflt 42 (0.3/tok) pswpin 2 (0.0/tok) avail 485 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=5 pth=0.70] 128 tok in 14.88s = 8.60 tok/s | 26 passes, 4.92 tok/pass| mtp: 26 drafts, accepted 101/117, 55.6 ms per draft call| cold experts 45.12/tok
+    identical to first config: YES (first diff -1), speedup 1.63x
+[K=0 mtp=7 pth=0.80] 128 tok in 15.58s = 8.22 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/124, 67.8 ms per draft call| cold experts 44.58/tok
+    identical to first config: YES (first diff -1), speedup 1.56x
+[K=0 mtp=7 pth=0.70] 128 tok in 16.27s = 7.87 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/135, 71.7 ms per draft call| cold experts 47.25/tok
+    identical to first config: YES (first diff -1), speedup 1.49x
+### H t3 | skin 45509
+[K=0 mtp=0 pth=0.00] 128 tok in 23.73s = 5.39 tok/s | 127 passes, 1.01 tok/pass| majflt 88 (0.7/tok) pswpin 2 (0.0/tok) avail 508 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=5 pth=0.70] 128 tok in 19.96s = 6.41 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/139, 27.8 ms per draft call| cold experts 55.36/tok
+    identical to first config: NO (first diff 10), speedup 1.19x
+[K=0 mtp=7 pth=0.80] 128 tok in 18.73s = 6.83 tok/s | 54 passes, 2.37 tok/pass| mtp: 54 drafts, accepted 73/129, 25.8 ms per draft call| cold experts 53.20/tok
+    identical to first config: NO (first diff 10), speedup 1.27x
+[K=0 mtp=7 pth=0.70] 128 tok in 19.87s = 6.44 tok/s | 53 passes, 2.42 tok/pass| mtp: 53 drafts, accepted 74/141, 28.3 ms per draft call| cold experts 54.12/tok
+    identical to first config: NO (first diff 10), speedup 1.19x
+### H c22 | skin 45045
+[K=0 mtp=0 pth=0.00] 128 tok in 23.25s = 5.51 tok/s | 127 passes, 1.01 tok/pass| majflt 79 (0.6/tok) pswpin 0 (0.0/tok) avail 503 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=5 pth=0.70] 128 tok in 19.14s = 6.69 tok/s | 60 passes, 2.13 tok/pass| mtp: 60 drafts, accepted 67/117, 21.1 ms per draft call| cold experts 12.96/tok
+    identical to first config: NO (first diff 24), speedup 1.21x
+[K=0 mtp=7 pth=0.80] 128 tok in 19.08s = 6.71 tok/s | 60 passes, 2.13 tok/pass| mtp: 60 drafts, accepted 67/113, 19.7 ms per draft call| cold experts 12.77/tok
+    identical to first config: NO (first diff 15), speedup 1.22x
+[K=0 mtp=7 pth=0.70] 128 tok in 18.70s = 6.85 tok/s | 58 passes, 2.21 tok/pass| mtp: 58 drafts, accepted 69/129, 23.1 ms per draft call| cold experts 14.95/tok
+    identical to first config: NO (first diff 15), speedup 1.24x
+### H-esk0.12 code1 | skin 44588
+[K=0 mtp=0 pth=0.00] 128 tok in 19.65s = 6.51 tok/s | 127 passes, 1.01 tok/pass| majflt 45 (0.4/tok) pswpin 0 (0.0/tok) avail 500 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=7 pth=0.80] 128 tok in 11.39s = 11.24 tok/s | 39 passes, 3.28 tok/pass| mtp: 39 drafts, accepted 88/123, 32.7 ms per draft call| cold experts 10.29/tok
+    identical to first config: NO (first diff 9), speedup 1.73x
+### H-esk0.12 t1 | skin 44531
+[K=0 mtp=0 pth=0.00] 128 tok in 19.61s = 6.53 tok/s | 127 passes, 1.01 tok/pass| majflt 37 (0.3/tok) pswpin 0 (0.0/tok) avail 487 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=7 pth=0.80] 128 tok in 12.12s = 10.56 tok/s | 38 passes, 3.37 tok/pass| mtp: 38 drafts, accepted 89/127, 36.3 ms per draft call| cold experts 10.71/tok
+    identical to first config: YES (first diff -1), speedup 1.62x
+### H-esk0.12 t3 | skin 44863
+[K=0 mtp=0 pth=0.00] 128 tok in 19.29s = 6.64 tok/s | 127 passes, 1.01 tok/pass| majflt 103 (0.8/tok) pswpin 49 (0.4/tok) avail 501 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=7 pth=0.80] 128 tok in 17.45s = 7.34 tok/s | 86 passes, 1.49 tok/pass| mtp: 86 drafts, accepted 41/119, 13.4 ms per draft call| cold experts 26.46/tok
+    identical to first config: NO (first diff 2), speedup 1.11x
+### H-esk0.12 c22 | skin 45071
+[K=0 mtp=0 pth=0.00] 128 tok in 18.64s = 6.87 tok/s | 127 passes, 1.01 tok/pass| majflt 85 (0.7/tok) pswpin 0 (0.0/tok) avail 515 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=7 pth=0.80] 128 tok in 13.70s = 9.34 tok/s | 65 passes, 1.97 tok/pass| mtp: 65 drafts, accepted 62/110, 16.4 ms per draft call| cold experts 2.23/tok
+    identical to first config: NO (first diff 18), speedup 1.36x

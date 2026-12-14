@@ -1,0 +1,764 @@
+// qwen4exp forward pass for N tokens (1..NORD_MAXT), mirroring llama.cpp src/models/qwen4exp.cpp.
+#define _GNU_SOURCE
+#include "nord.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+#define MAXT NORD_MAXT
+static inline float silu(float x) { return x / (1.0f + expf(-x)); }
+static inline float sigm(float x) { return 1.0f / (1.0f + expf(-x)); }
+static inline float softplus(float x) { return x > 20.0f ? x : log1pf(expf(x)); }
+
+static size_t mat_bytes(const Mat *w) {
+    return NF_IS_X4(w->fmt) ? w->stride * (w->M / 4) : w->stride * w->M;
+}
+
+// ------------------------------------------------------------------ activation sets
+typedef struct { ActBuf b[MAXT]; int K; } ActSet;
+static void actset_init(ActSet *s, int K) {
+    s->K = K;
+    for (int i = 0; i < MAXT; i++) {
+        s->b[i].K = K; s->b[i].q = aligned_alloc(64, K); s->b[i].d = malloc(K / 32 * 4); s->b[i].s = malloc(K / 32 * 4);
+        s->b[i].f = aligned_alloc(64, K * 4);
+    }
+}
+// quantize N rows of x (stride ldx) for consumers of `type`, fill Act; large rows are split across the pool
+typedef struct { ActSet *s; int type; const float *x; int ldx, K, CH; } QCtx;
+static void quant_unit(void *vc, int u, int tid) {
+    (void)tid; QCtx *c = vc; int nch = c->K / c->CH, n = u / nch, k0 = (u % nch) * c->CH;
+    ActBuf *b = &c->s->b[n]; int bs = c->type == ACT_Q8K ? 256 : c->type == ACT_Q8B64 ? 64 : 32;
+    ActBuf sub = { c->CH, b->q + k0, b->d + k0 / bs, b->s + k0 / bs, b->f + k0 };
+    act_quant(c->type, c->x + (size_t)n * c->ldx + k0, c->CH, &sub);
+}
+static void quant_rows(ActSet *s, int type, const float *x, int ldx, int N, int K, Act *a) {
+    a->type = type; a->K = K; a->N = N; a->src = x; a->ldsrc = ldx;
+    if (K >= 4096 && type != ACT_F32) { QCtx c = { s, type, x, ldx, K, 1024 }; pool_run(quant_unit, &c, N * (K / 1024)); }
+    for (int n = 0; n < N; n++) {
+        if (!(K >= 4096 && type != ACT_F32)) act_quant(type, x + (size_t)n * ldx, K, &s->b[n]);
+        a->q[n] = s->b[n].q; a->d[n] = s->b[n].d; a->s[n] = s->b[n].s; a->f[n] = s->b[n].f;
+    }
+}
+
+// ------------------------------------------------------------------ fused matmul jobs
+typedef struct { const Mat *m; const Act *x; float *y; int ldy; float scale; int rpu, u0; } MMJ;
+typedef struct { MMJ *j; int nj; } MMCtx;
+static void mm_unit(void *vctx, int u, int tid) {
+    (void)tid; MMCtx *c = vctx; int k = 0;
+    while (k + 1 < c->nj && c->j[k + 1].u0 <= u) k++;
+    MMJ *j = &c->j[k];
+    int r0 = (u - j->u0) * j->rpu, r1 = r0 + j->rpu; if (r1 > j->m->M) r1 = j->m->M;
+    mat_mul_rows(j->m, j->x, j->y, j->ldy, j->scale, r0, r1);
+}
+static void quant_rows(ActSet *s, int type, const float *x, int ldx, int N, int K, Act *a);
+static double run_mm(MMJ *j, int nj) {
+    int u = 0; double bytes = 0;
+    static ActSet alt[4]; static Act alta[4]; int na = 0;   // jobs sharing an Act whose matrix wants another act type
+    for (int i = 0; i < nj; i++) {
+        int t = mat_act_type(j[i].m);
+        if (t == j[i].x->type || !j[i].x->src || na >= 4) continue;
+        if (alt[na].K < j[i].x->K) { if (alt[na].K) for (int b = 0; b < MAXT; b++) { free(alt[na].b[b].q); free(alt[na].b[b].d); free(alt[na].b[b].s); free(alt[na].b[b].f); } actset_init(&alt[na], j[i].x->K); }
+        quant_rows(&alt[na], t, j[i].x->src, j[i].x->ldsrc, j[i].x->N, j[i].x->K, &alta[na]);
+        for (int k = nj - 1; k >= i; k--) if (j[k].x == j[i].x && mat_act_type(j[k].m) == t) j[k].x = &alta[na];
+        na++;
+    }
+    for (int i = 0; i < nj; i++) {
+        size_t rb = mat_bytes(j[i].m) / j[i].m->M;
+        int rpu = (int)(32768 / rb); rpu = rpu < 4 ? 4 : rpu & ~3;
+        static int mu = 0; if (!mu) mu = getenv("NORD_MINU") ? atoi(getenv("NORD_MINU")) : 2; int minu = mu * pool_nthreads();   // small matrices: enough units that 3x-slower A55s do not leave a tail
+        int cap = ((j[i].m->M / minu) + 3) & ~3; if (cap < 4) cap = 4;
+        if (rpu > cap) rpu = cap;
+        j[i].rpu = rpu; j[i].u0 = u; u += (j[i].m->M + rpu - 1) / rpu;
+        bytes += mat_bytes(j[i].m);
+    }
+    MMCtx c = { j, nj };
+    pool_run(mm_unit, &c, u);
+    return bytes;
+}
+
+// ------------------------------------------------------------------ work buffers
+typedef struct {
+    int init;
+    float *res, *xn, *lo, *gate, *mixed, *inject, *blk, *qkvz, *ba, *conv, *gdn_o, *q, *k, *v, *att, *rlog, *sh_g, *sh_u, *sh_o,
+          *e_g, *e_u, *e_o, *ple_emb, *ple_key, *ple_val, *tmp;
+    ActSet a_big, a_mid, a_lo, a_ff, a_k, a_ffk[8 * MAXT], a_shh;
+} Work;
+static Work W;
+double nord_uexp, nord_ffn_calls;   // distinct experts read per layer call (profiling)
+
+static void work_init(const Model *m) {
+    if (W.init) return;
+    int E = m->n_embd, HE = m->hc * E;
+#define A(n) aligned_alloc(64, ((size_t)(n) * 4 + 63) & ~(size_t)63)
+    W.res = A(MAXT * HE); W.xn = A(MAXT * HE); W.lo = A(MAXT * 512); W.gate = A(MAXT * HE); W.mixed = A(MAXT * E);
+    W.inject = A(MAXT * 8); W.blk = A(MAXT * E); W.qkvz = A(MAXT * 12288); W.ba = A(MAXT * 64); W.conv = A(MAXT * 8192);
+    W.gdn_o = A(MAXT * 4096); W.q = A(MAXT * 8192); W.k = A(MAXT * 512); W.v = A(MAXT * 512); W.att = A(MAXT * 4096);
+    W.rlog = A(MAXT * 512); W.sh_g = A(MAXT * 512); W.sh_u = A(MAXT * 512); W.sh_o = A(MAXT * E);
+    W.e_g = A(8 * MAXT * MAXT * 512); W.e_u = A(8 * MAXT * MAXT * 512); W.e_o = A((size_t)8 * MAXT * MAXT * E);
+    W.ple_emb = A(MAXT * 2048); W.ple_key = A(MAXT * HE); W.ple_val = A(MAXT * E); W.tmp = A(MAXT * HE);
+    actset_init(&W.a_big, HE); actset_init(&W.a_mid, 4096); actset_init(&W.a_lo, 512); actset_init(&W.a_ff, E); actset_init(&W.a_k, E);
+    for (int i = 0; i < 8 * MAXT; i++) actset_init(&W.a_ffk[i], 512);
+    actset_init(&W.a_shh, 512);
+    W.init = 1;
+}
+
+// ------------------------------------------------------------------ state
+State *state_new(const Model *m, int max_ctx) {
+    State *s = calloc(1, sizeof *s);
+    s->max_ctx = max_ctx;
+    int nl = 0, na = 0;
+    s->lin_idx = calloc(m->n_layer, sizeof(int)); s->attn_idx = calloc(m->n_layer, sizeof(int));
+    for (int i = 0; i < m->n_layer; i++) { if (m->L[i].recurrent) s->lin_idx[i] = nl++; else s->attn_idx[i] = na++; }
+    int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
+    s->gdn_state = calloc((size_t)nl * m->ssm_dt_rank * S * S, 4);
+    s->conv_state = calloc((size_t)nl * (m->ssm_d_conv - 1) * conv_dim, 4);
+    s->ple_state = calloc((size_t)(m->ple_conv_k - 1) * m->ple_ngram * m->hc * m->n_embd, 4);
+    s->tok_hist = calloc(max_ctx + MAXT, sizeof(int));
+    size_t kvn = (size_t)na * max_ctx * m->n_head_kv * m->head_dim;
+    s->kc = calloc(kvn, 2); s->vc = calloc(kvn, 2);
+    s->n_lin = nl;
+    s->gdn_buf = calloc((size_t)2 * nl * MAXT * (conv_dim + 2 * m->ssm_dt_rank), 4);
+    s->conv_save = calloc((size_t)nl * (m->ssm_d_conv - 1) * conv_dim, 4);
+    s->conv_in = calloc((size_t)nl * MAXT * conv_dim, 4);
+    int HE = m->hc * m->n_embd, hist = (m->ple_conv_k - 1) * m->ple_ngram;
+    s->ple_save = calloc((size_t)hist * HE, 4); s->ple_norm = calloc((size_t)MAXT * HE, 4);
+    s->h_out = calloc((size_t)MAXT * HE, 4);
+    return s;
+}
+void state_reset(const Model *m, State *s) {
+    int nl = 0, na = 0;
+    for (int i = 0; i < m->n_layer; i++) { if (m->L[i].recurrent) nl++; else na++; }
+    int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
+    memset(s->gdn_state, 0, (size_t)nl * m->ssm_dt_rank * S * S * 4);
+    memset(s->conv_state, 0, (size_t)nl * (m->ssm_d_conv - 1) * conv_dim * 4);
+    memset(s->ple_state, 0, (size_t)(m->ple_conv_k - 1) * m->ple_ngram * m->hc * m->n_embd * 4);
+    s->n_past = 0; s->pending = 0; s->spec = 0;
+}
+
+// after a spec forward of N tokens, keep the first a (1 <= a <= N)
+void spec_commit(const Model *m, State *st, int a) {
+    const int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S, KC = m->ssm_d_conv;
+    const int N = st->spec_N, H = KC - 1;
+    for (int li = 0; li < st->n_lin; li++) {   // conv state = last KC-1 rows of (saved state ++ inputs[0..a))
+        float *cs = st->conv_state + (size_t)li * H * conv_dim, *sv = st->conv_save + (size_t)li * H * conv_dim;
+        const float *in = st->conv_in + (size_t)li * MAXT * conv_dim;
+        for (int r = 0; r < H; r++) { int src = a + r; memcpy(cs + (size_t)r * conv_dim, src < H ? sv + (size_t)src * conv_dim : in + (size_t)(src - H) * conv_dim, conv_dim * 4); }
+    }
+    if (m->ple_tab) {
+        int HE = m->hc * m->n_embd, hist = (m->ple_conv_k - 1) * m->ple_ngram;
+        for (int r = 0; r < hist; r++) { int src = a + r; memcpy(st->ple_state + (size_t)r * HE, src < hist ? st->ple_save + (size_t)src * HE : st->ple_norm + (size_t)(src - hist) * HE, HE * 4); }
+    }
+    st->n_past = st->n_past - N + a;
+    st->pending = a; st->cur_buf ^= 1;   // the gdn rows of this pass are applied at the start of the next one
+}
+
+// ------------------------------------------------------------------ small ops
+static float rms_scale(const float *x, int n, float eps) {
+    double sum = 0; for (int i = 0; i < n; i++) sum += (double)(x[i] * x[i]);
+    return 1.0f / sqrtf((float)(sum / n) + eps);
+}
+
+// hyper-connection pre-mix: res [N][hc*E] -> mixed [N][E], inject [N][hc]
+typedef struct { const Model *m; const float *res, *normw; float *mixed; int N, qtype; const Mat *up; const Act *b; } HcCtx;
+// per (token, stream): rms norm * w, then quantize that stream straight into the down-projection activation
+static void hc_norm_unit(void *vc, int u, int tid) {
+    (void)tid; HcCtx *c = vc; const int E = c->m->n_embd, HE = c->m->hc * E, n = u / c->m->hc, ch = u % c->m->hc;
+    const float *x = c->res + (size_t)n * HE + ch * E; float *o = W.xn + (size_t)n * HE + ch * E;
+    float sc = rms_scale(x, E, c->m->eps);
+    for (int i = 0; i < E; i++) o[i] = (x[i] * sc) * c->normw[ch * E + i];
+    if (c->qtype != ACT_F32) {
+        ActBuf *b = &W.a_big.b[n]; int bs = c->qtype == ACT_Q8K ? 256 : c->qtype == ACT_Q8B64 ? 64 : 32;
+        ActBuf sub = { E, b->q + ch * E, b->d + ch * E / bs, b->s + ch * E / bs, b->f + ch * E };
+        act_quant(c->qtype, o, E, &sub);
+    }
+}
+// per 64-wide slice of E: the up-projection rows of all hc streams for that slice, then the sigmoid-gated mean
+enum { HC_CH = 64 };
+static void hc_post_unit(void *vc, int u, int tid) {
+    (void)tid; HcCtx *c = vc; const int E = c->m->n_embd, hc = c->m->hc, HE = hc * E;
+    const int i0 = u * HC_CH;
+    for (int k = 0; k < hc; k++) mat_mul_rows(c->up, c->b, W.gate, HE, 1.0f, k * E + i0, k * E + i0 + HC_CH);
+    for (int n = 0; n < c->N; n++) {
+        const float *xn = W.xn + (size_t)n * HE, *g = W.gate + (size_t)n * HE; float *o = c->mixed + (size_t)n * E;
+        for (int i = i0; i < i0 + HC_CH; i++) {
+            float s = xn[i] * sigm(g[i]);
+            for (int k = 1; k < hc; k++) s += xn[k * E + i] * sigm(g[k * E + i]);
+            o[i] = s * (1.0f / hc);
+        }
+    }
+}
+static void hc_mix(const Model *m, int N, const float *res, const float *normw, const Mat *down, const Mat *up, int has_inject,
+                   float *mixed, float *inject) {
+    const int E = m->n_embd, hc = m->hc, HE = hc * E, lr = m->hc_lr;
+    HcCtx hcx = { m, res, normw, mixed, N, mat_act_type(down), up, NULL };
+    pool_run(hc_norm_unit, &hcx, N * hc);
+    Act a = { 0 }; a.type = hcx.qtype; a.K = HE; a.N = N;
+    for (int n = 0; n < N; n++) { ActBuf *b = &W.a_big.b[n]; a.q[n] = b->q; a.d[n] = b->d; a.s[n] = b->s; a.f[n] = hcx.qtype == ACT_F32 ? W.xn + (size_t)n * HE : b->f; }
+    MMJ j1 = { down, &a, W.lo, 512, 1.0f / hc };
+    prof_bytes[P_HC] += run_mm(&j1, 1);
+    for (int n = 0; n < N; n++) {
+        float *lo = W.lo + n * 512;
+        if (has_inject) for (int c = 0; c < hc; c++) inject[n * hc + c] = lo[lr + c];
+        for (int i = 0; i < lr; i++) lo[i] = silu(lo[i]);
+    }
+    Act b; quant_rows(&W.a_lo, mat_act_type(up), W.lo, 512, N, lr, &b);
+    hcx.b = &b;
+    pool_run(hc_post_unit, &hcx, E / HC_CH);
+    prof_bytes[P_HC] += mat_bytes(up);
+}
+static void hc_combine(const Model *m, int N, float *res, const float *blk, const float *inject) {
+    const int E = m->n_embd, hc = m->hc;
+    for (int n = 0; n < N; n++)
+        for (int c = 0; c < hc; c++) {
+            float w = 2.0f * sigm(inject[n * hc + c]);
+            float *r = res + (size_t)n * hc * E + c * E; const float *b = blk + (size_t)n * E;
+            for (int i = 0; i < E; i++) r[i] += b[i] * w;
+        }
+}
+
+// ------------------------------------------------------------------ gated delta net (parallel over v-heads)
+// Speculative verification: in spec mode the state is read but not written; the accepted prefix is applied lazily
+// at the start of the next pass (`pend`), so the 60 MB of fp32 state is read+written once per pass, as in plain decode.
+typedef float v4f __attribute__((vector_size(16)));
+static inline float hsum4(v4f a) { return (a[0] + a[1]) + (a[2] + a[3]); }
+// one delta-rule step on a state row: s *= eg; s += (v - s.k) * beta * k; returns s.q (if q)
+static inline float gdn_step(float *restrict s, const float *restrict k, float v, float eg, float beta, const float *restrict q, int S) {
+    v4f a0 = { 0 }, a1 = a0, a2 = a0, a3 = a0;
+    for (int i = 0; i < S; i += 16) {
+        v4f s0, s1, s2, s3, k0, k1, k2, k3;
+        memcpy(&s0, s + i, 16); memcpy(&s1, s + i + 4, 16); memcpy(&s2, s + i + 8, 16); memcpy(&s3, s + i + 12, 16);
+        memcpy(&k0, k + i, 16); memcpy(&k1, k + i + 4, 16); memcpy(&k2, k + i + 8, 16); memcpy(&k3, k + i + 12, 16);
+        s0 *= eg; s1 *= eg; s2 *= eg; s3 *= eg;
+        a0 += s0 * k0; a1 += s1 * k1; a2 += s2 * k2; a3 += s3 * k3;
+        memcpy(s + i, &s0, 16); memcpy(s + i + 4, &s1, 16); memcpy(s + i + 8, &s2, 16); memcpy(s + i + 12, &s3, 16);
+    }
+    float delta = (v - hsum4((a0 + a1) + (a2 + a3))) * beta;
+    v4f o0 = { 0 }, o1 = o0, o2 = o0, o3 = o0;
+    for (int i = 0; i < S; i += 16) {
+        v4f s0, s1, s2, s3, k0, k1, k2, k3;
+        memcpy(&s0, s + i, 16); memcpy(&s1, s + i + 4, 16); memcpy(&s2, s + i + 8, 16); memcpy(&s3, s + i + 12, 16);
+        memcpy(&k0, k + i, 16); memcpy(&k1, k + i + 4, 16); memcpy(&k2, k + i + 8, 16); memcpy(&k3, k + i + 12, 16);
+        s0 += delta * k0; s1 += delta * k1; s2 += delta * k2; s3 += delta * k3;
+        memcpy(s + i, &s0, 16); memcpy(s + i + 4, &s1, 16); memcpy(s + i + 8, &s2, 16); memcpy(s + i + 12, &s3, 16);
+        if (q) { v4f q0, q1, q2, q3; memcpy(&q0, q + i, 16); memcpy(&q1, q + i + 4, 16); memcpy(&q2, q + i + 8, 16); memcpy(&q3, q + i + 12, 16);
+                 o0 += s0 * q0; o1 += s1 * q1; o2 += s2 * q2; o3 += s3 * q3; }
+    }
+    return q ? hsum4((o0 + o1) + (o2 + o3)) : 0.f;
+}
+// four state rows (same head) at once: k and q are loaded once per 4 rows. Uses s'.q = eg*(s.q) + delta*(k.q)
+// so a step is one dot pass (s.k, s.q) and one update pass (s = eg*s + delta*k).
+static inline void gdn_step4(float *restrict *s, const float *restrict k, const float *v, float eg, float beta,
+                             const float *restrict q, float kq, int S, float *o) {
+    v4f ak[4] = { { 0 } }, aq[4] = { { 0 } };
+    for (int i = 0; i < S; i += 4) {
+        v4f kk, qq = { 0 }; memcpy(&kk, k + i, 16); if (q) memcpy(&qq, q + i, 16);
+        for (int r = 0; r < 4; r++) { v4f x; memcpy(&x, s[r] + i, 16); ak[r] += x * kk; aq[r] += x * qq; }
+    }
+    float d[4];
+    for (int r = 0; r < 4; r++) { d[r] = (v[r] - eg * hsum4(ak[r])) * beta; if (o) o[r] = eg * hsum4(aq[r]) + d[r] * kq; }
+    for (int i = 0; i < S; i += 4) {
+        v4f kk; memcpy(&kk, k + i, 16);
+        for (int r = 0; r < 4; r++) { v4f x; memcpy(&x, s[r] + i, 16); x = x * eg + kk * d[r]; memcpy(s[r] + i, &x, 16); }
+    }
+}
+typedef struct { const Model *m; float *state; int N; float *conv; float *ba; const float *dt, *A; float *out; const float *z; int ldz; const float *nw;
+                 int spec; const float *pend; int np; } GdnCtx;
+enum { GDN_JB = 4 };   // state rows split into GDN_JB blocks per head (rows are independent), so 6 mixed cores balance
+static void gdn_norm_unit(void *vc, int u, int tid) {   // gated rms norm with sigmoid(z), one (token, head)
+    (void)tid; GdnCtx *c = vc; const Model *m = c->m; const int S = m->ssm_d_state, Hv = m->ssm_dt_rank, t = u / Hv, h = u % Hv;
+    float *o = c->out + (size_t)t * Hv * S + h * S;
+    const float *z = c->z + (size_t)t * c->ldz + h * S;
+    float sc = rms_scale(o, S, m->eps);
+    for (int i = 0; i < S; i++) o[i] = (o[i] * sc) * c->nw[i] * sigm(z[i]);
+}
+static void gdn_unit(void *vc, int u, int tid) {
+    (void)tid; GdnCtx *c = vc; const Model *m = c->m; const int h = u / GDN_JB, jb = u % GDN_JB;
+    const int S = m->ssm_d_state, Hk = m->ssm_n_group, Hv = m->ssm_dt_rank, conv_dim = 2 * Hk * S + Hv * S, RB = conv_dim + 2 * Hv;
+    const int hk = h % Hk; const float scale = 1.0f / sqrtf((float)S);
+    float *st = c->state + (size_t)h * S * S;
+    float pbeta[MAXT], peg[MAXT], nbeta[MAXT], neg[MAXT], tmp[4 * 256];
+    for (int t = 0; t < c->np; t++) {
+        const float *ba = c->pend + (size_t)t * RB + conv_dim;
+        pbeta[t] = sigm(ba[h]); peg[t] = expf(softplus(ba[Hv + h] + c->dt[h]) * c->A[h]);
+    }
+    for (int t = 0; t < c->N; t++) {
+        nbeta[t] = sigm(c->ba[t * 2 * Hv + h]); neg[t] = expf(softplus(c->ba[t * 2 * Hv + Hv + h] + c->dt[h]) * c->A[h]);
+    }
+    float kq[MAXT];
+    for (int t = 0; t < c->N; t++) {
+        const float *row = c->conv + (size_t)t * conv_dim; const float *q = row + hk * S, *k = row + Hk * S + hk * S;
+        float sum = 0; for (int i = 0; i < S; i++) sum += k[i] * q[i]; kq[t] = sum;
+    }
+    static int g4 = -1; if (g4 < 0) g4 = getenv("NORD_GDN4") != NULL; if (!g4) goto old;
+    for (int j = jb * (S / GDN_JB); j < (jb + 1) * (S / GDN_JB); j += 4) {
+        float *s4[4]; for (int r = 0; r < 4; r++) s4[r] = st + (size_t)(j + r) * S;
+        for (int t = 0; t < c->np; t++) {
+            const float *row = c->pend + (size_t)t * RB;
+            const float *k = row + Hk * S + hk * S, *v = row + 2 * Hk * S + h * S;
+            gdn_step4(s4, k, v + j, peg[t], pbeta[t], NULL, 0, S, NULL);
+        }
+        float *w4[4];
+        if (c->spec) { for (int r = 0; r < 4; r++) { memcpy(tmp + r * S, s4[r], S * 4); w4[r] = tmp + r * S; } }
+        else for (int r = 0; r < 4; r++) w4[r] = s4[r];
+        for (int t = 0; t < c->N; t++) {
+            const float *row = c->conv + (size_t)t * conv_dim;
+            const float *q = row + hk * S, *k = row + Hk * S + hk * S, *v = row + 2 * Hk * S + h * S;
+            float o[4]; gdn_step4(w4, k, v + j, neg[t], nbeta[t], q, kq[t], S, o);
+            for (int r = 0; r < 4; r++) c->out[(size_t)t * Hv * S + h * S + j + r] = o[r] * scale;
+        }
+    }
+    return;
+old:
+    for (int j = jb * (S / GDN_JB); j < (jb + 1) * (S / GDN_JB); j++) {
+        float *s = st + (size_t)j * S;
+        for (int t = 0; t < c->np; t++) {
+            const float *row = c->pend + (size_t)t * RB;
+            const float *k = row + Hk * S + hk * S, *v = row + 2 * Hk * S + h * S;
+            gdn_step(s, k, v[j], peg[t], pbeta[t], NULL, S);
+        }
+        float *w = s;
+        if (c->spec) { memcpy(tmp, s, S * 4); w = tmp; }
+        for (int t = 0; t < c->N; t++) {
+            const float *row = c->conv + (size_t)t * conv_dim;
+            const float *q = row + hk * S, *k = row + Hk * S + hk * S, *v = row + 2 * Hk * S + h * S;
+            c->out[(size_t)t * Hv * S + h * S + j] = gdn_step(w, k, v[j], neg[t], nbeta[t], q, S) * scale;
+        }
+    }
+}
+
+typedef struct { const Model *m; const Layer *L; float *cs; int N; } ConvCtx;
+static void conv_unit(void *vc, int u, int tid) {   // one head-sized slice of channels, all tokens (sequential in time)
+    (void)tid; ConvCtx *c = vc; const Model *m = c->m;
+    const int S = m->ssm_d_state, Hk = m->ssm_n_group, Hv = m->ssm_dt_rank, conv_dim = 2 * Hk * S + Hv * S, KC = m->ssm_d_conv;
+    float *cs = c->cs;
+    for (int t = 0; t < c->N; t++) {
+        const float *xin = W.qkvz + (size_t)t * c->L->qkvz.M; float *o = W.conv + (size_t)t * conv_dim;
+        for (int ch = u * S; ch < (u + 1) * S; ch++) {
+            const float *w = c->L->conv_w + ch * KC;
+            float s = 0;
+            for (int kk = 0; kk < KC - 1; kk++) s += cs[kk * conv_dim + ch] * w[kk];
+            s += xin[ch] * w[KC - 1];
+            o[ch] = silu(s);
+            for (int kk = 0; kk < KC - 2; kk++) cs[kk * conv_dim + ch] = cs[(kk + 1) * conv_dim + ch];
+            cs[(KC - 2) * conv_dim + ch] = xin[ch];
+        }
+        if (u < 2 * Hk) {   // l2 norm of q and k heads
+            float *p = o + u * S; double ss = 0; for (int i = 0; i < S; i++) ss += (double)(p[i] * p[i]);
+            float sc = 1.0f / sqrtf((float)(ss / S) + m->eps / S) * (1.0f / sqrtf((float)S));
+            for (int i = 0; i < S; i++) p[i] *= sc;
+        }
+    }
+    (void)Hv;
+}
+static void layer_linear(Model *m, State *st, int il, int N, const float *x, float *out) {
+    Layer *L = &m->L[il];
+    const int S = m->ssm_d_state, Hk = m->ssm_n_group, Hv = m->ssm_dt_rank, conv_dim = 2 * Hk * S + Hv * S, KC = m->ssm_d_conv;
+    double t0 = now_sec();
+    Act a; quant_rows(&W.a_ff, mat_act_type(&L->qkvz), x, m->n_embd, N, m->n_embd, &a);
+    MMJ j[2] = { { &L->qkvz, &a, W.qkvz, L->qkvz.M, 1.0f }, { &L->ba, &a, W.ba, L->ba.M, 1.0f } };
+    prof_bytes[P_LIN_PROJ] += run_mm(j, 2);
+    double t1 = now_sec(); prof_t[P_LIN_PROJ] += t1 - t0;
+    // causal conv over (state, x), silu, l2 norm of q and k
+    const int li = st->lin_idx[il], RB = conv_dim + 2 * Hv;
+    float *cs = st->conv_state + (size_t)li * (KC - 1) * conv_dim;
+    if (st->spec) {   // keep what a later commit needs: the conv state before this pass and the raw conv inputs
+        memcpy(st->conv_save + (size_t)li * (KC - 1) * conv_dim, cs, (size_t)(KC - 1) * conv_dim * 4);
+        for (int t = 0; t < N; t++) memcpy(st->conv_in + ((size_t)li * MAXT + t) * conv_dim, W.qkvz + (size_t)t * L->qkvz.M, conv_dim * 4);
+    }
+    ConvCtx cc = { m, L, cs, N };
+    pool_run(conv_unit, &cc, conv_dim / S);
+    float *gbuf = st->gdn_buf + ((size_t)(st->cur_buf * st->n_lin + li) * MAXT) * RB;
+    const float *pbuf = st->gdn_buf + ((size_t)((st->cur_buf ^ 1) * st->n_lin + li) * MAXT) * RB;
+    GdnCtx gc = { m, st->gdn_state + (size_t)li * Hv * S * S, N, W.conv, W.ba, L->dt_bias, L->ssm_a, W.gdn_o,
+                  W.qkvz + conv_dim, L->qkvz.M, L->ssm_norm, st->spec, pbuf, st->pending };
+    pool_run(gdn_unit, &gc, Hv * GDN_JB); pool_run(gdn_norm_unit, &gc, N * Hv);
+    if (st->spec)
+        for (int t = 0; t < N; t++) { memcpy(gbuf + (size_t)t * RB, W.conv + (size_t)t * conv_dim, conv_dim * 4); memcpy(gbuf + (size_t)t * RB + conv_dim, W.ba + t * 2 * Hv, 2 * Hv * 4); }
+    double t2 = now_sec(); prof_t[P_GDN] += t2 - t1;
+    Act b; quant_rows(&W.a_mid, mat_act_type(&L->ssm_out), W.gdn_o, Hv * S, N, Hv * S, &b);
+    MMJ jo = { &L->ssm_out, &b, out, m->n_embd, 1.0f };
+    prof_bytes[P_LIN_PROJ] += run_mm(&jo, 1);
+    prof_t[P_LIN_PROJ] += now_sec() - t2;
+}
+
+// ------------------------------------------------------------------ full attention
+static void rope(float *x, int pos, int n_dims, float base) {
+    const float theta_scale = powf(base, -2.0f / n_dims);
+    float theta = (float)pos;
+    for (int i0 = 0; i0 < n_dims; i0 += 2) {
+        float c = cosf(theta), s = sinf(theta);
+        int i = i0 / 2; float x0 = x[i], x1 = x[i + n_dims / 2];
+        x[i] = x0 * c - x1 * s; x[i + n_dims / 2] = x0 * s + x1 * c;
+        theta *= theta_scale;
+    }
+}
+typedef struct { const Model *m; const State *st; int ai, N, pos0; } AttCtx;
+static void attn_unit(void *vc, int u, int tid) {
+    (void)tid; AttCtx *c = vc; const Model *m = c->m; const State *st = c->st;
+    const int H = m->n_head, D = m->head_dim, HKV = m->n_head_kv, t = u / H, h = u % H, kvh = h / (H / HKV);
+    const int npos = c->pos0 + t + 1; const float scale = 1.0f / sqrtf((float)D);
+    const float *q = W.q + (size_t)t * 2 * H * D + h * 2 * D;
+    const uint16_t *kc = st->kc + (size_t)c->ai * st->max_ctx * HKV * D, *vc2 = st->vc + (size_t)c->ai * st->max_ctx * HKV * D;
+    float *sc = malloc(npos * 4), mx = -INFINITY;
+    for (int p = 0; p < npos; p++) {
+        const uint16_t *k = kc + ((size_t)p * HKV + kvh) * D; float s = 0;
+#if defined(__aarch64__)
+        float32x4_t a0 = vdupq_n_f32(0), a1 = a0;
+        for (int i = 0; i < D; i += 8) {
+            float16x8_t kh = vld1q_f16((const __fp16 *)k + i);
+            a0 = vfmaq_f32(a0, vld1q_f32(q + i), vcvt_f32_f16(vget_low_f16(kh)));
+            a1 = vfmaq_f32(a1, vld1q_f32(q + i + 4), vcvt_high_f32_f16(kh));
+        }
+        s = vaddvq_f32(vaddq_f32(a0, a1));
+#else
+        for (int i = 0; i < D; i++) s += q[i] * fp16_to_f32(k[i]);
+#endif
+        sc[p] = s * scale; if (sc[p] > mx) mx = sc[p];
+    }
+    double sum = 0; for (int p = 0; p < npos; p++) { sc[p] = expf(sc[p] - mx); sum += sc[p]; }
+    float inv = 1.0f / (float)sum, acc[512] = { 0 };
+    for (int p = 0; p < npos; p++) {
+        const uint16_t *v = vc2 + ((size_t)p * HKV + kvh) * D; float w = sc[p] * inv;
+#if defined(__aarch64__)
+        for (int i = 0; i < D; i += 8) {
+            float16x8_t vh = vld1q_f16((const __fp16 *)v + i);
+            vst1q_f32(acc + i, vfmaq_n_f32(vld1q_f32(acc + i), vcvt_f32_f16(vget_low_f16(vh)), w));
+            vst1q_f32(acc + i + 4, vfmaq_n_f32(vld1q_f32(acc + i + 4), vcvt_high_f32_f16(vh), w));
+        }
+#else
+        for (int i = 0; i < D; i++) acc[i] += w * fp16_to_f32(v[i]);
+#endif
+    }
+    const float *gate = q + D; float *o = W.att + (size_t)t * H * D + h * D;
+    for (int i = 0; i < D; i++) o[i] = acc[i] * sigm(gate[i]);
+    free(sc);
+}
+static void layer_attn(Model *m, State *st, int il, int N, const float *x, float *out) {
+    Layer *L = &m->L[il];
+    const int H = m->n_head, D = m->head_dim, HKV = m->n_head_kv, ai = st->attn_idx[il];
+    double t0 = now_sec();
+    Act a; quant_rows(&W.a_ff, mat_act_type(&L->wq), x, m->n_embd, N, m->n_embd, &a);
+    MMJ j[3] = { { &L->wq, &a, W.q, L->wq.M, 1.0f }, { &L->wk, &a, W.k, L->wk.M, 1.0f }, { &L->wv, &a, W.v, L->wv.M, 1.0f } };
+    prof_bytes[P_ATTN_PROJ] += run_mm(j, 3);
+    double t1 = now_sec(); prof_t[P_ATTN_PROJ] += t1 - t0;
+    for (int t = 0; t < N; t++) {
+        int pos = st->n_past + t;
+        for (int h = 0; h < H; h++) {
+            float *q = W.q + (size_t)t * 2 * H * D + h * 2 * D; float sc = rms_scale(q, D, m->eps);
+            for (int i = 0; i < D; i++) q[i] = (q[i] * sc) * L->q_norm[i];
+            rope(q, pos, m->rope_dims, m->rope_base);
+        }
+        for (int h = 0; h < HKV; h++) {
+            float *k = W.k + (size_t)t * HKV * D + h * D; float sc = rms_scale(k, D, m->eps);
+            for (int i = 0; i < D; i++) k[i] = (k[i] * sc) * L->k_norm[i];
+            rope(k, pos, m->rope_dims, m->rope_base);
+            uint16_t *kc = st->kc + (((size_t)ai * st->max_ctx + pos) * HKV + h) * D;
+            uint16_t *vc = st->vc + (((size_t)ai * st->max_ctx + pos) * HKV + h) * D;
+            const float *v = W.v + (size_t)t * HKV * D + h * D;
+            for (int i = 0; i < D; i++) { kc[i] = f32_to_fp16(k[i]); vc[i] = f32_to_fp16(v[i]); }
+        }
+    }
+    AttCtx ac = { m, st, ai, N, st->n_past };
+    pool_run(attn_unit, &ac, N * H);
+    double t2 = now_sec(); prof_t[P_ATTN] += t2 - t1;
+    Act b; quant_rows(&W.a_mid, mat_act_type(&L->wo), W.att, H * D, N, H * D, &b);
+    MMJ jo = { &L->wo, &b, out, m->n_embd, 1.0f };
+    prof_bytes[P_ATTN_PROJ] += run_mm(&jo, 1);
+    prof_t[P_ATTN_PROJ] += now_sec() - t2;
+}
+
+// ------------------------------------------------------------------ MoE FFN
+static void layer_ffn(Model *m, int il, int N, const float *x, float *out) {
+    Layer *L = &m->L[il];
+    const int E = m->n_embd, NE = L->router.M, KU = m->n_expert_used, FF = m->n_ff_exp, FS = m->n_ff_sh;
+    double t0 = now_sec();
+    // router (f32) + shared gate
+    Act af; quant_rows(&W.a_k, mat_act_type(&L->router), x, E, N, E, &af);
+    MMJ jr = { &L->router, &af, W.rlog, NE, 1.0f };
+    prof_bytes[P_ROUTER] += run_mm(&jr, 1);
+    int sel[MAXT][16]; float wsel[MAXT][16], shg[MAXT];
+    for (int t = 0; t < N; t++) {
+        float *lg = W.rlog + (size_t)t * NE, mx = -INFINITY;
+        for (int e = 0; e < NE; e++) if (lg[e] > mx) mx = lg[e];
+        double sum = 0; for (int e = 0; e < NE; e++) { lg[e] = expf(lg[e] - mx); sum += lg[e]; }
+        float inv = (float)(1.0 / sum); for (int e = 0; e < NE; e++) lg[e] *= inv;
+        uint8_t used[512] = { 0 };
+        for (int k = 0; k < KU; k++) {
+            int best = -1; for (int e = 0; e < NE; e++) if (!used[e] && (best < 0 || lg[e] > lg[best])) best = e;
+            used[best] = 1; sel[t][k] = best; wsel[t][k] = lg[best];
+        }
+        float ws = 0; for (int k = 0; k < KU; k++) ws += wsel[t][k];
+        if (ws < 6.103515625e-5f) ws = 6.103515625e-5f;
+        for (int k = 0; k < KU; k++) wsel[t][k] /= ws;
+        const float *xi = x + (size_t)t * E; float s = 0; for (int i = 0; i < E; i++) s += L->shexp_gate_inp[i] * xi[i];
+        shg[t] = sigm(s);
+    }
+    double t1 = now_sec(); prof_t[P_ROUTER] += t1 - t0;
+    // unique experts and their token lists
+    int ue[8 * MAXT], un[8 * MAXT], slot_u[MAXT][16], slot_i[MAXT][16], U = 0, utok[8 * MAXT][MAXT];
+    for (int t = 0; t < N; t++)
+        for (int k = 0; k < KU; k++) {
+            int u = 0; while (u < U && ue[u] != sel[t][k]) u++;
+            if (u == U) { ue[U] = sel[t][k]; un[U] = 0; U++; }
+            slot_u[t][k] = u; slot_i[t][k] = un[u]; utok[u][un[u]++] = t;
+        }
+    Act aq, ak; quant_rows(&W.a_ff, mat_act_type(&L->sh_gate), x, E, N, E, &aq);
+    quant_rows(&W.a_k, mat_act_type(&L->e_gate[0]), x, E, N, E, &ak);
+    Act ax[8 * MAXT];
+    MMJ jg[2 * 8 * MAXT + 2]; int nj = 0;
+    for (int u = 0; u < U; u++) {
+        Act *a = &ax[u]; *a = ak; a->N = un[u];
+        for (int i = 0; i < un[u]; i++) { int t = utok[u][i]; a->q[i] = ak.q[t]; a->d[i] = ak.d[t]; a->s[i] = ak.s[t]; a->f[i] = ak.f[t]; }
+        jg[nj++] = (MMJ){ &L->e_gate[ue[u]], a, W.e_g + (size_t)u * MAXT * FF, FF, 1.0f };
+        jg[nj++] = (MMJ){ &L->e_up[ue[u]], a, W.e_u + (size_t)u * MAXT * FF, FF, 1.0f };
+    }
+    jg[nj++] = (MMJ){ &L->sh_gate, &aq, W.sh_g, FS, 1.0f };
+    jg[nj++] = (MMJ){ &L->sh_up, &aq, W.sh_u, FS, 1.0f };
+    prof_bytes[P_MOE_UP] += run_mm(jg, nj); nord_uexp += U; nord_ffn_calls++;
+    double t2 = now_sec(); prof_t[P_MOE_UP] += t2 - t1;
+    // swiglu, quantize, down
+    Act ah[8 * MAXT]; nj = 0;
+    for (int u = 0; u < U; u++) {
+        float *g = W.e_g + (size_t)u * MAXT * FF, *up = W.e_u + (size_t)u * MAXT * FF;
+        for (int i = 0; i < un[u] * FF; i++) g[i] = silu(g[i]) * up[i];
+        quant_rows(&W.a_ffk[u], mat_act_type(&L->e_down[ue[u]]), g, FF, un[u], FF, &ah[u]);
+        jg[nj++] = (MMJ){ &L->e_down[ue[u]], &ah[u], W.e_o + (size_t)u * MAXT * E, E, 1.0f };
+    }
+    for (int i = 0; i < N * FS; i++) W.sh_g[i] = silu(W.sh_g[i]) * W.sh_u[i];
+    Act ash; quant_rows(&W.a_shh, mat_act_type(&L->sh_down), W.sh_g, FS, N, FS, &ash);
+    jg[nj++] = (MMJ){ &L->sh_down, &ash, W.sh_o, E, 1.0f };
+    prof_bytes[P_MOE_DOWN] += run_mm(jg, nj);
+    for (int t = 0; t < N; t++) {
+        float *o = out + (size_t)t * E;
+        for (int k = 0; k < KU; k++) {
+            const float *eo = W.e_o + ((size_t)slot_u[t][k] * MAXT + slot_i[t][k]) * E; float w = wsel[t][k];
+            if (k == 0) for (int i = 0; i < E; i++) o[i] = eo[i] * w;
+            else for (int i = 0; i < E; i++) o[i] += eo[i] * w;
+        }
+        const float *so = W.sh_o + (size_t)t * E;
+        for (int i = 0; i < E; i++) o[i] += so[i] * shg[t];
+    }
+    prof_t[P_MOE_DOWN] += now_sec() - t2;
+}
+
+// ------------------------------------------------------------------ PLE (n-gram hash embeddings) at one layer
+// rows are hashed at the start of the step and their flash pages requested asynchronously (the table stays on flash)
+static int64_t ple_rows[MAXT][32];
+static void ple_prefetch(const Model *m, const State *st, const int *tokens, int N) {
+    const int ng = m->ple_ngram; const size_t rowb = gt_row_bytes(m->ple_tab->type, m->ple_dim);
+    for (int t = 0; t < N; t++) {
+        int pos = st->n_past + t; int64_t ctx[8]; ctx[0] = tokens[t]; bool cut = false;
+        for (int s = 1; s < ng; s++) {
+            int p = pos - s; int tk = p < 0 ? -1 : (p >= st->n_past ? tokens[p - st->n_past] : st->tok_hist[p]);
+            if (cut) tk = -1;
+            cut = cut || tk < 0 || tk == m->ple_eos; ctx[s] = cut ? m->ple_eos : tk;
+        }
+        for (int n = 2; n <= ng; n++) {
+            uint64_t mixed = (uint64_t)ctx[0] * m->ple_mult[0];
+            for (int j = 1; j < n; j++) mixed ^= (uint64_t)ctx[j] * m->ple_mult[j];
+            for (int gi = 0; gi < m->ple_heads_per_ngram; gi++) {
+                int h = (n - 2) * m->ple_heads_per_ngram + gi;
+                int64_t row = (int64_t)(mixed % m->ple_vocab[h] + m->ple_off[h]);
+                ple_rows[t][h] = row;
+                uintptr_t s = (uintptr_t)(m->ple_tab->data + row * rowb), a = s & ~(uintptr_t)4095;   // only the page(s) the row spans
+                static int wide = -1; if (wide < 0) wide = getenv("NORD_PLE_WIDE") != NULL;
+                madvise((void *)a, wide ? 8192 : ((s + rowb - 1) & ~(uintptr_t)4095) + 4096 - a, MADV_WILLNEED);
+            }
+        }
+    }
+}
+static void layer_ple(Model *m, State *st, int il, int N, const int *tokens) {
+    Layer *L = &m->L[il];
+    const int E = m->n_embd, hc = m->hc, HE = hc * E, NH = m->ple_n_heads, PD = m->ple_dim, ng = m->ple_ngram;
+    const size_t rowb = gt_row_bytes(m->ple_tab->type, PD);
+    for (int t = 0; t < N; t++)
+        for (int h = 0; h < NH; h++)
+            dequant_row(m->ple_tab->type, m->ple_tab->data + ple_rows[t][h] * rowb, W.ple_emb + (size_t)t * NH * PD + h * PD, PD);
+    Act a; quant_rows(&W.a_k, mat_act_type(&L->ple_key), W.ple_emb, NH * PD, N, NH * PD, &a);
+    MMJ j[2] = { { &L->ple_key, &a, W.ple_key, HE, 1.0f }, { &L->ple_value, &a, W.ple_val, E, 1.0f } };
+    prof_bytes[P_PLE] += run_mm(j, 2);
+    const int KC = m->ple_conv_k, hist = (KC - 1) * ng;
+    if (st->spec) memcpy(st->ple_save, st->ple_state, (size_t)hist * HE * 4);
+    for (int t = 0; t < N; t++) {
+        float *res = W.res + (size_t)t * HE, *key = W.ple_key + (size_t)t * HE, *val = W.ple_val + (size_t)t * E;
+        float gate[8], *gated = W.tmp; // [HE]
+        for (int c = 0; c < hc; c++) {
+            float sk = rms_scale(key + c * E, E, m->eps), sq = rms_scale(res + c * E, E, m->eps);
+            double s = 0;
+            for (int i = 0; i < E; i++) s += (double)(((key[c * E + i] * sk) * L->ple_norm_key[c * E + i]) * ((res[c * E + i] * sq) * L->ple_norm_query[c * E + i]));
+            float sf = (float)s * (1.0f / sqrtf((float)E));
+            float mag = sqrtf(fmaxf(fabsf(sf), 1e-6f)); float sg = sf > 0 ? 1.f : sf < 0 ? -1.f : 0.f;
+            gate[c] = sigm(sg * mag);
+        }
+        for (int c = 0; c < hc; c++) for (int i = 0; i < E; i++) gated[c * E + i] = val[i] * gate[c];
+        // normalized (grouped rms) -> conv history
+        float *cur = st->ple_state + (size_t)(hist - 1) * HE; // we shift first, then write newest at the end
+        float *normd = malloc(HE * 4);
+        for (int c = 0; c < hc; c++) {
+            float sc = rms_scale(gated + c * E, E, m->eps);
+            for (int i = 0; i < E; i++) normd[c * E + i] = (gated[c * E + i] * sc) * L->ple_norm_conv[c * E + i];
+        }
+        // out[ch] = sum_k w[ch*K+k] * x[t - (K-1-k)*ng]; history holds the last `hist` normalized rows, oldest first
+        for (int ch = 0; ch < HE; ch++) {
+            const float *w = L->ple_conv_w + ch * KC; float s = 0;
+            for (int k = 0; k < KC - 1; k++) s += w[k] * st->ple_state[(size_t)(k * ng) * HE + ch];
+            s += w[KC - 1] * normd[ch];
+            res[ch] = res[ch] + (gated[ch] + silu(s));
+        }
+        memmove(st->ple_state, st->ple_state + HE, (size_t)(hist - 1) * HE * 4);
+        memcpy(cur, normd, HE * 4);
+        if (st->spec) memcpy(st->ple_norm + (size_t)t * HE, normd, HE * 4);
+        free(normd);
+    }
+}
+
+// ------------------------------------------------------------------ forward
+int forward(Model *m, State *st, const int *tokens, int N, float *logits, bool all_logits) {
+    if (N > MAXT || st->n_past + N > st->max_ctx) return -1;
+    work_init(m);
+    const int E = m->n_embd, hc = m->hc, HE = hc * E;
+    double t0 = now_sec();
+    if (m->ple_tab) ple_prefetch(m, st, tokens, N);
+    size_t erb = gt_row_bytes(m->tok_embd->type, E);
+    for (int t = 0; t < N; t++) {
+        float *r = W.res + (size_t)t * HE;
+        dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tokens[t] * erb, r, E);
+        for (int c = 1; c < hc; c++) memcpy(r + c * E, r, E * 4);
+    }
+    prof_t[P_EMB] += now_sec() - t0;
+    for (int il = 0; il < m->n_layer; il++) {
+        Layer *L = &m->L[il];
+        if (L->ple) { double tp = now_sec(); layer_ple(m, st, il, N, tokens); prof_t[P_PLE] += now_sec() - tp; }
+        double th = now_sec();
+        hc_mix(m, N, W.res, L->hc_attn_norm, &L->hc_attn_di, &L->hc_attn_up, 1, W.mixed, W.inject);
+        prof_t[P_HC] += now_sec() - th;
+        if (L->recurrent) layer_linear(m, st, il, N, W.mixed, W.blk);
+        else layer_attn(m, st, il, N, W.mixed, W.blk);
+        th = now_sec();
+        hc_combine(m, N, W.res, W.blk, W.inject);
+        hc_mix(m, N, W.res, L->hc_ffn_norm, &L->hc_ffn_di, &L->hc_ffn_up, 1, W.mixed, W.inject);
+        prof_t[P_HC] += now_sec() - th;
+        layer_ffn(m, il, N, W.mixed, W.blk);
+        th = now_sec();
+        hc_combine(m, N, W.res, W.blk, W.inject);
+        prof_t[P_HC] += now_sec() - th;
+    }
+    if (st->h_out) memcpy(st->h_out, W.res, (size_t)N * HE * 4);
+    for (int t = 0; t < N; t++) st->tok_hist[st->n_past + t] = tokens[t];
+    st->n_past += N;
+    st->pending = 0;
+    if (st->spec) st->spec_N = N;
+    // head: final hc mixer is the output norm
+    double th = now_sec();
+    int n0 = all_logits ? 0 : N - 1, nl = N - n0;
+    hc_mix(m, nl, W.res + (size_t)n0 * HE, m->head_norm, &m->head_down, &m->head_up, 0, W.mixed, W.inject);
+    if (logits) {
+        Act a; quant_rows(&W.a_ff, mat_act_type(&m->output), W.mixed, E, nl, E, &a);
+        MMJ j = { &m->output, &a, logits, m->n_vocab, 1.0f };
+        prof_bytes[P_HEAD] += run_mm(&j, 1);
+    }
+    prof_t[P_HEAD] += now_sec() - th;
+    return 0;
+}
+
+// ------------------------------------------------------------------ MTP draft head
+State *mtp_state_new(const Model *m, int max_ctx) {
+    State *s = calloc(1, sizeof *s);
+    s->max_ctx = max_ctx;
+    s->attn_idx = calloc(m->n_layer + 1, sizeof(int)); s->lin_idx = calloc(m->n_layer + 1, sizeof(int));
+    size_t kvn = (size_t)max_ctx * m->n_head_kv * m->head_dim;
+    s->kc = calloc(kvn, 2); s->vc = calloc(kvn, 2);
+    return s;
+}
+static float *mtp_logits;
+int mtp_forward(Model *m, State *ms, const int *tokens, const float *h, int N, int pos0, float *h_out, int want_logits, float *pmax) {
+    work_init(m);
+    if (!mtp_logits) mtp_logits = malloc((size_t)m->n_draft * 4);
+    const int E = m->n_embd, hc = m->hc, HE = hc * E, il = m->n_layer;
+    Layer *L = &m->L[il];
+    double t0 = now_sec();
+    // inputs: [enorm(emb(tok)) | hnorm(h_c)] per stream -> eh_proj -> residual stream c
+    size_t erb = gt_row_bytes(m->tok_embd->type, E);
+    float *cat = W.tmp;   // [MAXT*hc][2E] would not fit: do 4 tokens (16 rows) at a time
+    for (int t0_ = 0; t0_ < N; t0_ += MAXT / 4) {
+        int nt = N - t0_ < MAXT / 4 ? N - t0_ : MAXT / 4;
+        static float *buf; if (!buf) buf = aligned_alloc(64, (size_t)MAXT * 2 * E * 4);
+        for (int t = 0; t < nt; t++) {
+            float e[4096];
+            dequant_row(m->tok_embd->type, m->tok_embd->data + (size_t)tokens[t0_ + t] * erb, e, E);
+            float se = rms_scale(e, E, m->eps);
+            for (int c = 0; c < hc; c++) {
+                float *row = buf + (size_t)(t * hc + c) * 2 * E;
+                for (int i = 0; i < E; i++) row[i] = e[i] * se * m->mtp_enorm[i];
+                const float *hh = h + (size_t)(t0_ + t) * HE + c * E; float sh = rms_scale(hh, E, m->eps);
+                for (int i = 0; i < E; i++) row[E + i] = hh[i] * sh * m->mtp_hnorm[c * E + i];
+            }
+        }
+        Act a; quant_rows(&W.a_mid, mat_act_type(&m->mtp_eh), buf, 2 * E, nt * hc, 2 * E, &a);
+        MMJ j = { &m->mtp_eh, &a, W.res + (size_t)t0_ * HE, E, 1.0f };
+        prof_bytes[P_MISC] += run_mm(&j, 1);
+    }
+    (void)cat;
+    int save = ms->n_past; ms->n_past = pos0;
+    hc_mix(m, N, W.res, L->hc_attn_norm, &L->hc_attn_di, &L->hc_attn_up, 1, W.mixed, W.inject);
+    layer_attn(m, ms, il, N, W.mixed, W.blk);
+    hc_combine(m, N, W.res, W.blk, W.inject);
+    hc_mix(m, N, W.res, L->hc_ffn_norm, &L->hc_ffn_di, &L->hc_ffn_up, 1, W.mixed, W.inject);
+    layer_ffn(m, il, N, W.mixed, W.blk);
+    hc_combine(m, N, W.res, W.blk, W.inject);
+    ms->n_past = save;
+    if (h_out) memcpy(h_out, W.res, (size_t)N * HE * 4);
+    int best = -1;
+    if (want_logits) {
+        hc_mix(m, 1, W.res + (size_t)(N - 1) * HE, m->mtp_head_norm, &m->mtp_head_down, &m->mtp_head_up, 0, W.mixed, W.inject);
+        Act a; quant_rows(&W.a_ff, mat_act_type(&m->draft_out), W.mixed, E, 1, E, &a);
+        MMJ j = { &m->draft_out, &a, mtp_logits, m->n_draft, 1.0f };
+        prof_bytes[P_MISC] += run_mm(&j, 1);
+        int bi = 0; float mx = mtp_logits[0];
+        for (int i = 1; i < m->n_draft; i++) if (mtp_logits[i] > mx) { mx = mtp_logits[i]; bi = i; }
+        best = m->draft_ids[bi];
+        if (pmax) { double s = 0; for (int i = 0; i < m->n_draft; i++) s += expf(mtp_logits[i] - mx); *pmax = (float)(1.0 / s); }
+    }
+    prof_t[P_MISC] += now_sec() - t0;
+    return best;
+}
+
+// copy the decode state (after a prefill) so several decode configs can start from the same point
+// copy s into d where the two may have different max_ctx (only the first s->n_past KV rows); d->max_ctx >= s->n_past
+void state_copy_prefix(const Model *m, State *d, const State *s, int is_mtp) {
+    int na = 0, nl = 0; for (int i = 0; i < m->n_layer; i++) { if (m->L[i].recurrent) nl++; else na++; }
+    if (is_mtp) na = 1, nl = 0;
+    const size_t row = (size_t)m->n_head_kv * m->head_dim;
+    for (int a = 0; a < na; a++) {
+        memcpy(d->kc + (size_t)a * d->max_ctx * row, s->kc + (size_t)a * s->max_ctx * row, (size_t)s->n_past * row * 2);
+        memcpy(d->vc + (size_t)a * d->max_ctx * row, s->vc + (size_t)a * s->max_ctx * row, (size_t)s->n_past * row * 2);
+    }
+    if (!is_mtp) {
+        int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
+        memcpy(d->gdn_state, s->gdn_state, (size_t)nl * m->ssm_dt_rank * S * S * 4);
+        memcpy(d->conv_state, s->conv_state, (size_t)nl * (m->ssm_d_conv - 1) * conv_dim * 4);
+        memcpy(d->ple_state, s->ple_state, (size_t)(m->ple_conv_k - 1) * m->ple_ngram * m->hc * m->n_embd * 4);
+        memcpy(d->tok_hist, s->tok_hist, (size_t)s->n_past * sizeof(int));
+    }
+    d->n_past = s->n_past; d->pending = 0; d->spec = 0;
+}
+void state_copy(const Model *m, State *d, const State *s, int is_mtp) {
+    int na = 0, nl = 0; for (int i = 0; i < m->n_layer; i++) { if (m->L[i].recurrent) nl++; else na++; }
+    if (is_mtp) na = 1, nl = 0;
+    int S = m->ssm_d_state, conv_dim = 2 * m->ssm_n_group * S + m->ssm_dt_rank * S;
+    size_t kvn = (size_t)na * s->max_ctx * m->n_head_kv * m->head_dim;
+    memcpy(d->kc, s->kc, kvn * 2); memcpy(d->vc, s->vc, kvn * 2);
+    if (!is_mtp) {
+        memcpy(d->gdn_state, s->gdn_state, (size_t)nl * m->ssm_dt_rank * S * S * 4);
+        memcpy(d->conv_state, s->conv_state, (size_t)nl * (m->ssm_d_conv - 1) * conv_dim * 4);
+        memcpy(d->ple_state, s->ple_state, (size_t)(m->ple_conv_k - 1) * m->ple_ngram * m->hc * m->n_embd * 4);
+        memcpy(d->tok_hist, s->tok_hist, (size_t)(s->max_ctx + MAXT) * sizeof(int));
+        memcpy(d->h_out, s->h_out, (size_t)MAXT * m->hc * m->n_embd * 4);
+    }
+    d->n_past = s->n_past; d->pending = 0; d->spec = 0;
+}

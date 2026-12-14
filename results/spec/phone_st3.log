@@ -1,0 +1,24 @@
+   -> 3.61 tok/s, 2.33 tok/pass, accepted 73/163
+   server majflt +188 pswpin +4 avail 332 MB skin 41993 cur7 2400000
+ 3137 root         20   0  46G 1.0G 2.1M R  291   9.0  14:23.87 nord -m /data/local/tmp/q4/nord-v0-e
+ 3689 root         20   0  11G 340M 332M R  235   2.9   0:19.81 bench conc qkv 16
+ 3707 root         20   0  10G 5.4M 4.3M R 17.6   0.0   0:00.06 top -b -n1 -m 6
+  166 root         20   0    0    0    0 R 14.7   0.0  10:41.66 [kswapd0:0]
+   57 root         20   0    0    0    0 S  2.9   0.0   0:02.75 [rcuop/5]
+ 3709 root         20   0  10G 3.6M 3.0M S  0.0   0.0   0:00.00 cut -c1-100
+   -> 3.77 tok/s, 2.33 tok/pass, accepted 73/163
+   server majflt +25 pswpin +0 avail 443 MB skin 42845 cur7 2400000
+ 3848 root         20   0  11G  65M  57M R  358   0.5   0:24.72 bench conc di 4
+ 3137 root         20   0  46G 1.0G  16M R  280   9.1  16:19.47 nord -m /data/local/tmp/q4/nord-v0-e
+ 3863 root         20   0  10G 5.6M 4.3M R 11.1   0.0   0:00.05 top -b -n1 -m 6
+  324 root         -3   0    0    0    0 S  5.5   0.0   0:07.82 [kgsl_worker_thr]
+  491 root         20   0    0    0    0 D  2.7   0.0   1:50.10 [usbtemp_kthread]
+   65 root         20   0    0    0    0 S  2.7   0.0   0:06.33 [rcuop/6]
+   -> 4.13 tok/s, 2.33 tok/pass, accepted 73/163
+   server majflt +0 pswpin +272 avail 520 MB skin 43403 cur7 2400000
+ 3983 root         20   0  11G  65M  57M R  383   0.5   0:24.07 bench conc up 4
+ 3137 root         20   0  46G 1.0G  16M R  300   9.1  18:08.95 nord -m /data/local/tmp/q4/nord-v0-e
+ 3998 root         20   0  10G 5.1M 4.0M R 13.8   0.0   0:00.08 top -b -n1 -m 6
+  324 root         -3   0    0    0    0 S  8.3   0.0   0:09.18 [kgsl_worker_thr]
+  484 root         RT   0    0    0    0 S  2.7   0.0   0:00.04 [irq/353-wdog-sn]
+  434 root         RT   0    0    0    0 S  2.7   0.0   0:02.41 [kgsl-events]

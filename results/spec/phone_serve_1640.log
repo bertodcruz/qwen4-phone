@@ -1,0 +1,18 @@
+data: X 0
+
+3137
+MemAvailable:     560232 kB
+--- serve bench skin 38930
+0:3:1:0:0 t1 P 446 0 27.49 D 128 12.20 35 104 93 
+   -> 10.49 tok/s, 3.66 tok/pass, accepted 93/104
+0:0:1:0:0 t1 P 446 439 0.45 D 128 24.19 127 0 0 
+   -> 5.29 tok/s, 1.01 tok/pass, accepted 0/0
+0:3:1:0:0 t1 P 446 439 0.45 D 128 12.14 35 104 93 
+   -> 10.54 tok/s, 3.66 tok/pass, accepted 93/104
+0:3:1:0:0 t3 P 45 0 2.69 D 128 17.93 55 163 73 
+   -> 7.14 tok/s, 2.33 tok/pass, accepted 73/163
+0:0:1:0:0 t3 P 45 38 0.43 D 128 21.73 127 0 0 
+   -> 5.89 tok/s, 1.01 tok/pass, accepted 0/0
+0:3:1:0:0 t3 P 45 38 0.43 D 128 31.07 55 163 73 
+   -> 4.12 tok/s, 2.33 tok/pass, accepted 73/163
+--- end skin 42838 max7 2400000

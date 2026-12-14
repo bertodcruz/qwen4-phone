@@ -1,0 +1,20 @@
+== t1 A --dense dense-qkv.gguf freq7 1766400 cool 4
+MemAvailable:     457736 kB
+prompt 446 tokens prefill 36.57s (12.19 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.52s = 5.22 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 16.31s = 7.85 tok/s | 36 passes, 3.56 tok/pass | drafted 107 accepted 92 (86%) | mtp: 36 drafts, accepted 91/107, 39.4 ms per draft call | accepted b
+== t1 B --dense dense-qkv.gguf --mtp-experts mtp2-exp-q2r.gguf freq7 1766400 cool 4
+MemAvailable:     644320 kB
+prompt 446 tokens prefill 35.81s (12.45 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.17s = 5.30 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 16.01s = 8.00 tok/s | 35 passes, 3.66 tok/pass | drafted 104 accepted 93 (89%) | mtp: 35 drafts, accepted 92/104, 37.8 ms per draft call | accepted b
+== t3 A --dense dense-qkv.gguf freq7 1766400 cool 4
+MemAvailable:     207028 kB
+prompt 45 tokens prefill 3.40s (13.24 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.11s = 5.54 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 20.35s = 6.29 tok/s | 53 passes, 2.42 tok/pass | drafted 157 accepted 75 (48%) | mtp: 53 drafts, accepted 74/157, 33.1 ms per draft call | accepted b
+== t3 B --dense dense-qkv.gguf --mtp-experts mtp2-exp-q2r.gguf freq7 1766400 cool 4
+MemAvailable:     401760 kB
+prompt 45 tokens prefill 3.12s (14.44 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.90s = 5.59 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 20.02s = 6.39 tok/s | 55 passes, 2.33 tok/pass | drafted 163 accepted 73 (45%) | mtp: 55 drafts, accepted 72/163, 32.1 ms per draft call | accepted b

@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-jinja.dir/link.d "CMakeFiles/test-jinja.dir/test-jinja.cpp.o" -o ../bin/test-jinja  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libllama-common.so.1.1.1 ../common/libllama-common-base.a ../bin/libllama.so.1.1.1 ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

@@ -1,0 +1,20 @@
+pool: cpu4 is isolated (core_ctl), skipping
+pool: cpu5 is isolated (core_ctl), skipping
+arena: need 8.00 GB, hugetlb 1G pages 8 GB, normal 0.00 GB
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 8.00 GB huge + 0.00 GB normal; load 11.1s
+prompt 446 tokens prefill 42.69s (10.45 tok/s, batch 16)
+mtp prompt catch-up 1.30s
+[K=0 mtp=0 ngmin=9 pskip=0.00] 160 tok in 38.16s = 4.19 tok/s | 159 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%)
+    tokens: 71093 12305 198 1445 795 8588 1120 795 1005 198 1445 18904 1120 1697 1358 31 673 1005 198 1005 27213 1192 25 198 262 50566 25 592 198 262 803 25 592 198 262 41761 25 514 198 262 3240 25 2153 1358 1005 27213 25 198 262 687 1259 2251 1153 11 1752 25 592 8 1411 2168 25 198 285 638 3745 283 1752 198 285 638 9328 25 6249 16793 11 27213 1192 60 283 4535 198 285 638 4942 363 271 262 687 2706 1153 8 1411 2168 25 198 285 1380 25 198 309 440 1724 1153 3745 8 430 281 25 198 388 795 283 2857 4942 925 8 198 285 3525 92527 25 198 309 795 283 2958 198 285 364 2713 303 795 25 198 309 638 9328 16469 1143 38605 64057 283 27213 1192 7 198 388 50566 63319 1143 38605 7664 198 388 803 63319 1143 591 7664 198
+[K=0 mtp=1 ngmin=99 pskip=0.00] 160 tok in 29.26s = 5.47 tok/s | 84 passes, 1.90 tok/pass | drafted 84 accepted 75 (89%) | mtp 84 chains (0 skipped) 14.2 ms each, by depth 75/84
+    identical to first config: YES (first diff -1), speedup 1.30x
+[K=0 mtp=1 ngmin=99 pskip=0.30] 160 tok in 29.26s = 5.47 tok/s | 84 passes, 1.90 tok/pass | drafted 84 accepted 75 (89%) | mtp 84 chains (0 skipped) 14.2 ms each, by depth 75/84
+    identical to first config: YES (first diff -1), speedup 1.30x
+[K=4 mtp=1 ngmin=3 pskip=0.00] 160 tok in 28.59s = 5.60 tok/s | 64 passes, 2.50 tok/pass | drafted 124 accepted 95 (77%) | mtp 44 chains (0 skipped) 20.9 ms each, by depth 39/44
+    identical to first config: YES (first diff -1), speedup 1.33x
+[K=8 mtp=1 ngmin=3 pskip=0.00] 160 tok in 30.36s = 5.27 tok/s | 58 passes, 2.76 tok/pass | drafted 153 accepted 101 (66%) | mtp 44 chains (0 skipped) 20.9 ms each, by depth 39/44
+    identical to first config: YES (first diff -1), speedup 1.26x
+[K=15 mtp=1 ngmin=3 pskip=0.00] 160 tok in 37.57s = 4.26 tok/s | 56 passes, 2.86 tok/pass | drafted 214 accepted 103 (48%) | mtp 44 chains (0 skipped) 21.9 ms each, by depth 39/44
+    identical to first config: YES (first diff -1), speedup 1.02x
+[K=8 mtp=1 ngmin=2 pskip=0.00] 160 tok in 50.66s = 3.16 tok/s | 65 passes, 2.46 tok/pass | drafted 260 accepted 94 (36%) | mtp 34 chains (0 skipped) 27.6 ms each, by depth 27/34
+    identical to first config: YES (first diff -1), speedup 0.75x

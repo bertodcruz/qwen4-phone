@@ -1,0 +1,17 @@
+## BIN=nord5 NORD_GDNC=0
+start freq7 2400000 max7 2400000 max6 2208000 skin 37882
+N= 1: 169.7 ms per forward, 169.7 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 35.6/364MB lin_proj 48.9/559MB gdn+conv 8.7/0MB attn_proj 12.0/153MB attn 0.8/0MB router 5.4/63MB moe_gate_up 21.6/257MB moe_down 13.4/129MB ple 1.1/12MB head 21.9/286MB | gdn: conv 2.4 rec 5.7 norm 0.5
+N= 2: 203.4 ms per forward, 101.7 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 38.2/364MB lin_proj 50.8/559MB gdn+conv 13.7/0MB attn_proj 12.6/153MB attn 1.3/0MB router 6.1/63MB moe_gate_up 34.1/379MB moe_down 22.2/190MB ple 1.4/12MB head 22.8/286MB | gdn: conv 4.3 rec 8.4 norm 1.0
+N= 4: 283.0 ms per forward, 70.8 ms per token, 20.1 distinct experts/layer | embed 0.1/0MB hc_mix 49.9/364MB lin_proj 55.8/559MB gdn+conv 26.5/0MB attn_proj 14.1/153MB attn 2.2/0MB router 8.2/63MB moe_gate_up 57.9/575MB moe_down 41.8/288MB ple 1.8/12MB head 24.7/286MB | gdn: conv 8.2 rec 16.4 norm 1.8
+N= 8: 499.1 ms per forward, 62.4 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 81.1/364MB lin_proj 87.2/559MB gdn+conv 56.1/0MB attn_proj 25.5/153MB attn 4.3/0MB router 14.8/63MB moe_gate_up 107.5/868MB moe_down 75.3/434MB ple 3.7/12MB head 43.4/286MB | gdn: conv 16.2 rec 36.2 norm 3.6
+N=16: 946.1 ms per forward, 59.1 ms per token, 47.4 distinct experts/layer | embed 0.2/0MB hc_mix 153.9/364MB lin_proj 161.2/559MB gdn+conv 121.3/0MB attn_proj 50.0/153MB attn 8.3/0MB router 28.0/63MB moe_gate_up 189.7/1290MB moe_down 138.5/645MB ple 6.7/12MB head 88.0/286MB | gdn: conv 31.3 rec 82.9 norm 7.1
+end freq7 2400000 max7 2400000 max6 2208000 skin 39447
+## BIN=nord5 NORD_GDNC=1
+start freq7 2400000 max7 2400000 max6 2208000 skin 39440
+N= 1: 168.4 ms per forward, 168.4 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 34.8/364MB lin_proj 47.9/559MB gdn+conv 9.4/0MB attn_proj 11.9/153MB attn 0.8/0MB router 5.4/63MB moe_gate_up 21.6/257MB moe_down 13.4/129MB ple 1.1/12MB head 21.9/286MB | gdn: conv 2.4 rec 6.3 norm 0.6
+N= 2: 200.8 ms per forward, 100.4 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 36.9/364MB lin_proj 49.6/559MB gdn+conv 14.1/0MB attn_proj 12.4/153MB attn 1.3/0MB router 6.0/63MB moe_gate_up 34.3/379MB moe_down 22.2/190MB ple 1.3/12MB head 22.5/286MB | gdn: conv 4.3 rec 8.8 norm 1.0
+N= 4: 278.7 ms per forward, 69.7 ms per token, 20.1 distinct experts/layer | embed 0.1/0MB hc_mix 49.1/364MB lin_proj 54.0/559MB gdn+conv 24.9/0MB attn_proj 13.8/153MB attn 2.1/0MB router 8.0/63MB moe_gate_up 58.0/574MB moe_down 42.3/288MB ple 1.8/12MB head 24.3/286MB | gdn: conv 8.1 rec 14.9 norm 1.8
+N= 8: 482.3 ms per forward, 60.3 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 77.7/364MB lin_proj 81.6/559MB gdn+conv 51.5/0MB attn_proj 24.8/153MB attn 4.2/0MB router 15.4/63MB moe_gate_up 106.3/869MB moe_down 74.2/435MB ple 3.3/12MB head 43.1/286MB | gdn: conv 16.0 rec 31.9 norm 3.6
+N=16: 932.6 ms per forward, 58.3 ms per token, 47.5 distinct experts/layer | embed 0.2/0MB hc_mix 150.7/364MB lin_proj 159.4/559MB gdn+conv 111.8/0MB attn_proj 49.4/153MB attn 8.4/0MB router 27.8/63MB moe_gate_up 192.3/1293MB moe_down 138.6/647MB ple 6.6/12MB head 87.2/286MB | gdn: conv 31.4 rec 72.5 norm 7.8
+end freq7 2400000 max7 2400000 max6 2208000 skin 40390
+server restarted, replies: 1

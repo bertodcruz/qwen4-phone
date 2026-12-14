@@ -1,0 +1,13 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (14.3s)
+  loaded 20 layers (21.0s)
+  loaded 30 layers (30.1s)
+  loaded 40 layers (39.0s)
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 39.0s
+loaded in 39.0s, 16 threads
+[plain] prompt 446 tok 41.81s (10.67 tok/s) | generated 64 tok in 13.50s = 4.74 tok/s | passes 63, 1.02 tok/pass, drafted 0 accepted 0 (0%)
+tokens: 71093 12305 198 1445 1259 20409 548 1120 31144 271 464 2857 198 1445 795 8588 1120 795 1005 198 1445 18904 1120 28173 11 1697 1358 31 673 1005 198 1005 27213 1192 25 198 262 50566 25 592 198 262 803 25 592 198 262 41761 25 514 198 262 3240 25 2153 1358 1005 27213 25 198 262 687 1259 2251
+[spec] prompt 446 tok 38.64s (11.54 tok/s) | generated 64 tok in 29.35s = 2.18 tok/s | passes 46, 1.39 tok/pass, drafted 206 accepted 18 (9%)
+greedy identical to plain: YES (first diff -1), speedup 0.46x
+tokens: 71093 12305 198 1445 1259 20409 548 1120 31144 271 464 2857 198 1445 795 8588 1120 795 1005 198 1445 18904 1120 28173 11 1697 1358 31 673 1005 198 1005 27213 1192 25 198 262 50566 25 592 198 262 803 25 592 198 262 41761 25 514 198 262 3240 25 2153 1358 1005 27213 25 198 262 687 1259 2251
+./nord-host -m /data/nord/nord-v0-e192.gguf --prompt /data/nord/spec/t1.txt    1973.12s user 31.06s system 1230% cpu 2:42.85 total

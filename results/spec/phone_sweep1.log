@@ -1,0 +1,76 @@
+### sw t1.txt | skin 30690 max7 2400000 MemAvailable 862 MB
+prompt 446 tokens prefill 28.12s (15.86 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.74s = 5.17 tok/s | 127 passes, 1.01 tok/pass| majflt 44 (0.3/tok) pswpin 0 (0.0/tok) avail 485 MB | cold experts 55.48/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=1 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 17.00s = 7.53 tok/s | 65 passes, 1.97 tok/pass| mtp: 65 drafts, accepted 62/65, 11.8 ms per draft call| cold experts 55.73/tok | Nhist 2:65 dsteps 65
+    identical to first config: NO (first diff 117), speedup 1.46x
+[K=0 mtp=2 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 15.05s = 8.50 tok/s | 47 passes, 2.72 tok/pass| mtp: 47 drafts, accepted 80/93, 22.8 ms per draft call| cold experts 53.51/tok | Nhist 2:1 3:46 dsteps 93
+    identical to first config: YES (first diff -1), speedup 1.64x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 13.25s = 9.66 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/105, 34.4 ms per draft call| cold experts 48.73/tok | Nhist 4:35 dsteps 105
+    identical to first config: YES (first diff -1), speedup 1.87x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 13.09s = 9.78 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/103, 33.8 ms per draft call| cold experts 48.28/tok | Nhist 3:2 4:33 dsteps 103
+    identical to first config: YES (first diff -1), speedup 1.89x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 13.90s = 9.21 tok/s | 28 passes, 4.57 tok/pass| mtp: 28 drafts, accepted 99/131, 54.7 ms per draft call| cold experts 53.91/tok | Nhist 2:1 4:1 5:3 6:23 dsteps 131
+    identical to first config: YES (first diff -1), speedup 1.78x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 12.96s = 9.87 tok/s | 28 passes, 4.57 tok/pass| mtp: 28 drafts, accepted 99/115, 48.4 ms per draft call| cold experts 48.54/tok | Nhist 2:2 3:1 4:5 5:4 6:16 dsteps 115
+    identical to first config: YES (first diff -1), speedup 1.91x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.60] 128 tok in 12.71s = 10.07 tok/s | 22 passes, 5.82 tok/pass| mtp: 22 drafts, accepted 105/122, 66.1 ms per draft call| cold experts 48.40/tok | Nhist 2:1 3:1 4:3 5:2 6:1 7:1 8:13 dsteps 122
+    identical to first config: NO (first diff 117), speedup 1.95x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.10s = 9.77 tok/s | 24 passes, 5.33 tok/pass| mtp: 24 drafts, accepted 103/125, 61.0 ms per draft call| cold experts 50.79/tok | Nhist 2:2 4:4 5:3 6:2 7:2 8:11 dsteps 125
+    identical to first config: NO (first diff 117), speedup 1.89x
+### sw t3.txt | skin 38953 max7 2400000 MemAvailable 1199 MB
+prompt 45 tokens prefill 2.92s (15.40 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.84s = 5.60 tok/s | 127 passes, 1.01 tok/pass| majflt 96 (0.8/tok) pswpin 0 (0.0/tok) avail 511 MB | cold experts 67.76/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=1 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.07s = 7.08 tok/s | 80 passes, 1.60 tok/pass| mtp: 80 drafts, accepted 47/80, 10.0 ms per draft call| cold experts 57.12/tok | Nhist 2:80 dsteps 80
+    identical to first config: NO (first diff 27), speedup 1.26x
+[K=0 mtp=2 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 17.95s = 7.13 tok/s | 64 passes, 2.00 tok/pass| mtp: 64 drafts, accepted 63/127, 20.5 ms per draft call| cold experts 59.62/tok | Nhist 2:1 3:63 dsteps 127
+    identical to first config: NO (first diff 27), speedup 1.27x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.70s = 6.85 tok/s | 58 passes, 2.21 tok/pass| mtp: 58 drafts, accepted 69/172, 29.0 ms per draft call| cold experts 66.26/tok | Nhist 2:1 4:57 dsteps 172
+    identical to first config: NO (first diff 19), speedup 1.22x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 17.14s = 7.47 tok/s | 59 passes, 2.17 tok/pass| mtp: 59 drafts, accepted 68/132, 23.1 ms per draft call| cold experts 58.97/tok | Nhist 2:18 3:9 4:32 dsteps 132
+    identical to first config: NO (first diff 19), speedup 1.33x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 20.19s = 6.34 tok/s | 58 passes, 2.21 tok/pass| mtp: 58 drafts, accepted 69/183, 32.6 ms per draft call| cold experts 67.95/tok | Nhist 2:9 3:15 4:8 5:10 6:16 dsteps 183
+    identical to first config: NO (first diff 17), speedup 1.13x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 17.41s = 7.35 tok/s | 58 passes, 2.21 tok/pass| mtp: 58 drafts, accepted 69/128, 23.0 ms per draft call| cold experts 58.27/tok | Nhist 2:25 3:15 4:5 5:7 6:6 dsteps 128
+    identical to first config: NO (first diff 17), speedup 1.31x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.60] 128 tok in 20.20s = 6.34 tok/s | 64 passes, 2.00 tok/pass| mtp: 64 drafts, accepted 63/162, 26.7 ms per draft call| cold experts 62.58/tok | Nhist 2:28 3:11 4:7 5:10 6:2 7:1 8:5 dsteps 162
+    identical to first config: NO (first diff 17), speedup 1.13x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 17.37s = 7.37 tok/s | 64 passes, 2.00 tok/pass| mtp: 64 drafts, accepted 63/122, 19.4 ms per draft call| cold experts 56.70/tok | Nhist 2:38 3:12 4:5 5:5 6:1 7:1 8:2 dsteps 122
+    identical to first config: NO (first diff 17), speedup 1.31x
+### sw c12.txt | skin 42072 max7 2400000 MemAvailable 1204 MB
+prompt 30 tokens prefill 2.10s (14.30 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.14s = 5.53 tok/s | 127 passes, 1.01 tok/pass| majflt 101 (0.8/tok) pswpin 0 (0.0/tok) avail 517 MB | cold experts 29.70/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=1 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.06s = 7.09 tok/s | 78 passes, 1.64 tok/pass| mtp: 78 drafts, accepted 49/78, 10.4 ms per draft call| cold experts 30.75/tok | Nhist 2:78 dsteps 78
+    identical to first config: NO (first diff 7), speedup 1.28x
+[K=0 mtp=2 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.56s = 6.90 tok/s | 67 passes, 1.91 tok/pass| mtp: 67 drafts, accepted 60/133, 20.1 ms per draft call| cold experts 40.29/tok | Nhist 2:1 3:66 dsteps 133
+    identical to first config: NO (first diff 7), speedup 1.25x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 21.11s = 6.06 tok/s | 64 passes, 2.00 tok/pass| mtp: 64 drafts, accepted 63/190, 30.5 ms per draft call| cold experts 48.68/tok | Nhist 2:1 4:63 dsteps 190
+    identical to first config: NO (first diff 5), speedup 1.10x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 21.05s = 6.08 tok/s | 69 passes, 1.86 tok/pass| mtp: 69 drafts, accepted 58/171, 25.2 ms per draft call| cold experts 49.45/tok | Nhist 2:10 3:16 4:43 dsteps 171
+    identical to first config: NO (first diff 5), speedup 1.10x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 21.67s = 5.91 tok/s | 63 passes, 2.03 tok/pass| mtp: 63 drafts, accepted 64/195, 30.7 ms per draft call| cold experts 50.06/tok | Nhist 2:13 3:11 4:11 5:13 6:15 dsteps 195
+    identical to first config: NO (first diff 5), speedup 1.07x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 18.39s = 6.96 tok/s | 61 passes, 2.10 tok/pass| mtp: 61 drafts, accepted 66/140, 23.3 ms per draft call| cold experts 40.97/tok | Nhist 2:26 3:12 4:9 5:7 6:7 dsteps 140
+    identical to first config: NO (first diff 5), speedup 1.26x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.60] 128 tok in 21.36s = 5.99 tok/s | 63 passes, 2.03 tok/pass| mtp: 63 drafts, accepted 64/186, 29.4 ms per draft call| cold experts 48.91/tok | Nhist 2:17 3:15 4:8 5:13 6:3 7:1 8:6 dsteps 186
+    identical to first config: NO (first diff 5), speedup 1.08x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 17.98s = 7.12 tok/s | 64 passes, 2.00 tok/pass| mtp: 64 drafts, accepted 63/122, 19.6 ms per draft call| cold experts 33.61/tok | Nhist 2:33 3:17 4:8 5:3 7:2 8:1 dsteps 122
+    identical to first config: NO (first diff 7), speedup 1.29x
+### sw c22.txt | skin 43562 max7 2400000 MemAvailable 1206 MB
+prompt 34 tokens prefill 2.32s (14.65 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.71s = 5.64 tok/s | 127 passes, 1.01 tok/pass| majflt 90 (0.7/tok) pswpin 0 (0.0/tok) avail 506 MB | cold experts 11.06/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=1 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 17.93s = 7.14 tok/s | 78 passes, 1.64 tok/pass| mtp: 78 drafts, accepted 49/78, 10.2 ms per draft call| cold experts 14.67/tok | Nhist 2:78 dsteps 78
+    identical to first config: NO (first diff 5), speedup 1.27x
+[K=0 mtp=2 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 15.59s = 8.21 tok/s | 57 passes, 2.25 tok/pass| mtp: 57 drafts, accepted 70/114, 19.9 ms per draft call| cold experts 12.96/tok | Nhist 3:57 dsteps 114
+    identical to first config: NO (first diff 24), speedup 1.46x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 16.03s = 7.98 tok/s | 50 passes, 2.56 tok/pass| mtp: 50 drafts, accepted 77/150, 29.2 ms per draft call| cold experts 14.98/tok | Nhist 4:50 dsteps 150
+    identical to first config: NO (first diff 24), speedup 1.42x
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 15.47s = 8.27 tok/s | 54 passes, 2.37 tok/pass| mtp: 54 drafts, accepted 73/125, 22.8 ms per draft call| cold experts 12.80/tok | Nhist 2:13 3:11 4:30 dsteps 125
+    identical to first config: NO (first diff 24), speedup 1.47x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.50] 128 tok in 14.98s = 8.54 tok/s | 48 passes, 2.67 tok/pass| mtp: 48 drafts, accepted 79/129, 27.0 ms per draft call| cold experts 13.50/tok | Nhist 2:13 3:12 4:9 5:5 6:9 dsteps 129
+    identical to first config: NO (first diff 24), speedup 1.52x
+[K=0 mtp=5 ngmin=1 pskip=0.00 pth=0.70] 128 tok in 15.16s = 8.44 tok/s | 54 passes, 2.37 tok/pass| mtp: 54 drafts, accepted 73/116, 21.3 ms per draft call| cold experts 12.96/tok | Nhist 2:23 3:15 4:6 5:5 6:5 dsteps 116
+    identical to first config: NO (first diff 24), speedup 1.50x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.60] 128 tok in 15.53s = 8.24 tok/s | 50 passes, 2.56 tok/pass| mtp: 50 drafts, accepted 77/135, 26.6 ms per draft call| cold experts 12.98/tok | Nhist 2:14 3:12 4:12 5:6 6:1 7:3 8:2 dsteps 135
+    identical to first config: NO (first diff 24), speedup 1.46x
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 15.22s = 8.41 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/111, 20.4 ms per draft call| cold experts 11.81/tok | Nhist 2:29 3:13 4:5 5:4 6:1 7:1 8:2 dsteps 111
+    identical to first config: NO (first diff 24), speedup 1.49x

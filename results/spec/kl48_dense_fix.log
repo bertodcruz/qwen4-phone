@@ -1,0 +1,2 @@
+qkv SUMMARY: top1 agree 32/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.4939, mean KL 0.84506, worst maxdiff 10.683
+allA SUMMARY: top1 agree 28/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5044, mean KL 1.00095, worst maxdiff 10.432

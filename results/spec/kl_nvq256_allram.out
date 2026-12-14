@@ -1,0 +1,56 @@
+arena: need 10.16 GB, hugetlb 1G pages 0 GB, normal 10.23 GB
+  loaded 10 layers (56.4s)
+  loaded 20 layers (67.9s)
+  loaded 30 layers (100.1s)
+  loaded 40 layers (149.3s)
+model: 40 layers, embd 2048, experts 8/256, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 10.16 GB normal; load 149.3s
+loaded in 149.8s, 16 threads
+pos   0 tok 248045  top1 ours     25 ref     25 ok  maxdiff 3.034  rel_rms 0.3185  KL 0.23911
+pos   1 tok    846  top1 ours    271 ref    271 ok  maxdiff 4.839  rel_rms 0.2552  KL 0.49634
+pos   2 tok    198  top1 ours     53 ref     20 MISMATCH  maxdiff 5.239  rel_rms 0.3263  KL 0.62735
+pos   3 tok   8917  top1 ours   1200 ref    393 MISMATCH  maxdiff 7.077  rel_rms 0.6094  KL 1.07192
+pos   4 tok   5437  top1 ours    537 ref    537 ok  maxdiff 4.766  rel_rms 0.5623  KL 0.08818
+pos   5 tok   1029  top1 ours    279 ref    279 ok  maxdiff 4.841  rel_rms 0.3994  KL 0.25761
+pos   6 tok    279  top1 ours  11782 ref  11782 ok  maxdiff 4.946  rel_rms 0.4109  KL 0.80103
+pos   7 tok   2614  top1 ours   1414 ref   3766 MISMATCH  maxdiff 6.899  rel_rms 0.6227  KL 1.04545
+pos   8 tok  20438  top1 ours     25 ref   6964 MISMATCH  maxdiff 4.704  rel_rms 0.4911  KL 0.71102
+pos   9 tok    303  top1 ours   7860 ref    264 MISMATCH  maxdiff 3.428  rel_rms 0.2983  KL 0.72970
+pos  10 tok   4097  top1 ours   4105 ref   4105 ok  maxdiff 5.404  rel_rms 0.4473  KL 0.76992
+pos  11 tok  16916  top1 ours   3387 ref   3387 ok  maxdiff 4.954  rel_rms 0.3924  KL 0.00950
+pos  12 tok   3387  top1 ours     13 ref     13 ok  maxdiff 3.209  rel_rms 0.3683  KL 0.22381
+pos  13 tok     13  top1 ours    271 ref    198 MISMATCH  maxdiff 3.719  rel_rms 0.2801  KL 0.12194
+pos  14 tok    271  top1 ours   8917 ref   8917 ok  maxdiff 7.824  rel_rms 0.6038  KL 1.45293
+pos  15 tok    760  top1 ours  20438 ref  20438 ok  maxdiff 5.674  rel_rms 0.3788  KL 2.17746
+pos  16 tok   6092  top1 ours    314 ref    314 ok  maxdiff 3.358  rel_rms 0.3684  KL 0.19615
+pos  17 tok    314  top1 ours   2972 ref    345 MISMATCH  maxdiff 4.312  rel_rms 0.3188  KL 0.24896
+pos  18 tok   5061  top1 ours  46761 ref    633 MISMATCH  maxdiff 8.167  rel_rms 0.7721  KL 1.93104
+pos  19 tok    633  top1 ours    369 ref     11 MISMATCH  maxdiff 5.677  rel_rms 0.5753  KL 0.82499
+pos  20 tok  57908  top1 ours    369 ref     11 MISMATCH  maxdiff 3.660  rel_rms 0.3899  KL 0.18122
+pos  21 tok  22294  top1 ours    383 ref    383 ok  maxdiff 2.927  rel_rms 0.3184  KL 0.07704
+pos  22 tok   1332  top1 ours    279 ref    279 ok  maxdiff 4.004  rel_rms 0.3323  KL 0.25836
+pos  23 tok   1330  top1 ours  34343 ref  34343 ok  maxdiff 5.144  rel_rms 0.3381  KL 0.76983
+pos  24 tok  34343  top1 ours   3258 ref   3258 ok  maxdiff 3.627  rel_rms 0.3297  KL 0.43582
+pos  25 tok   3258  top1 ours     11 ref     11 ok  maxdiff 3.319  rel_rms 0.3646  KL 0.10291
+pos  26 tok     11  top1 ours   1332 ref    506 MISMATCH  maxdiff 4.879  rel_rms 0.4225  KL 0.78547
+pos  27 tok    321  top1 ours    279 ref    279 ok  maxdiff 4.118  rel_rms 0.2694  KL 0.21831
+pos  28 tok    364  top1 ours    220 ref  10476 MISMATCH  maxdiff 3.711  rel_rms 0.4016  KL 0.67657
+pos  29 tok   1379  top1 ours    314 ref    314 ok  maxdiff 4.398  rel_rms 0.3948  KL 0.13714
+pos  30 tok    314  top1 ours    279 ref   1141 MISMATCH  maxdiff 4.736  rel_rms 0.3729  KL 0.51200
+pos  31 tok   1141  top1 ours   3712 ref   3712 ok  maxdiff 3.543  rel_rms 0.3154  KL 0.05975
+pos  32 tok   3712  top1 ours     11 ref     11 ok  maxdiff 3.229  rel_rms 0.3629  KL 0.25767
+pos  33 tok    421  top1 ours    579 ref    579 ok  maxdiff 4.463  rel_rms 0.4557  KL 0.31083
+pos  34 tok   2029  top1 ours    369 ref    369 ok  maxdiff 4.856  rel_rms 0.6111  KL 0.29629
+pos  35 tok   6426  top1 ours   1141 ref   1141 ok  maxdiff 4.404  rel_rms 0.3920  KL 0.13743
+pos  36 tok   4156  top1 ours    883 ref     13 MISMATCH  maxdiff 5.400  rel_rms 0.4415  KL 0.46808
+pos  37 tok    883  top1 ours    279 ref    424 MISMATCH  maxdiff 3.119  rel_rms 0.3234  KL 0.19408
+pos  38 tok    424  top1 ours     13 ref     13 ok  maxdiff 3.868  rel_rms 0.4433  KL 0.03358
+pos  39 tok     13  top1 ours    198 ref    364 MISMATCH  maxdiff 4.320  rel_rms 0.3795  KL 0.79289
+pos  40 tok    733  top1 ours    279 ref    279 ok  maxdiff 5.652  rel_rms 0.5054  KL 1.30347
+pos  41 tok    279  top1 ours   5061 ref   5061 ok  maxdiff 12.095  rel_rms 0.5018  KL 3.99543
+pos  42 tok   4242  top1 ours  84673 ref  84673 ok  maxdiff 5.899  rel_rms 0.6762  KL 0.07807
+pos  43 tok  84673  top1 ours   9018 ref   9018 ok  maxdiff 3.420  rel_rms 0.2933  KL 0.01185
+pos  44 tok   9018  top1 ours     11 ref     11 ok  maxdiff 3.204  rel_rms 0.3216  KL 0.09025
+pos  45 tok    279  top1 ours   6092 ref   6092 ok  maxdiff 5.390  rel_rms 0.3661  KL 0.28985
+pos  46 tok  34343  top1 ours    998 ref   1801 MISMATCH  maxdiff 7.025  rel_rms 0.4193  KL 2.44436
+pos  47 tok  11354  top1 ours   6355 ref   6355 ok  maxdiff 5.322  rel_rms 0.3443  KL 1.20594
+SUMMARY: top1 agree 31/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.4143, mean KL 0.62810, worst maxdiff 12.095

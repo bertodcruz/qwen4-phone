@@ -1,0 +1,63 @@
+== CPU alone
+Q4R set8 13.0 GB/s
+== GPU alone
+R=4 G= 1 WG=128 q4  dot=1 N= 1 M= 55808 K=2048   12765 us/pass (wall  12939)  weights  5.04 GB/s    17.9 GOP/s  per-token 12764.8 us  relerr 1.3e-07
+== both
+CPU_START 6085.72
+Q4R set8 9.6 GB/s
+Q4R set8 9.4 GB/s
+CPU_END 6089.65
+T 6084.521 5.06 GB/s 12715 us/pass
+T 6084.625 5.04 GB/s 12754 us/pass
+T 6084.730 5.05 GB/s 12736 us/pass
+T 6084.831 5.12 GB/s 12558 us/pass
+T 6084.933 5.12 GB/s 12560 us/pass
+T 6085.035 5.10 GB/s 12615 us/pass
+T 6085.138 5.04 GB/s 12768 us/pass
+T 6085.245 4.91 GB/s 13100 us/pass
+T 6085.348 5.04 GB/s 12756 us/pass
+T 6085.465 4.49 GB/s 14303 us/pass
+T 6085.582 4.71 GB/s 13644 us/pass
+T 6085.694 4.73 GB/s 13584 us/pass
+T 6085.808 4.67 GB/s 13757 us/pass
+T 6085.925 4.55 GB/s 14117 us/pass
+T 6086.043 4.54 GB/s 14163 us/pass
+T 6086.161 4.53 GB/s 14200 us/pass
+T 6086.281 4.42 GB/s 14532 us/pass
+T 6086.399 4.42 GB/s 14549 us/pass
+T 6086.520 4.33 GB/s 14853 us/pass
+T 6086.641 4.32 GB/s 14888 us/pass
+T 6086.762 4.31 GB/s 14911 us/pass
+T 6086.883 4.32 GB/s 14886 us/pass
+T 6087.004 4.32 GB/s 14870 us/pass
+T 6087.124 4.32 GB/s 14876 us/pass
+T 6087.244 4.32 GB/s 14865 us/pass
+T 6087.364 4.33 GB/s 14861 us/pass
+T 6087.484 4.33 GB/s 14850 us/pass
+T 6087.604 4.33 GB/s 14844 us/pass
+T 6087.709 4.97 GB/s 12933 us/pass
+T 6087.817 4.84 GB/s 13276 us/pass
+T 6087.926 4.84 GB/s 13296 us/pass
+T 6088.034 4.83 GB/s 13309 us/pass
+T 6088.143 4.83 GB/s 13315 us/pass
+T 6088.256 4.64 GB/s 13850 us/pass
+T 6088.374 4.42 GB/s 14544 us/pass
+T 6088.494 4.33 GB/s 14845 us/pass
+T 6088.615 4.33 GB/s 14845 us/pass
+T 6088.736 4.31 GB/s 14923 us/pass
+T 6088.857 4.31 GB/s 14907 us/pass
+T 6088.978 4.31 GB/s 14906 us/pass
+T 6089.100 4.30 GB/s 14947 us/pass
+T 6089.226 4.15 GB/s 15482 us/pass
+T 6089.347 4.29 GB/s 14986 us/pass
+T 6089.469 4.31 GB/s 14925 us/pass
+T 6089.589 4.32 GB/s 14899 us/pass
+T 6089.695 4.91 GB/s 13087 us/pass
+T 6089.799 5.06 GB/s 12702 us/pass
+T 6089.902 5.06 GB/s 12695 us/pass
+T 6090.004 5.12 GB/s 12557 us/pass
+T 6090.110 4.95 GB/s 12999 us/pass
+T 6090.219 4.77 GB/s 13469 us/pass
+T 6090.323 5.05 GB/s 12731 us/pass
+T 6090.426 5.06 GB/s 12714 us/pass
+R=4 G= 1 WG=128 q4  dot=1 N= 1 M= 55808 K=2048   13910 us/pass (wall  14168)  weights  4.62 GB/s    16.4 GOP/s  per-token 13910.5 us  relerr 1.3e-07

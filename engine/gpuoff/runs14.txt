@@ -1,0 +1,2 @@
+### env GPUOFF_REPACK=1 VERB=1 ./bench check
+quiet after 0s, load 10.53 9.44 9.56, hugepages free 0

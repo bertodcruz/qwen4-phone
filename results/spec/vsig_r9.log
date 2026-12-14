@@ -1,0 +1,25 @@
+### r1 code1 vsig=on | skin 36595 bat 57%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 10.47s = 12.23 tok/s | 27 passes, 4.74 tok/pass 
+PROFHC calls/pass 81.0 norm 6.180 down 12.882 silu+q 0.703 post 18.398 ms/pass
+  md5 de6354fb
+### r1 code1 vsig=off | skin 37990 bat 57%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 10.65s = 12.02 tok/s | 27 passes, 4.74 tok/pass 
+PROFHC calls/pass 81.0 norm 6.099 down 12.627 silu+q 0.706 post 26.979 ms/pass
+  md5 de6354fb
+### r1 c8 vsig=on | skin 37963 bat 57%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 15.03s = 8.52 tok/s | 61 passes, 2.10 tok/pass 
+PROFHC calls/pass 81.0 norm 3.908 down 9.603 silu+q 0.404 post 13.260 ms/pass
+  md5 6f43f6e9
+### r1 c8 vsig=off | skin 37936 bat 57%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 15.13s = 8.46 tok/s | 61 passes, 2.10 tok/pass 
+PROFHC calls/pass 81.0 norm 3.907 down 9.380 silu+q 0.411 post 16.887 ms/pass
+  md5 6f43f6e9
+### r1 c1 vsig=on | skin 37926 bat 56%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 13.51s = 9.47 tok/s | 46 passes, 2.78 tok/pass 
+PROFHC calls/pass 81.0 norm 4.804 down 10.896 silu+q 0.515 post 15.608 ms/pass
+  md5 fff92151
+### r1 c1 vsig=off | skin 37960 bat 56%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 13.57s = 9.43 tok/s | 46 passes, 2.78 tok/pass 
+PROFHC calls/pass 81.0 norm 4.789 down 10.551 silu+q 0.520 post 20.703 ms/pass
+  md5 fff92151
+### r1 t3 vsig=on | skin 37953 bat 56%

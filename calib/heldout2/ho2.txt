@@ -1,0 +1,2014 @@
+# Author: Steven J. Bethard <steven.bethard@gmail.com>.
+# New maintainer as of 29 August 2019:  Raymond Hettinger <raymond.hettinger@gmail.com>
+
+"""Command-line parsing library
+
+This module is an optparse-inspired command-line parsing library that:
+
+    - handles both optional and positional arguments
+    - produces highly informative usage messages
+    - supports parsers that dispatch to sub-parsers
+
+The following is a simple usage example that sums integers from the
+command-line and writes the result to a file::
+
+    parser = argparse.ArgumentParser(
+        description='sum the integers at the command line')
+    parser.add_argument(
+        'integers', metavar='int', nargs='+', type=int,
+        help='an integer to be summed')
+    parser.add_argument(
+        '--log',
+        help='the file where the sum should be written')
+    args = parser.parse_args()
+    with (open(args.log, 'w') if args.log is not None
+          else contextlib.nullcontext(sys.stdout)) as log:
+        log.write('%s' % sum(args.integers))
+
+The module contains the following public classes:
+
+    - ArgumentParser -- The main entry point for command-line parsing. As the
+        example above shows, the add_argument() method is used to populate
+        the parser with actions for optional and positional arguments. Then
+        the parse_args() method is invoked to convert the args at the
+        command-line into an object with attributes.
+
+    - ArgumentError -- The exception raised by ArgumentParser objects when
+        there are errors with the parser's actions. Errors raised while
+        parsing the command-line are caught by ArgumentParser and emitted
+        as command-line messages.
+
+    - FileType -- A factory for defining types of files to be created. As the
+        example above shows, instances of FileType are typically passed as
+        the type= argument of add_argument() calls. Deprecated since
+        Python 3.14.
+
+    - Action -- The base class for parser actions. Typically actions are
+        selected by passing strings like 'store_true' or 'append_const' to
+        the action= argument of add_argument(). However, for greater
+        customization of ArgumentParser actions, subclasses of Action may
+        be defined and passed as the action= argument.
+
+    - HelpFormatter, RawDescriptionHelpFormatter, RawTextHelpFormatter,
+        ArgumentDefaultsHelpFormatter -- Formatter classes which
+        may be passed as the formatter_class= argument to the
+        ArgumentParser constructor. HelpFormatter is the default,
+        RawDescriptionHelpFormatter and RawTextHelpFormatter tell the parser
+        not to change the formatting for help text, and
+        ArgumentDefaultsHelpFormatter adds information about argument defaults
+        to the help.
+
+All other classes in this module are considered implementation details.
+(Also note that HelpFormatter and RawDescriptionHelpFormatter are only
+considered public as object names -- the API of the formatter objects is
+still considered an implementation detail.)
+"""
+
+__version__ = '1.1'
+__all__ = [
+    'ArgumentParser',
+    'ArgumentError',
+    'ArgumentTypeError',
+    'BooleanOptionalAction',
+    'FileType',
+    'HelpFormatter',
+    'ArgumentDefaultsHelpFormatter',
+    'RawDescriptionHelpFormatter',
+    'RawTextHelpFormatter',
+    'MetavarTypeHelpFormatter',
+    'Namespace',
+    'Action',
+    'ONE_OR_MORE',
+    'OPTIONAL',
+    'PARSER',
+    'REMAINDER',
+    'SUPPRESS',
+    'ZERO_OR_MORE',
+]
+
+
+import os as _os
+import re as _re
+import sys as _sys
+
+try:
+    from gettext import gettext as _, ngettext
+except ImportError:
+    def gettext(message):
+        return message
+    _ = gettext  # avoid the definition above looking like a translated string
+    del gettext
+    def ngettext(singular,plural,n):
+        if n == 1:
+            return singular
+        else:
+            return plural
+
+SUPPRESS = '==SUPPRESS=='
+
+OPTIONAL = '?'
+ZERO_OR_MORE = '*'
+ONE_OR_MORE = '+'
+PARSER = 'A...'
+REMAINDER = '...'
+_UNRECOGNIZED_ARGS_ATTR = '_unrecognized_args'
+
+# =============================
+# Utility functions and classes
+# =============================
+
+class _AttributeHolder(object):
+    """Abstract base class that provides __repr__.
+
+    The __repr__ method returns a string in the format::
+        ClassName(attr=name, attr=name, ...)
+    The attributes are determined either by a class-level attribute,
+    '_kwarg_names', or by inspecting the instance __dict__.
+    """
+
+    def __repr__(self):
+        type_name = type(self).__name__
+        arg_strings = []
+        star_args = {}
+        for arg in self._get_args():
+            arg_strings.append(repr(arg))
+        for name, value in self._get_kwargs():
+            if name.isidentifier():
+                arg_strings.append('%s=%r' % (name, value))
+            else:
+                star_args[name] = value
+        if star_args:
+            arg_strings.append('**%s' % repr(star_args))
+        return '%s(%s)' % (type_name, ', '.join(arg_strings))
+
+    def _get_kwargs(self):
+        return list(self.__dict__.items())
+
+    def _get_args(self):
+        return []
+
+
+def _copy_items(items):
+    if items is None:
+        return []
+    # The copy module is used only in the 'append' and 'append_const'
+    # actions, and it is needed only when the default value isn't a list.
+    # Delay its import for speeding up the common case.
+    if type(items) is list:
+        return items[:]
+    import copy
+    return copy.copy(items)
+
+
+def _identity(value):
+    return value
+
+
+# ===============
+# Formatting Help
+# ===============
+
+
+class HelpFormatter(object):
+    """Formatter for generating usage messages and argument help strings.
+
+    Only the name of this class is considered a public API. All the methods
+    provided by the class are considered an implementation detail.
+    """
+
+    def __init__(
+        self,
+        prog,
+        indent_increment=2,
+        max_help_position=24,
+        width=None,
+        color=True,
+    ):
+        # default setting fo
+
+rsync(1)				   User Commands				   rsync(1)
+
+NAME
+       rsync - a fast, versatile, local/remote file-copying tool
+
+SYNOPSIS
+       Local:
+	   rsync [OPTION...] SRC... [DEST]
+
+       Access via remote shell:
+	   Pull:
+	       rsync [OPTION...] [USER@]HOST:SRC... [DEST]
+	   Push:
+	       rsync [OPTION...] SRC... [USER@]HOST:DEST
+
+       Access via rsync daemon:
+	   Pull:
+	       rsync [OPTION...] [USER@]HOST::SRC... [DEST]
+	       rsync [OPTION...] rsync://[USER@]HOST[:PORT]/SRC... [DEST]
+	   Push:
+	       rsync [OPTION...] SRC... [USER@]HOST::DEST
+	       rsync [OPTION...] SRC... rsync://[USER@]HOST[:PORT]/DEST
+
+       Usages with just one SRC argument and no DEST argument will list the source files instead of
+       copying.
+
+       The  online version of this manpage (which includes cross-linking of topics) is available at
+       https://download.samba.org/pub/rsync/rsync.1.
+
+DESCRIPTION
+       Rsync is a fast and extraordinarily versatile file  copying  tool.   It	can  copy  locally,
+       to/from	another	 host  over  a remote shell, or to/from a remote rsync daemon.	It offers a
+       large number of options that control every aspect of its behavior and permit  very  flexible
+       specification  of  the set of files to be copied.  It is famous for its delta-transfer algo‐
+       rithm, which reduces the amount of data sent over the network by sending	 only  the  differ‐
+       ences  between  the source files and the existing files in the destination.  Rsync is widely
+       used for backups and mirroring and as an improved copy command for everyday use.
+
+       Rsync finds files that need to be transferred using a "quick check" algorithm  (by  default)
+       that looks for files that have changed in size or in last-modified time.	 Any changes in the
+       other  preserved	 attributes  (as requested by options) are made on the destination file di‐
+       rectly when the quick check indicates that the file's data does not need to be updated.
+
+       Some of the additional features of rsync are:
+
+       o      support for copying hard and soft links, devices, owners, groups, and permissions
+
+       o      exclude and exclude-from options similar to GNU tar
+
+       o      a CVS exclude mode for ignoring the same files that CVS would ignore
+
+       o      can use any transparent remote shell, including ssh or rsh
+
+       o      does not require super-user privileges
+
+       o      pipelining of file transfers to minimize latency costs
+
+       o      support for anonymous or authenticated rsync daemons (ideal for mirroring)
+
+GENERAL
+       Rsync copies files either to or from a remote host, or locally on the current host.  It does
+       not support copying files between two different remote hosts.
+
+       There are two different ways for rsync to contact a remote system: using a remote-shell pro‐
+       gram as the transport (such as ssh or rsh), or by contacting an rsync  daemon  directly	via
+       TCP.   The remote-shell transport is used whenever the source or destination path contains a
+       single colon (:) separator after a host	specification.	 In  this  case,  the  local  rsync
+       process	uses  the remote shell program to start an rsync process on the remote system.	The
+       two rsync processes then communicate via the remote shell program to accomplish the  desired
+       transfers.   In	this case, the files that are accessible on the remote system are those ac‐
+       cessible to the user ID under which the remote shell starts the remote rsync process.
+
+       Contacting an rsync daemon directly happens when the source or destination path	contains  a
+       double  colon  (::)  separator after a host specification, OR when an rsync:// URL is speci‐
+       fied.  In this case, the remote rsync daemon process will provide access	 only  to  specific
+       sets  of files, called modules, according to its configuration.	It is also possible to con‐
+       tact an rsync daemon via a remote-shell transport; see the USING RSYNC-DAEMON FEATURES VIA A
+       REMOTE-SHELL CONNECTION section for details.
+
+       As a special case, if a single source argument is specified without a destination, the files
+       are listed in an output format similar to "ls -l".
+
+       If neither the source or destination path specify a remote host,	 the  copy  occurs  locally
+       (see also the --list-only option).
+
+       Rsync  refers to the local side as the client and the remote side as the server.	 The server
+       is not to be confused with an rsync daemon.  A daemon is always a server, but a	server	can
+       be  either  a  daemon or a remote-shell spawned process.	 If the transfer is local, then the
+       rsync subprocess which receives the contents of the files being transferred is the server.
+
+SETUP
+       Most Linux distributions include rsync as a package that can be installed using the  package
+       manager.	  If  for  any reason you need to build and install rsync from source, see the file
+       README.md for installation instructions.
+
+       Once installed, you can use rsync to any machine that you can access via a remote shell,	 or
+       that  has  an rsync daemon available.  For remote transfers, rsync normally uses ssh for its
+       communications.	Alternatively, you can specify any remote shell you like, either  by  using
+       the -e command line option, or by setting the RSYNC_RSH environment variable.
+
+       Note that rsync must be installed on both the source and destination machines.
+
+USAGE
+       You  use rsync in a similar way to other file-copying commands such as cp and rcp.  You must
+       specify a source and a destination, one of which may be remote.
+
+       Perhaps the best way to explain the syntax is with some examples:
+
+	   rsync -t *.c foo:src/
+
+       This would transfer all files matching the pattern *.c from the current directory to the di‐
+       rectory src on the machine foo.	If any of the files already exist on the remote system then
+    
+
+Frequently Asked Questions about base-files
+===========================================
+
+* Questions about /etc/issue and /etc/debian_version:
+
+Q. I upgraded my system to the testing distribution and now my /etc/issue
+says "forky/sid". Should it not read "forky" or "testing"?
+
+Q. I upgraded my system to the unstable distribution and now my /etc/issue
+says "forky/sid". Should it not read "sid" or "unstable"?
+
+A. That would be nice, but it is not possible because of the way the
+testing distribution works. Packages uploaded for unstable reach
+testing after ten days, provided they are built for every released
+architecture, have no RC-bugs and their dependencies may be met in
+testing. You should consider the testing and unstable distributions as
+two sides of the same coin. Since the base-files package in testing
+was initially uploaded for unstable, the only sensible /etc/issue to
+have is one that is both valid for testing and unstable, hence
+"forky/sid" (or whatever is appropriate).
+
+Q. Why "forky/sid" and not "testing/unstable" as it used to be?
+
+A. The codename is a little bit more informative, as the meaning of
+"testing" changes over time.
+
+Q. Ok, but how do I know which distribution I'm running?
+
+A. If you are running testing or unstable, then /etc/debian_version is
+not a reliable way to know that anymore. Looking at the contents of
+your /etc/apt/sources.list file is probably a much better way.
+
+Q. There is a new point release and I've just upgraded my system.
+The /etc/debian_version file now says 13.x but /etc/issue still says 13.
+Is this ok?
+
+A. Yes. The release managers asked me not to touch /etc/issue, as that's
+a file which is often customized by the user. The /etc/debian_version file,
+on the other side, is updated at every point release, so that the exact
+Debian version is shown when used by tools like reportbug.
+
+* Other questions:
+
+Q. After upgrading my system recently, I noticed that some files from
+base-files do not match the ones which are installed on a fresh install
+of squeeze. Should I not be warned about that?
+
+A. Those files are configuration files, so they are completely under
+the control of the system admin. The files installed by base-files are
+just defaults. Changes in the default files are not important enough
+to warn the user, as it is also policy that prompting should be
+reduced to a minimum. This is also the reason they are not handled via
+dpkg's conffile mechanism.
+
+In either case, if you want to "upgrade" those files, just look at 
+The homepage of joblib with user documentation is located on:
+
+https://joblib.readthedocs.io
+
+Getting the latest code
+=======================
+
+To get the latest code using git, simply type::
+
+    git clone https://github.com/joblib/joblib.git
+
+If you don't have git installed, you can download a zip
+of the latest code: https://github.com/joblib/joblib/archive/refs/heads/main.zip
+
+Installing
+==========
+
+You can use `pip` to install joblib from any directory::
+
+    pip install joblib
+
+or install it in editable mode from the source directory::
+
+    pip install -e .
+
+Dependencies
+============
+
+- Joblib has no mandatory dependencies besides Python (supported versions are
+  3.9+).
+- Joblib has an optional dependency on Numpy (at least version 1.6.1) for array
+  manipulation.
+- Joblib includes its own vendored copy of
+  `loky <https://github.com/tomMoral/loky>`_ for process management.
+- Joblib can efficiently dump and load numpy arrays but does not require numpy
+  to be installed.
+- Joblib has an optional dependency on
+  `python-lz4 <https://pypi.python.org/pypi/lz4>`_ as a faster alternative to
+  zlib and gzip for compressed serialization.
+- Joblib has an optional dependency on psutil to mitigate memory leaks in
+  parallel worker processes.
+- Some examples require external dependencies such as pandas. See the
+  instructions in the `Building the docs`_ section for details.
+
+Workflow to contribute
+======================
+
+To contribute to joblib, first create an account on `github
+<https://github.com/>`_. Once this is done, fork the `joblib repository
+<https://github.com/joblib/joblib>`_ to have your own repository,
+clone it using ``git clone``. Make your changes in a branch of your clone, push
+them to your github account, test them locally, and when you are happy with
+them, send a pull request to the main repository.
+
+You can use `pre-commit <https://pre-commit.com/#install>`_ to run code style checks
+before each commit::
+
+    pip install pre-commit
+    pre-commit install
+
+pre-commit checks can be disabled for a single commit with::
+
+    git commit -n
+
+Running the test suite
+======================
+
+To run the test suite, you need the pytest (version >= 3) and coverage modules.
+Run the test suite using::
+
+    pytest joblib
+
+from the root of the project.
+
+Building the docs
+=================
+
+To build the docs you need to have sphinx (>=1.4) and some dependencies
+installed::
+
+    pip install -U -r .readthedocs-requirements.txt
+
+The docs can then be built with the fol
+Dash sources for Debian
+-----------------------
+
+The dash Debian package sources are available through git, and
+through 'apt-get source dash'.  Getting the sources through git
+should be preferred:
+
+    # apt-get install git  # if not yet done
+
+    $ git clone https://salsa.debian.org/debian/dash.git
+    $ cd dash
+
+After cloning the repository, you have checked out the debian/master
+branch, ready to be used by dpkg-buildpackage, e.g.
+
+    $ dpkg-buildpackage -i -uc -us
+
+If you want to make changes in the ./debian/ subdirectory, this is the
+correct branch to work on.  After making changes, document them in
+debian/changelog, and commit through 'git add' and 'git commit', or 'git
+commit -a', or similar.  If you think the changes should be incorporated
+into the standard Debian package, create the patch[es] through 'git
+format-patch', and send them to the Debian Bug Tracking System, e.g.
+
+    $ vi debian/rules
+    $ debchange -pi
+    $ git commit -a
+    $ git format-patch HEAD^
+
+This packa
+
+r width
+        if width is None:
+            import shutil
+            width = shutil.get_terminal_size().columns
+            width -= 2
+
+        self._set_color(color)
+        self._prog = prog
+        self._indent_increment = indent_increment
+        self._max_help_position = min(max_help_position,
+                                      max(width - 20, indent_increment * 2))
+        self._width = width
+
+        self._current_indent = 0
+        self._level = 0
+        self._action_max_length = 0
+
+        self._root_section = self._Section(self, None)
+        self._current_section = self._root_section
+
+        self._whitespace_matcher = _re.compile(r'\s+', _re.ASCII)
+        self._long_break_matcher = _re.compile(r'\n\n\n+')
+
+    def _set_color(self, color):
+        from _colorize import can_colorize, decolor, get_theme
+
+        if color and can_colorize():
+            self._theme = get_theme(force_color=True).argparse
+            self._decolor = decolor
+        else:
+            self._theme = get_theme(force_no_color=True).argparse
+            self._decolor = _identity
+
+    # ===============================
+    # Section and indentation methods
+    # ===============================
+
+    def _indent(self):
+        self._current_indent += self._indent_increment
+        self._level += 1
+
+    def _dedent(self):
+        self._current_indent -= self._indent_increment
+        assert self._current_indent >= 0, 'Indent decreased below 0.'
+        self._level -= 1
+
+    class _Section(object):
+
+        def __init__(self, formatter, parent, heading=None):
+            self.formatter = formatter
+            self.parent = parent
+            self.heading = heading
+            self.items = []
+
+        def format_help(self):
+            # format the indented section
+            if self.parent is not None:
+                self.formatter._indent()
+            join = self.formatter._join_parts
+            item_help = join([func(*args) for func, args in self.items])
+            if self.parent is not None:
+                self.formatter._dedent()
+
+            # return nothing if the section was empty
+            if not item_help:
+                return ''
+
+            # add the heading if the section was non-empty
+            if self.heading is not SUPPRESS and self.heading is not None:
+                current_indent = self.formatter._current_indent
+                heading_text = _('%(heading)s:') % dict(heading=self.heading)
+                t = self.formatter._theme
+                heading = (
+                    f'{" " * current_indent}'
+                    f'{t.heading}{heading_text}{t.reset}\n'
+                )
+            else:
+                heading = ''
+
+            # join the section-initial newline, the heading and the help
+            return join(['\n', heading, item_help, '\n'])
+
+    def _add_item(self, func, args):
+        self._current_section.items.append((func, args))
+
+    # ========================
+    # Message building methods
+    # ========================
+
+    def start_section(self, heading):
+        self._indent()
+        section = self._Section(self, self._current_section, heading)
+        self._add_item(section.format_help, [])
+        self._current_section = section
+
+    def end_section(self):
+        self._current_section = self._current_section.parent
+        self._dedent()
+
+    def add_text(self, text):
+        if text is not SUPPRESS and text is not None:
+            self._add_item(self._format_text, [text])
+
+    def add_usage(self, usage, actions, groups, prefix=None):
+        if usage is not SUPPRESS:
+            args = usage, actions, groups, prefix
+            self._add_item(self._format_usage, args)
+
+    def add_argument(self, action):
+        if action.help is not SUPPRESS:
+
+            # find all invocations
+            get_invocation = lambda x: self._decolor(self._format_action_invocation(x))
+            invocation_lengths = [len(get_invocation(action)) + self._current_indent]
+            for subaction in self._iter_indented_subactions(action):
+                invocation_lengths.append(len(get_invocation(subaction)) + self._current_indent)
+
+            # update the maximum item length
+            action_length = max(invocation_lengths)
+            self._action_max_length = max(self._action_max_length,
+                                          action_length)
+
+            # add the item to the list
+            self._add_item(self._format_action, [action])
+
+    def add_arguments(self, actions):
+        for action in actions:
+            self.add_argument(action)
+
+    # =======================
+    # Help-formatting methods
+    # =======================
+
+    def format_help(self):
+        help = self._root_section.format_help()
+        if help:
+            help = self._long_break_matcher.sub('\n\n', help)
+            help = help.strip('\n') + '\n'
+        return help
+
+    def _join_parts(self, part_strings):
+        return ''.join([part
+                        for part in part_strings
+                        if part and part is not SUPPRESS])
+
+    def _format_usage(self, usage, actions, groups, prefix):
+        t = self._theme
+
+        if prefix is None:
+            prefix = _('usage: ')
+
+        # if usage is specified, use that
+        if usage is not None:
+            usage = (
+                t.prog_extra
+                + usage
+                % {"prog": f"{t.prog}{self._prog}{t.reset}{t.prog_extra}"}
+                + t.reset
+            )
+
+        # if no optionals or positionals are available, usage is just prog
+        elif usage is None and not actions:
+            usage = f"{t.prog}{self._prog}{t.reset}"
+
+        # if optionals and positionals are available, calculate usage
+        elif usage is None:
+            prog = '%(prog)s' % dict(prog=self._prog)
+
+            parts, pos_start = self._get_actions_usage_parts(actions, groups)
+            # build full usage string
+            usage = ' '.join(filter(None, [prog, *parts]))
+
+            # wrap the usage parts i
+
+   the rsync remote-update protocol is used to update the file by sending only the	differences
+       in  the data.  Note that the expansion of wildcards on the command-line (*.c) into a list of
+       files is handled by the shell before it runs rsync and not by rsync  itself  (as	 for  other
+       Posix-style programs).
+
+	   rsync -avz foo:src/bar /data/tmp
+
+       This would recursively transfer all files from the directory src/bar on the machine foo into
+       the  /data/tmp/bar  directory  on  the  local machine.  The files are transferred in archive
+       mode, which ensures that symbolic links, devices, attributes, permissions, ownerships,  etc.
+       are preserved in the transfer.  Additionally, compression will be used to reduce the size of
+       data portions of the transfer.
+
+	   rsync -avz foo:src/bar/ /data/tmp
+
+       A  trailing slash on the source changes this behavior to avoid creating an additional direc‐
+       tory level at the destination.  You can think of a trailing / on a source as  meaning  "copy
+       the  contents  of  this	directory"  as opposed to "copy the directory by name", but in both
+       cases the attributes of the containing directory are transferred to the containing directory
+       on the destination.  In other words, each of the following commands copies the files in	the
+       same way, including their setting of the attributes of /dest/foo:
+
+	   rsync -av /src/foo /dest
+	   rsync -av /src/foo/ /dest/foo
+
+       Note  also  that	 host and module references don't require a trailing slash to copy the con‐
+       tents of the default directory.	For example, both of these copy the remote directory's con‐
+       tents into "/dest":
+
+	   rsync -av host: /dest
+	   rsync -av host::module /dest
+
+       You can also use rsync in local-only mode, where both the source and destination don't  have
+       a ':' in the name.  In this case it behaves like an improved copy command.
+
+       Finally, you can list all the (listable) modules available from a particular rsync daemon by
+       leaving off the module name:
+
+	   rsync somehost.mydomain.com::
+
+COPYING TO A DIFFERENT NAME
+       When  you  want	to copy a directory to a different name, use a trailing slash on the source
+       directory to put the contents of the directory into any destination directory you like:
+
+	   rsync -ai foo/ bar/
+
+       Rsync also has the ability to copy a single file to a  destination  file	 with  a  different
+       name.  The rules for this are:
+
+       o      The transfer list must consist of a single item (either a file or an empty directory)
+
+       o      The final element of the destination path must not exist as a directory
+
+       o      The destination path must not have been specified with a trailing slash
+
+       Under  those circumstances, rsync will use the specified destination path as the filename of
+       the destination (rather than constructing a filename using the last element  of	the  source
+       path).	It  is best to use this idiom only when copying a file, and to use the above trail‐
+       ing-slash idiom when copying a directory.
+
+       The following example copies the foo.c file as bar.c in the save	 directory  (assuming  that
+       bar.c isn't a directory):
+
+	   rsync -ai src/foo.c save/bar.c
+
+       The  single-item	 copy rule can give unexpected results if a wildcard pattern for the source
+       yields a single item, and the destination, though specified without a trailing slash, is in‐
+       tended to be a directory, but that directory  does  not	exist.	 For  example,	if  src/*.c
+       matches one file and save/dir doesn't exist, this will perhaps confusingly name the destina‐
+       tion file save/dir:
+
+	   rsync -ai src/*.c save/dir
+
+       To  prevent  such  an accident, either make sure the destination directory exists or specify
+       the destination path with a trailing slash:
+
+	   rsync -ai src/*.c save/dir/
+
+SORTED TRANSFER ORDER
+       Rsync always sorts the specified filenames into its internal transfer  list.   This  handles
+       the  merging  together of the contents of identically named directories and makes it easy to
+       remove duplicate filenames. It can, however, result in files being transferred in a  differ‐
+       ent order from that specified on the command-line.
+
+       If you need a particular file to be transferred prior to another, the only way to be guaran‐
+       teed  of	 that is to separate the files into different rsync calls.  If it is sufficient for
+       the destination files to appear at almost the same  time,  consider  using  --delay-updates,
+       which  doesn't affect the sorted transfer order, but does make the final file-updating phase
+       happen much more rapidly.
+
+SECURITY
+       Rsync is frequently run across a network and with elevated privileges, so it is worth think‐
+       ing about who you are trusting and with what.  This section is a practical  guide  for  safe
+       use;  the project's SECURITY.md describes the full threat model and the per-platform residu‐
+       als.
+
+   Use an authenticated, encrypted transport
+       A plain host:path transfer runs over your remote shell (ssh by default), which authenticates
+       the peer and encrypts the connection -- this is the safe default.  A direct  daemon  connec‐
+       tion  (host::module  or	rsync://)  is not encrypted and its authentication is comparatively
+       weak, so do not send sensitive data across an untrusted network.	 Instead tunnel it over ssh
+       (see USING RSYNC-DAEMON FEATURES VIA A REMOTE-SHELL CONNECTION)	or  wrap  it  in  TLS  with
+       rsync-ssl(1),  setting RSYNC_SSL_CA_CERT so that the server certificate's chain and hostname
+       are verified.  When you must supply a daemon password non-interactively, put it in a --pass‐
+       word-file that is readable only by you (mode 600) rather than on the command line.
+
+   Copying from an untrusted sending host
+       When receiving from a remote host, rsyn
+
+ge uses 3.0 (quilt) format, which means patches to the upstream
+sources are stored in debian/patches, and are automatically applied by
+dpkg-source and dpkg-buildpackage.
+
+If you want to make changes to the upstream dash sources, be aware that
+debian/master branch doesn't have patches applied to the upstream sources.
+Should you prefer working with git to manage patches rather than quilt,
+you need to fetch a branch with patches applied from dgit.
+
+    $ dgit fetch
+
+The dgit/sid branch holds patches on top of the current release version
+that is packaged for Debian unstable. For each release, there are
+two tags: debian/* for patches-unappliedn, archive/debian/* for
+patches-applied.
+
+After checking out the dgit/sid branch, make the desired changes
+to the upstream sources, and commit them.  To integrate the changes into
+the Debian package, extract these changes, and change to the debian/master
+branch.
+
+    $ git format-patch dgit/dgit/sid..dgit/sid
+    $ git checkout debian/master
+
+Now move the extracted patches into the debian/patches/ directory, add the
+patch to the debian/patches/series, add a meaningful message to
+debian/changelog, and commit the changes to the debian/master branch
+
+    $ mv *.patch debian/patches/
+    $ git add debian/patches
+    $ debchange -pi
+    $ git add debian/changelog
+    $ git commit
+
+Again, if you think the changes should be incorporated into the standard
+Debian package, create the patch[es] from the debian/master branch through
+'git format-patch', sen
+This directory tree holds version 1.8.0 of the m17n database.
+Copyright (C) 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012,
+  2013, 2014
+  National Institute of Advanced Industrial Science and Technology (AIST)
+  Registration Number H15PRO112
+Copyright (C) 2015-2024 Kenichi Handa <handa@gnu.org>
+See the end for copying conditions.
+
+----------------------------------------------------------------------
+## INSTALL ##
+
+(0) Prerequisite
+
+The make procedure requires "charmap" files.  The configure script
+cheks the directory /usr/share/i18n/charmaps which usually should be
+found on GNU/Linux system.
+
+If you don't have that directory, you must get the files from the
+source of glibc, and inform the configure script of the directory by
+the argument "--with-charmaps=DIR".
+
+If you have "wget", the script "./get-glibc.sh" is a convenient tool
+to download the source of glibc (2.3) and extract files in a directory
+where the configure script finds automatically, thus no need of
+"--with-charmaps=DIR" argument.
+
+Please note that /usr/share/i18n/charmaps may contain incomplete
+GB18030.gz (e.g. /xfe/xa0.. /xfe/xfe are not mapped).  In that case,
+you need the newer glibc source (glibc-2.3) by using "./get-glibc.sh".
+
+(1) Installation from CVS working directory.
+
+Just after you checked out or updated this package, run the script
+"./bootstrap.sh", then follows (2).
+
+(2) Installation from a tar ball.
+
+% ./configure
+% make
+% make install
+
+----------------------------------------------------------------------
+## Files and directories ##
+
+mdb.dir -- defining database files
+FLT/ -- directory containing font layout table (*.flt)
+LANGDATA/ -- directory containing language names data (*.lnm)
+MIM/ -- directory containing input methdos (*.mim)
+icons/ -- directory containing icon files of input methdos (*.png)
+po/ -- directory containing localized messages of input methods
+*.map -- Charaset set mapping tables
+
+----------------------------------------------------------------------
+## Thanks ##
+
+We appreciate all contributers (see the section "Contributed files"
+below) improving the m17n library.  We also appreciate Harshula
+Jayasuriya helping this project in various aspects (setting up
+Savannah infrastructure, advising on GIT, appropriate suggestions,
+etc).
+
+----------------------------------------------------------------------
+## Copyright information ##
+
+Most files in this package are copyrighted by AIST as below;
+exceptions are listed in the file AUTHORS.
+
+Copyright (C) 2003
+# Dex
+
+Dex provides Future-based programming for GLib-based applications.
+
+It both integrates with and brings new features for application and library
+authors who want to structure concurrent code in an easy to manage way.
+
+Dex also provides Fibers which allow writing synchronous looking code in C
+that uses asynchronous and future-based APIs.
+
+Dex is licensed as LGPL-2.1+.
+
+## Documentation
+
+You can find
+[documentation for Dex](https://gnome.pages.gitlab.gnome.org/libdex/libdex-1/index.html)
+updated as part of the CI pipeline.
+
+## Building
+
+Dex requires GLib 2.68 or newer but can likely be ported to older versions.
+For those interested, you can add missing API to `dex-compat-private.h`.
+
+Some examples require additional libraries but will not be compiled if the
+libraries are unavailable while building.
+
+Use Meson to build the project.
+
+```sh
+$ cd libdex/
+$ meson setup build . --prefix=/usr
+$ cd build/
+$ ninja
+$ ninja test
+```
+
+You can build for Windows using mingw which is easy on Fedora Linux, or
+using Visual Studio 2022 17.5 or later, or with `clang-cl`. Building with
+Visual Studio or `clang-cl` would involve using a Visual Studio command
+prompt and running something like what is done on UNIX platforms above,
+and setting the envvars `CC` and `CXX` to point to `clang-cl` if needed.
+
+```sh
+$ sudo dnf install mingw64-gcc mingw64-glib2
+$ cd libdex/
+$ meson setup build-win64 . --cross-file=/usr/share/mingw/toolchain-mingw64.meson
+$ cd build/
+$ ninja
+
+# You can test using wine, but will need access to libraries
+$ cd /usr/x86_64-w64-mingw32/sys-root/mingw/bin/
+$ wine $builddir/examples/tcp-echo.exe
+```
+
+## Supported Platforms
+
+ * Linux
+ * macOS
+ * FreeBSD
+ * Windows
+ * Illumos
+
+## Library Versioning
+
+Libdex follows a somewhat modern library scheme of GNOME libraries.
+Before libdex 1.0, an odd semantic minor number indicated unstable releases.
+From 1.0 on, the minor number does not have such meaning.
+The micro number now indicates alpha, beta, and rc for release-candi
+
+f it's too long
+            text_width = self._width - self._current_indent
+            if len(prefix) + len(self._decolor(usage)) > text_width:
+
+                # break usage into wrappable parts
+                opt_parts = parts[:pos_start]
+                pos_parts = parts[pos_start:]
+
+                # helper for wrapping lines
+                def get_lines(parts, indent, prefix=None):
+                    lines = []
+                    line = []
+                    indent_length = len(indent)
+                    if prefix is not None:
+                        line_len = len(prefix) - 1
+                    else:
+                        line_len = indent_length - 1
+                    for part in parts:
+                        part_len = len(self._decolor(part))
+                        if line_len + 1 + part_len > text_width and line:
+                            lines.append(indent + ' '.join(line))
+                            line = []
+                            line_len = indent_length - 1
+                        line.append(part)
+                        line_len += part_len + 1
+                    if line:
+                        lines.append(indent + ' '.join(line))
+                    if prefix is not None:
+                        lines[0] = lines[0][indent_length:]
+                    return lines
+
+                # if prog is short, follow it with optionals or positionals
+                prog_len = len(self._decolor(prog))
+                if len(prefix) + prog_len <= 0.75 * text_width:
+                    indent = ' ' * (len(prefix) + prog_len + 1)
+                    if opt_parts:
+                        lines = get_lines([prog] + opt_parts, indent, prefix)
+                        lines.extend(get_lines(pos_parts, indent))
+                    elif pos_parts:
+                        lines = get_lines([prog] + pos_parts, indent, prefix)
+                    else:
+                        lines = [prog]
+
+                # if prog is long, put it on its own liner"""HTTP/1.1 client library
+
+<intro stuff goes here>
+<other stuff, too>
+
+HTTPConnection goes through a number of "states", which define when a client
+may legally make another request or fetch the response for a particular
+request. This diagram details these state transitions:
+
+    (null)
+      |
+      | HTTPConnection()
+      v
+    Idle
+      |
+      | putrequest()
+      v
+    Request-started
+      |
+      | ( putheader() )*  endheaders()
+      v
+    Request-sent
+      |\_____________________________
+      |                              | getresponse() raises
+      | response = getresponse()     | ConnectionError
+      v                              v
+    Unread-response                Idle
+    [Response-headers-read]
+      |\____________________
+      |                     |
+      | response.read()     | putrequest()
+      v                     v
+    Idle                  Req-started-unread-response
+                     ______/|
+                   /        |
+   response.read() |        | ( putheader() )*  endheaders()
+                   v        v
+       Request-started    Req-sent-unread-response
+                            |
+                            | response.read()
+                            v
+                          Request-sent
+
+This diagram presents the following rules:
+  -- a second request may not be started until {response-headers-read}
+  -- a response [object] cannot be retrieved until {request-sent}
+  -- there is no differentiation between an unread response body and a
+     partially read response body
+
+Note: this enforcement is applied by the HTTPConnection class. The
+      HTTPResponse class does not enforce this state machine, which
+      implies sophisticated clients may accelerate the request/response
+      pipeline. Caution should be taken, though: accelerating the states
+      beyond the above pattern may imply knowledge of the server's
+      connection-close behavior for certain requests. For example, it
+      is impossible to tell whether the server will close the connection
+      UNTIL the response headers have been read; this means that further
+      requests cannot be placed into the pipeline until it is known that
+      the server will NOT be closing the connection.
+
+Logical State                  __state            __response
+-------------                  -------            ----------
+Idle                           _CS_IDLE           None
+Request-started                _CS_REQ_STARTED    None
+Request-sent                   _CS_REQ_SENT       None
+Unread-response                _CS_IDLE           <response_class>
+Req-started-unread-response    _CS_REQ_STARTED    <response_class>
+Req-sent-unread-response       _CS_REQ_SENT       <response_class>
+"""
+
+import email.parser
+import email.message
+import errno
+import http
+import io
+import re
+import socket
+import sys
+import collections.abc
+from urllib.parse import urlsplit
+
+# HTTPMessage, parse_headers(), and the HTTP status code constants are
+# intentionally omitted for simplicity
+__all__ = ["HTTPResponse", "HTTPConnection",
+           "HTTPException", "NotConnected", "UnknownProtocol",
+           "UnknownTransferEncoding", "UnimplementedFileMode",
+           "IncompleteRead", "InvalidURL", "ImproperConnectionState",
+           "CannotSendRequest", "CannotSendHeader", "ResponseNotReady",
+           "BadStatusLine", "LineTooLong", "RemoteDisconnected", "error",
+           "responses"]
+
+HTTP_PORT = 80
+HTTPS_PORT = 443
+
+_UNKNOWN = 'UNKNOWN'
+
+# connection states
+_CS_IDLE = 'Idle'
+_CS_REQ_STARTED = 'Request-started'
+_CS_REQ_SENT = 'Request-sent'
+
+
+# hack to maintain backwards compatibility
+globals().update(http.HTTPStatus.__members__)
+
+# another hack to maintain backwards compatibility
+# Mapping status codes to official W3C names
+responses = {v: v.phrase for v in http.HTTPStatus.__members__.values()}
+
+# maximal line length when calling readline().
+_MAXLINE = 65536
+_MAXHEADERS = 100
+
+# Data larger than this will be read in chunks, to prevent extreme
+# overal
+
+c takes steps to ensure that a corrupted	or  compro‐
+       mised  remote  rsync  process can't cause the local rsync process to access files beyond the
+       bounds of what was requested.  Rsync ensures that the list of files being transferred  stays
+       within  the requested tree, and will abort when a file list contains an absolute or relative
+       path that tries to escape the top of the transfer.  It also verifies that  no  extra  source
+       arguments  were	added  to  the transfer and that the file list obeys the exclude rules that
+       were sent to the sender.
+
+       For those who want to be extra careful, it is safest to copy untrusted remote files  into  a
+       dedicated destination directory.	 For example, instead of copying into your home directory:
+
+	   rsync -aiv host1:dir1 ~
+
+       dedicate a "host1-files" directory to the remote content:
+
+	   rsync -aiv host1:dir1 ~/host1-files
+
+       See the --trust-sender option for additional details.
+
+   Copying between case-preserving and case-insensitive filesystems
+       Copying from case-preserving to case-insensitive filesystems requires caution, because it is
+       possible	 for  the  name	 of a symbolic link to overlap with the name of a file or directory
+       once the case distinctions are removed, which can cause potentially dangerous  results  such
+       as  files  being	 written  outside the destination directory hierarchy.	If you must perform
+       such a copy, either disable symlinks via --no-links or enable the munging  of  symlinks	via
+       --munge-links (and make sure you use the right local or remote option).	This does not, how‐
+       ever,  ensure that you get a full copy of all the files (since that may not be possible when
+       the names overlap); a potentially better solution is to build a safe list of  filenames	and
+       pass it to --files-from.
+
+   Symbolic links
+       A malicious sender can include symlinks that point SSH(1)				       General Commands Manual				     SSH(1)
+
+NAME
+       ssh — OpenSSH remote login client
+
+SYNOPSIS
+       ssh  [-46AaCfGgKkMNnqsTtVvXxYy]	[-B  bind_interface]  [-b  bind_address]  [-c  cipher_spec]
+	   [-D [bind_address:]port] [-E log_file] [-e  escape_char]  [-F  configfile]  [-I  pkcs11]
+	   [-i	 identity_file]	 [-J  destination]  [-L	 address]  [-l	login_name]  [-m  mac_spec]
+	   [-O ctl_cmd] [-o option] [-P tag] [-p port] [-R address] [-S	 ctl_path]  [-W	 host:port]
+	   [-w local_tun[:remote_tun]] destination [command [argument ...]]
+       ssh [-Q query_option]
+
+DESCRIPTION
+       ssh  (SSH  client) is a program for logging into a remote machine and for executing commands
+       on a remote machine.  It is intended to provide secure encrypted communications between	two
+       untrusted  hosts	 over  an  insecure  network.	X11  connections,  arbitrary  TCP ports and
+       Unix-domain sockets can also be forwarded over the secure channel.
+
+       ssh connects and logs into the specified destination,  which  may  be  specified	 as  either
+       [user@]hostname	or  a  URI  of	the form ssh://[user@]hostname[:port].	The user must prove
+       their identity to the remote machine using one of several methods (see below).
+
+       If a command is specified, it will be executed on the remote host instead of a login  shell.
+       A  complete  command  line may be specified as command, or it may have additional arguments.
+       If supplied, the arguments will be appended to the command, separated by spaces,	 before	 it
+       is sent to the server to be executed.
+
+       The options are as follows:
+
+       -4      Forces ssh to use IPv4 addresses only.
+
+       -6      Forces ssh to use IPv6 addresses only.
+
+       -A      Enables forwarding of connections from an authentication agent such as ssh-agent(1).
+	       This can also be specified on a per-host basis in a configuration file.
+
+	       Agent  forwarding  should be enabled with caution.  Users with the ability to bypass
+	       file permissions on the remote host (for the agent's Unix-domain socket) can  access
+	       the local agent through the forwarded connection.  An attacker cannot obtain key ma‐
+	       terial  from  the agent, however they can perform operations on the keys that enable
+	       them to authenticate using the identities loaded into the agent.	 A  safer  alterna‐
+	       tive may be to use a jump host (see -J).
+
+       -a      Disables forwarding of the authentication agent connection.
+
+       -B bind_interface
+	       Bind  to	 the address of bind_interface before attempting to connect to the destina‐
+	       tion host.  This is only useful on systems with more than one address.
+
+       -b bind_address
+	       Use bind_address on the local machine as the source address of the connection.  Only
+	       useful on systems with more than one address.
+
+       -C      Requests compression of all data (including stdin, stdout, stderr, and data for for‐
+	       warded X11, TCP and Unix-domain connections).  The compression algorithm is the same
+	       used by gzip(1).	 Compression is desirable on modem lines  and  other  slow  connec‐
+	       tions,  but  will  only slow down things on fast networks.  The default value can be
+	       set on a host-by-host basis in the configuration files; see the	Compression  option
+	       in ssh_config(5).
+
+       -c cipher_spec
+	       Selects	the  cipher  specification  for	 encrypting  the session.  cipher_spec is a
+	       comma-separated list of ciphers listed in order of preference.  See the Ciphers key‐
+	       word in ssh_config(5) for more information.
+
+       -D [bind_address:]port
+	       Specifies a local “dynamic” application-level port forwarding.  This works by  allo‐
+	       cating  a socket to listen to port on the local side, optionally bound to the speci‐
+	       fied bind_address.  Whenever a connection is made to this port,	the  connection	 is
+	       forwarded  over the secure channel, and the application protocol is then used to 
+
+dates.
+
+## More Information
+
+You can read about why this is being created and what led to it over the
+past two decades of contributing to GNOME and GTK.
+
+ * https://blogs.gnome.org/chergert/2022/11/24/concurrency-parallelism-i-o-scheduling-thread-pooling-and-work-stealing/
+ * https://blogs.gnome.org/chergert/2022/12/13/threading-fibers/
+ * https://blogs.gnome.org/chergert/2022/12/16/dex-examples-and-windows-support/
+
+## Projects using Libdex
+
+These projects may serve as inspiration for how to use Li
+-- $MawkId: README,v 1.7 2023/02/16 00:19:21 tom Exp $
+-- vile:txtmode fc=78
+
+mawk -- an implementation of new/posix awk
+version 1.3.4
+
+Generic installation instructions are in file INSTALL.
+This file gives more specific information.
+
+Send bug reports, comments, questions, etc. to 
+
+	Thomas E. Dickey <dickey@invisible-island.net>
+	https://invisible-island.net/mawk/
+
+-------------------------------------------------------------------------------
+
+Portability:
+-----------
+
+	This program builds/runs on several POSIX-style platforms.
+	It has been recently tested for these:
+
+	AIX (5.1 and 5.3, using cc and gcc)
+	Cygwin (1.5.21 on Windows/XP)
+	FreeBSD (6.0)
+	HPUX (10.20, 11.00, 11.11 and 11.23, using cc and gcc)
+	IRIX64 (using cc and gcc)
+	Linux (several flavors, using gcc and icc)
+	MinGW/MSYS (on Windows/XP)
+	OpenBSD (4.1)
+	Solaris (2.6 to 10, using cc and gcc)
+	Tru64 (4.0D and 5.1, using cc and gcc)
+
+Options:
+-------
+
+	The configure script has these application-specific options:
+
+	--disable-echo          display "compiling" commands
+
+		Show "compiling foo.c" rather than the full compiler and
+		options.  Those are clutter useful only to a developer. 
+		Developers focus on compiler warnings anyway.
+
+	--enable-warnings       test: turn on gcc compiler warnings
+
+		This turns on the usual gcc compiler warnings needed to
+		do useful development.  If you happen to be using the
+		Intel compiler icc, it does the right thing for that.
+
+	--with-builtin-regex    use mawk's own regular-expressions engine
+
+		Normally mawk's configure script uses the built-in regular
+		expressions.  The choice of default is based on where the
+		greatest lossage occurs.  More scripts use gawk's
+		null-character extension than use POSIX brace expressions.  If
+		your needs are different, build mawk using an external library.
+
+Limitations:
+-----------
+
+	mawk 1.3.3 was developed to correspond with a POSIX draft.  POSIX
+	continued, and incorporated some of mawk's extensions as features. 
+	The 1.3.4 release fills in the major areas in which POSIX grew past
+	the mawk 1.3.3 implementation.
+
+	mawk's built-in regular expression engine does not yet support brace
+	expressions, e.g.,
+
+		/a{,4}/
+
+	Use an external regular expression library if you require brace
+	expressions.  Aside from that, mawk's built-in regular expressions
+	provide POSIX functionality.
+
+	Using an external regular expression library means that mawk cannot
+	match expressions containing the null character.  That is a
+	nonstandard feature 
+zsh-syntax-highlighting
+=======================
+
+**[Fish shell][fish]-like syntax highlighting for [Zsh][zsh].**
+
+*Requirements: zsh 4.3.11+.*
+
+[fish]: https://fishshell.com/
+[zsh]: https://www.zsh.org/
+
+This package provides syntax highlighting for the shell zsh.  It enables
+highlighting of commands whilst they are typed at a zsh prompt into an
+interactive terminal.  This helps in reviewing commands before running
+them, particularly in catching syntax errors.
+
+Some examples:
+
+Before: [![Screenshot #1.1](images/before1-smaller.png)](images/before1.png)
+<br/>
+After:&nbsp; [![Screenshot #1.2](images/after1-smaller.png)](images/after1.png)
+
+Before: [![Screenshot #2.1](images/before2-smaller.png)](images/before2.png)
+<br/>
+After:&nbsp; [![Screenshot #2.2](images/after2-smaller.png)](images/after2.png)
+
+Before: [![Screenshot #3.1](images/before3-smaller.png)](images/before3.png)
+<br/>
+After:&nbsp; [![Screenshot #3.2](images/after3-smaller.png)](images/after3.png)
+
+Before: [![Screenshot #4.1](images/before4-smaller.png)](images/before4-smaller.png)
+<br/>
+After:&nbsp; [![Screenshot #4.2](images/after4-smaller.png)](images/after4-smaller.png)
+
+
+
+How to install
+--------------
+
+See [INSTALL.md](INSTALL.md).
+
+
+FAQ
+---
+
+### Why must `zsh-syntax-highlighting.zsh` be sourced at the end of the `.zshrc` file?
+
+zsh-syntax-highlighting works by hooking into the Zsh Line Editor (ZLE) and
+computing syntax highlighting for the command-line buffer as it stands at the
+time z-sy-h's hook is invoked.
+
+In zsh 5.2 and older,
+`zsh-syntax-highlighting.zsh` hooks into ZLE by wrapping ZLE widgets.  It must
+be sourced after all custom widgets have been created (i.e., after all `zle -N`
+calls and after running `compinit`) in order to be able to wrap all of them.
+Widgets created after z-sy-h is sourced will work, but will not update the
+syntax highlighting.
+
+In zsh newer than 5.8 (not including 5.8 itself),
+zsh-syntax-highlighting uses the `add-zle-hook-widget` facility to install
+a `zle-line-pre-redraw` hook.  Hooks are run in order of registration,
+therefore, z-sy-h must be sourced (and register its hook) after anything else
+that adds hooks that modify the command-line buffer.
+
+### Does syntax highlighting work during incremental history search?
+
+Highlighting the command line during an incremental history search (by default bound to
+to <kbd>Ctrl+R</kbd> in zsh's emacs keymap) requires zsh 5.4 or newer.
+
+Under zsh versions older than 5.4, the zsh-default [underlining][zshzle-Character-Hig
+[![Actions Status: MinGW](https://github.com/ruby/ruby/workflows/MinGW/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"MinGW")
+[![Actions Status: RJIT](https://github.com/ruby/ruby/workflows/RJIT/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"RJIT")
+[![Actions Status: Ubuntu](https://github.com/ruby/ruby/workflows/Ubuntu/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"Ubuntu")
+[![Actions Status: Windows](https://github.com/ruby/rub
+
+location.
+_MIN_READ_BUF_SIZE = 1 << 20
+
+
+# Header name/value ABNF (http://tools.ietf.org/html/rfc7230#section-3.2)
+#
+# VCHAR          = %x21-7E
+# obs-text       = %x80-FF
+# header-field   = field-name ":" OWS field-value OWS
+# field-name     = token
+# field-value    = *( field-content / obs-fold )
+# field-content  = field-vchar [ 1*( SP / HTAB ) field-vchar ]
+# field-vchar    = VCHAR / obs-text
+#
+# obs-fold       = CRLF 1*( SP / HTAB )
+#                ; obsolete line folding
+#                ; see Section 3.2.4
+
+# token          = 1*tchar
+#
+# tchar          = "!" / "#" / "$" / "%" / "&" / "'" / "*"
+#                / "+" / "-" / "." / "^" / "_" / "`" / "|" / "~"
+#                / DIGIT / ALPHA
+#                ; any VCHAR, except delimiters
+#
+# VCHAR defined in http://tools.ietf.org/html/rfc5234#appendix-B.1
+
+# the patterns for both name and value are more lenient than RFC
+# definitions to allow for backwards compatibility
+_is_legal_header_name = re.compile(rb'[^:\s][^:\r\n]*').fullmatch
+_is_illegal_header_value = re.compile(rb'\n(?![ \t])|\r(?![ \t\n])').search
+
+# These characters are not allowed within HTTP URL paths.
+#  See https://tools.ietf.org/html/rfc3986#section-3.3 and the
+#  https://tools.ietf.org/html/rfc3986#appendix-A pchar definition.
+# Prevents CVE-2019-9740.  Includes control characters such as \r\n.
+# We don't restrict chars above \x7f as putrequest() limits us to ASCII.
+_contains_disallowed_url_pchar_re = re.compile('[\x00-\x20\x7f]')
+# Arguably only these _should_ allowed:
+#  _is_allowed_url_pchars_re = re.compile(r"^[/!$&'()*+,;=:@%a-zA-Z0-9._~-]+$")
+# We are more lenient for assumed real world compatibility purposes.
+
+# These characters are not allowed within HTTP method names
+# to prevent http header injection.
+_contains_disallowed_method_pchar_re = re.compile('[\x00-\x1f]')
+
+# We always set the Content-Length header for these methods because some
+# servers will otherwise respond with a 411
+_METHODS_EXPECTING_BODY = {'PATCH', 'POST', 'PUT'}
+
+
+def _encode(data, name='data'):
+    """Call data.encode("latin-1") but show a better error message."""
+    try:
+        return data.encode("latin-1")
+    except UnicodeEncodeError as err:
+        raise UnicodeEncodeError(
+            err.encoding,
+            err.object,
+            err.start,
+            err.end,
+            "%s (%.20r) is not valid Latin-1. Use %s.encode('utf-8') "
+            "if you want to send it encoded in UTF-8." %
+            (name.title(), data[err.start:err.end], name)) from None
+
+def _strip_ipv6_iface(enc_name: bytes) -> bytes:
+    """Remove interface scope from IPv6 address."""
+    enc_name, percent, _ = enc_name.partition(b"%")
+    if percent:
+        assert enc_name.startswith(b'['), enc_name
+        enc_name += b']'
+    return enc_name
+
+class HTTPMessage(email.message.Message):
+    # XXX The only usage of this method is in
+    # http.server.CGIHTTPRequestHandler.  Maybe move the code there so
+    # that it doesn't need to be part of the public API.  The API has
+    # never been defined so this could cause backwards compatibility
+    # issues.
+
+    def getallmatchingheaders(self, name):
+        """Find all header lines matching a given header name.
+
+        Look through the list of headers and find all lines matching a given
+        header name (and their continuation lines).  A list of the lines is
+        returned, without interpretation.  If the header does not occur, an
+        empty list is returned.  If the header occurs multiple times, all
+        occurrences are returned.  Case is not important in the header name.
+
+        """
+        name = name.lower() + ':'
+        n = len(name)
+        lst = []
+        hit = 0
+        for line in self.keys():
+            if line[:n].lower() == name:
+                hit = 1
+            elif not line[:1].isspace():
+                hit = 0
+            if hit:
+                lst.append(line)
+        return lst
+
+def _read_headers(fp):
+    """Reads potential header lines into a list from a file pointer.
+
+    Length of line is limited by _MAXLINE, and number of
+    headers is limited by _MAXHEADERS.
+    """
+    headers = []
+    while True:
+        line = fp.readline(_MAXLINE + 1)
+        if len(line) > _MAXLINE:
+            raise LineTooLong("header line")
+        headers.append(line)
+        if len(headers) > _MAXHEADERS:
+            raise HTTPException("got more than %d headers" % _MAXHEADERS)
+        if line in (b'\r\n', b'\n', b''):
+            break
+    return headers
+
+def _parse_header_lines(header_lines, _class=HTTPMessage):
+    """
+    Parses only RFC 5322 headers from header lines.
+
+    email Parser wants to see strings rather than bytes.
+    But a TextIOWrapper around self.rfile would buffer too many bytes
+    from the stream, bytes which we later need to read as bytes.
+    So we read the correct bytes here, as bytes, for email Parser
+    to parse.
+
+    """
+    hstring = b''.join(header_lines).decode('iso-8859-1')
+    return email.parser.Parser(_class=_class).parsestr(hstring)
+
+def parse_headers(fp, _class=HTTPMessage):
+    """Parses only RFC 5322 headers from a file pointer."""
+
+    headers = _read_headers(fp)
+    return _parse_header_lines(headers, _class)
+
+
+class HTTPResponse(io.BufferedIOBase):
+
+    # See RFC 2616 sec 19.6 and RFC 1945 sec 6 for details.
+
+    # The bytes from the socket object are iso-8859-1 strings.
+    # See RFC 2616 sec 2.2 which notes an exception for MIME-encoded
+    # text following RFC 2047.  The basic status line parsing only
+    # accepts iso-8859-1.
+
+    def __init__(self, sock, debuglevel=0, method=None, url=None):
+        # If the response includes a content-length header, we need to
+        # make sure that the client doesn't read more than the
+        # specified number of bytes.  If it does, it will block until
+        # the server times out and closes the connection.  This will
+        # happen if a self.fp.read() is done (without a size) whether
+        # self.fp is buffered or not.  So, no self.fp.read() by
+
+de‐
+	       termine where to connect to from the  remote  machine.	Currently  the	SOCKS4	and
+	       SOCKS5  protocols  are supported, and ssh will act as a SOCKS server.  Only root can
+	       forward privileged ports.  Dynamic port forwardings can also  be	 specified  in	the
+	       configuration file.
+
+	       IPv6  addresses	can be specified by enclosing the address in square brackets.  Only
+	       the superuser can forward privileged ports.  By default, the local port is bound	 in
+	       accordance  with the GatewayPorts setting.  However, an explicit bind_address may be
+	       used to bind the connection to a specific address.  The bind_address of	“localhost”
+	       indicates  that	the  listening port be bound for local use only, while an empty ad‐
+	       dress or ‘*’ indicates that the port should be available from all interfaces.
+
+       -E log_file
+	       Append debug logs to log_file instead of standard error.
+
+       -e escape_char
+	       Sets the escape character for sessions with a pty (default: ‘~’).  The escape  char‐
+	       acter  is only recognized at the beginning of a line.  The escape character followed
+	       by a dot (‘.’) closes the connection; followed by control-Z suspends the connection;
+	       and followed by itself sends the escape character once.	Setting	 the  character	 to
+	       “none” disables any escapes and makes the session fully transparent.
+
+       -F configfile
+	       Specifies  an  alternative  per-user configuration file.	 If a configuration file is
+	       given on the command line, the system-wide configuration file  (/etc/ssh/ssh_config)
+	       will  be ignored.  The default for the per-user configuration file is ~/.ssh/config.
+	       If set to “none”, no configuration files will be read.
+
+       -f      Requests ssh to go to background just before command execution.	This is	 useful	 if
+	       ssh is going to ask for passwords or passphrases, but the user wants it in the back‐
+	       ground.	 This  implies	-n.   The recommended way to start X11 programs at a remote
+	       site is with something like ssh -f host xterm.
+
+	       If the ExitOnForwardFailure configuration option is set	to  “yes”,  then  a  client
+	       started	with  -f  will	wait for all remote port forwards to be successfully estab‐
+	       lished before placing itself  in	 the  background.   Refer  to  the  description	 of
+	       ForkAfterAuthentication in ssh_config(5) for details.
+
+       -G      Causes  ssh  to	print  its configuration after evaluating Host and Match blocks and
+	       exit.
+
+       -g      Allows remote hosts to connect to local forwarded ports.	 If used on  a	multiplexed
+	       connection, then this option must be specified on the master process.
+
+       -I pkcs11
+	       Specify	the PKCS#11 shared library ssh should use to communicate with a PKCS#11 to‐
+	       ken providing keys for user authentication.
+
+       -i identity_file
+	       Selects a file from which the identity (private key) for public	key  authentication
+	       is  read.   You	can also specify a public key file to use the corresponding private
+	       key that is loaded in ssh-agent(1) when the private key file is not present locally.
+	       The default is ~/.ssh/id_rsa, ~/.ssh/id_ecdsa, ~/.ssh/id_ecdsa_sk, ~/.ssh/id_ed25519
+	       and ~/.ssh/id_ed25519_sk.  Identity files may also be specified on a per-host  basis
+	       in the configuration file.  It is possible to have multiple -i options (and multiple
+	       identities  specified in configuration files).  If no certificates have been explic‐
+	       itly specified by the CertificateFile directive, ssh will also try to load  certifi‐
+	       cate information from the filename obtained by appending -cert.pub to identity file‐
+	       names.
+
+       -J destination
+	       Connect	to  the	 target host by first making an ssh connection to the jump host de‐
+	       scribed by destination and then establishing a TCP forwarding to the ultimate desti‐
+	       nation from there.  Multiple jump hops may be specified separated by  comma  charac‐
+	       ters.   IPv6 addresses can be specified by enclosing the address in square brackets.
+	       This is a shortcut to specify a ProxyJump configuration directive.  Note	 that  con‐
+	       figuration  directives  supplied on the command-line generally apply to the destina‐
+	       tion host and not any specified jump hosts.  Use ~/.ssh/config to specify configura‐
+	       tion for jump hosts.
+
+       -K      Enables GSSAPI-based authentication and forwarding (delegation)	of  GSSAPI  creden‐
+	       tials to the server.
+
+       -k      Disables forwarding (delegation) of GSSAPI credentials to the server.
+
+       -L [bind_address:]port:host:hostport
+       -L [bind_address:]port:remote_socket
+       -L local_socket:host:hostport
+       -L local_socket:remote_socket
+	       Specifies  that	connections  to	 the  given  TCP  port	or Unix socket on the local
+	       (client) host are to be forwarded to the given host and port, or Unix socket, on the
+	       remote side.  This works by allocating a socket to listen to either a  TCP  port	 on
+	       the local side, optionally bound to the specified bind_address, or to a Unix socket.
+	       Whenever	 a  connection	is made to the local port or socket, the connection is for‐
+	       warded over the secure channel, and  a  connection  is  made  to	 either	 host  port
+	       hostport, or the Unix socket remote_socket, from the remote machine.
+
+	       Port  forwardings  can  also be specified in the configuration file.  Only the supe‐
+	       ruser can forward privileged ports.  IPv6 addresses can be  specified  by  enclosing
+	       the address in square brackets.
+
+	       By  default,  the  local	 port is bound in accordance with the GatewayPorts setting.
+	       However, an explicit bind_address may be used t
+
+y/workflows/Windows/badge.svg)](https://github.com/ruby/ruby/actions?query=workflow%3A"Windows")
+[![AppVeyor status](https://ci.appveyor.com/api/projects/status/0sy8rrxut4o0k960/branch/master?svg=true)](https://ci.appveyor.com/project/ruby/ruby/branch/master)
+[![Travis Status](https://app.travis-ci.com/ruby/ruby.svg?branch=master)](https://app.travis-ci.com/ruby/ruby)
+
+# What is Ruby?
+
+Ruby is an interpreted object-oriented programming language often
+used for web development. It also offers many scripting features
+to process plain text and serialized files, or manage system tasks.
+It is simple, straightforward, and extensible.
+
+## Features of Ruby
+
+* Simple Syntax
+* **Normal** Object-oriented Features (e.g. class, method calls)
+* **Advanced** Object-oriented Features (e.g. mix-in, singleton-method)
+* Operator Overloading
+* Exception Handling
+* Iterators and Closures
+* Garbage Collection
+* Dynamic Loading of Object Files (on some architectures)
+* Highly Portable (works on many Unix-like/POSIX compatible platforms as
+  well as Windows, macOS, etc.) cf.
+    https://docs.ruby-lang.org/en/master/maintainers_md.html#label-Platform+Maintainers
+
+## How to get Ruby
+
+For a complete list of ways to install Ruby, including using third-party tools
+like rvm, see:
+
+https://www.ruby-lang.org/en/downloads/
+
+You can download release packages and the snapshot of the repository. If you want to
+download whole versions of Ruby, please visit https://www.ruby-lang.org/en/downloads/releases/.
+
+### Download with Git
+
+The mirror of the Ruby source tree can be checked out with the following command:
+
+    $ git clone https://github.com/ruby/ruby.git
+
+There are some other branches under development. Try the following command
+to see the list of branches:
+
+    $ git ls-remote https://github.com/ruby/ruby.git
+
+You may also want to use https://git.ruby-lang.org/ruby.git (actual master of Ruby source)
+if you are a committer.
+
+## How to build
+
+See [Building Ruby](https://docs.ruby-lang.org/en/master/contribu
+
+
+
+        # clients unless they know what they are doing.
+        self.fp = sock.makefile("rb")
+        self.debuglevel = debuglevel
+        self._method = method
+
+        # The HTTPResponse object is returned via urllib.  The clients
+        # of http and urllib expect different attributes for the
+        # headers.  headers is used here and supports urllib.  msg is
+        # provided as a backwards compatibility layer for http
+        # clients.
+
+        self.headers = self.msg = None
+
+        # from the Status-Line of the response
+        self.version = _UNKNOWN # HTTP-Version
+        self.status = _UNKNOWN  # Status-Code
+        self.reason = _UNKNOWN  # Reason-Phrase
+
+        self.chunked = _UNKNOWN         # is "chunked" being used?
+        self.chunk_left = _UNKNOWN      # bytes left to read in current chunk
+        self.length = _UNKNOWN          # number of bytes left in response
+        self.will_close = _UNKNOWN      # conn will close at end of response
+
+    def _read_status(self):
+        line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+        if len(line) > _MAXLINE:
+            raise LineTooLong("status line")
+        if self.debuglevel > 0:
+            print("reply:", repr(line))
+        if not line:
+            # Presumably, the server closed the connection before
+            # sending a valid response.
+            raise RemoteDisconnected("Remote end closed connection without"
+                                     " response")
+        try:
+            version, status, reason = line.split(None, 2)
+        except ValueError:
+            try:
+                version, status = line.split(None, 1)
+                reason = ""
+            except ValueError:
+                # empty version will cause next test to fail.
+                version = ""
+        if not version.startswith("HTTP/"):
+            self._close_conn()
+            raise BadStatusLine(line)
+
+        # The status code is a three-digit number
+        try:
+            status = int(stat"""Implementation of JSONDecoder
+"""
+import re
+
+from json import scanner
+try:
+    from _json import scanstring as c_scanstring
+except ImportError:
+    c_scanstring = None
+
+__all__ = ['JSONDecoder', 'JSONDecodeError']
+
+FLAGS = re.VERBOSE | re.MULTILINE | re.DOTALL
+
+NaN = float('nan')
+PosInf = float('inf')
+NegInf = float('-inf')
+
+
+class JSONDecodeError(ValueError):
+    """Subclass of ValueError with the following additional properties:
+
+    msg: The unformatted error message
+    doc: The JSON document being parsed
+    pos: The start index of doc where parsing failed
+    lineno: The line corresponding to pos
+    colno: The column corresponding to pos
+
+    """
+    # Note that this exception is used from _json
+    def __init__(self, msg, doc, pos):
+        lineno = doc.count('\n', 0, pos) + 1
+        colno = pos - doc.rfind('\n', 0, pos)
+        errmsg = '%s: line %d column %d (char %d)' % (msg, lineno, colno, pos)
+        ValueError.__init__(self, errmsg)
+        self.msg = msg
+        self.doc = doc
+        self.pos = pos
+        self.lineno = lineno
+        self.colno = colno
+
+    def __reduce__(self):
+        return self.__class__, (self.msg, self.doc, self.pos)
+
+
+_CONSTANTS = {
+    '-Infinity': NegInf,
+    'Infinity': PosInf,
+    'NaN': NaN,
+}
+
+
+HEXDIGITS = re.compile(r'[0-9A-Fa-f]{4}', FLAGS)
+STRINGCHUNK = re.compile(r'(.*?)(["\\\x00-\x1f])', FLAGS)
+BACKSLASH = {
+    '"': '"', '\\': '\\', '/': '/',
+    'b': '\b', 'f': '\f', 'n': '\n', 'r': '\r', 't': '\t',
+}
+
+def _decode_uXXXX(s, pos, _m=HEXDIGITS.match):
+    esc = _m(s, pos + 1)
+    if esc is not None:
+        try:
+            return int(esc.group(), 16)
+        except ValueError:
+            pass
+    msg = "Invalid \\uXXXX escape"
+    raise JSONDecodeError(msg, s, pos)
+
+def py_scanstring(s, end, strict=True,
+        _b=BACKSLASH, _m=STRINGCHUNK.match):
+    """Scan the string s for a JSON string. End is the index of the
+    character in s after the quote that started the JSON string.
+    Unescapes all valid JSON string escape sequences and raises ValueError
+    on attempt to decode an invalid string. If strict is False then literal
+    control characters are allowed in the string.
+
+    Returns a tuple of the decoded string and the index of the character in s
+    after the end quote."""
+    chunks = []
+    _append = chunks.append
+    begin = end - 1
+    while 1:
+        chunk = _m(s, end)
+        if chunk is None:
+            raise JSONDecodeError("Unterminated string starting at", s, begin)
+        end = chunk.end()
+        content, terminator = chunk.groups()
+        # Content is contains zero or more unescaped string characters
+        if content:
+            _append(content)
+        # Terminator is the end of string, a literal control character,
+        # or a backslash denoting that an escape sequence follows
+        if terminator == '"':
+            break
+        elif terminator != '\\':
+            if strict:
+                #msg = "Invalid control character %r at" % (terminator,)
+                msg = "Invalid control character {0!r} at".format(terminator)
+                raise JSONDecodeError(msg, s, end)
+            else:
+                _append(terminator)
+                continue
+        try:
+            esc = s[end]
+        except IndexError:
+            raise JSONDecodeError("Unterminated string starting at",
+                                  s, begin) from None
+        # If not a unicode escape sequence, must be in the lookup table
+        if esc != 'u':
+            try:
+                char = _b[esc]
+            except KeyError:
+                msg = "Invalid \\escape: {0!r}".format(esc)
+                raise JSONDecodeError(msg, s, end)
+            end += 1
+        else:
+            uni = _decode_uXXXX(s, end)
+            end += 5
+            if 0xd800 <= uni <= 0xdbff and s[end:end + 2] == '\\u':
+                uni2 = _decode_uXXXX(s, end + 1)
+                if 0xdc00 <= uni2 <= 0xdfff:
+                    uni = 0x10000 + (((uni - 0xd800) << 10) | (uni2 - 
+
+0xdc00))
+                    end += 6
+            char = chr(uni)
+        _append(char)
+    return ''.join(chunks), end
+
+
+# Use speedup if available
+scanstring = c_scanstring or py_scanstring
+
+WHITESPACE = re.compile(r'[ \t\n\r]*', FLAGS)
+WHITESPACE_STR = ' \t\n\r'
+
+
+def JSONObject(s_and_end, strict, scan_once, object_hook, object_pairs_hook,
+               memo=None, _w=WHITESPACE.match, _ws=WHITESPACE_STR):
+    s, end = s_and_end
+    pairs = []
+    pairs_append = pairs.append
+    # Backwards compatibility
+    if memo is None:
+        memo = {}
+    memo_get = memo.setdefault
+    # Use a slice to prevent IndexError from being raised, the following
+    # check will raise a more specific ValueError if the string is empty
+    nextchar = s[end:end + 1]
+    # Normally we expect nextchar == '"'
+    if nextchar != '"':
+        if nextchar in _ws:
+            end = _w(s, end).end()
+            nextchar = s[end:end + 1]
+        # Trivial empty object
+        if nextchar == '}':
+            if object_pairs_hook is not None:
+                result = object_pairs_hook(pairs)
+                return result, end + 1
+            pairs = {}
+            if object_hook is not None:
+                pairs = object_hook(pairs)
+            return pairs, end + 1
+        elif nextchar != '"':
+            raise JSONDecodeError(
+                "Expecting property name enclosed in double quotes", s, end)
+    end += 1
+    while True:
+        key, end = scanstring(s, end, strict)
+        key = memo_get(key, key)
+        # To skip some function call overhead we optimize the fast paths where
+        # the JSON key separator is ": " or just ":".
+        if s[end:end + 1] != ':':
+            end = _w(s, end).end()
+            if s[end:end + 1] != ':':
+                raise JSONDecodeError("Expecting ':' delimiter", s, end)
+        end += 1
+
+        try:
+            if s[end] in _ws:
+                end += 1
+                if s[end] in _ws:
+                    end = _w(s, end + 1).end()
+        except IndexError:
+            pass
+
+        try:
+            value, end = scan_once(s, end)
+        except StopIteration as err:
+            raise JSONDecodeError("Expecting value", s, err.value) from None
+        pairs_append((key, value))
+        try:
+            nextchar = s[end]
+            if nextchar in _ws:
+                end = _w(s, end + 1).end()
+                nextchar = s[end]
+        except IndexError:
+            nextchar = ''
+        end += 1
+
+        if nextchar == '}':
+            break
+        elif nextchar != ',':
+            raise JSONDecodeError("Expecting ',' delimiter", s, end - 1)
+        comma_idx = end - 1
+        end = _w(s, end).end()
+        nextchar = s[end:end + 1]
+        end += 1
+        if nextchar != '"':
+            if nextchar == '}':
+                raise JSONDecodeError("Illegal trailing comma before end of object", s, comma_idx)
+            raise JSONDecodeError(
+                "Expecting property name enclosed in double quotes", s, end - 1)
+    if object_pairs_hook is not None:
+        result = object_pairs_hook(pairs)
+        return result, end
+    pairs = dict(pairs)
+    if object_hook is not None:
+        pairs = object_hook(pairs)
+    return pairs, end
+
+def JSONArray(s_and_end, scan_once, _w=WHITESPACE.match, _ws=WHITESPACE_STR):
+    s, end = s_and_end
+    values = []
+    nextchar = s[end:end + 1]
+    if nextchar in _ws:
+        end = _w(s, end + 1).end()
+        nextchar = s[end:end + 1]
+    # Look-ahead for trivial empty array
+    if nextchar == ']':
+        return values, end + 1
+    _append = values.append
+    while True:
+        try:
+            value, end = scan_once(s, end)
+        except StopIteration as err:
+            raise JSONDecodeError("Expecting value", s, err.value) from None
+        _append(value)
+        nextchar = s[end:end + 1]
+        if nextchar in _ws:
+            end = _w(s, end + 1).end()
+            nextchar = s[end:end + 1]
+        end += 1
+        if nextchar == ']':
+            break
+        elif nextchar != ',':
+            raise JSONDecodeError("Expecting ',' delimiter", s, end - 1)
+        comma_idx = end - 1
+        try:
+            if s[end] in _ws:
+                end += 1
+                if s[end] in _ws:
+                    end = _w(s, end + 1).end()
+            nextchar = s[end:end + 1]
+        except IndexError:
+            pass
+        if nextchar == ']':
+            raise JSONDecodeError("Illegal trailing comma before end of array", s, comma_idx)
+
+    return values, end
+
+
+class JSONDecoder(object):
+    """Simple JSON <https://json.org> decoder
+
+    Performs the following translations in decoding by default:
+
+    +---------------+-------------------+
+    | JSON          | Python            |
+    +===============+===================+
+    | object        | dict              |
+    +---------------+-------------------+
+    | array         | list              |
+    +---------------+-------------------+
+    | string        | str               |
+    +---------------+-------------------+
+    | number (int)  | int               |
+    +---------------+-------------------+
+    | number (real) | float             |
+    +---------------+-------------------+
+    | true          | True              |
+    +---------------+-------------------+
+    | false         | False             |
+    +---------------+-------------------+
+    | null          | None              |
+    +---------------+-------------------+
+
+    It also understands ``NaN``, ``Infinity``, and ``-Infinity`` as
+    their corresponding ``float`` values, which is outside the JSON spec.
+
+    """
+
+    def __init__(self, *, object_hook=None, parse_float=None,
+            parse_int=None, parse_constant=None, strict=True,
+            object_pairs_hook=None):
+        """``object_hook``, if specified, will be called with the result
+        of every JSON object decoded and its return value will be used in
+        place of the given ``dict``.  This can be used to provide custom
+        deserializations (e

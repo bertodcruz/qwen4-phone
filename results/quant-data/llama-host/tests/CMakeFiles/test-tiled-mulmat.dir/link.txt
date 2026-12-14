@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-tiled-mulmat.dir/link.d "CMakeFiles/test-tiled-mulmat.dir/test-tiled-mulmat.cpp.o" -o ../bin/test-tiled-mulmat  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

@@ -1,0 +1,2 @@
+{"label": "radix-q8", "n_max": 7, "task": "code", "name": "code_js_to_ts", "predicted_n": 192, "draft_n": 393, "accepted": 134, "passes": 57, "AL": 3.351, "tok_s": 0.3, "wall": 731.9, "text_head": "```ts\ninterface FetchJsonOptions extends Omit<RequestInit, \"signal\"> {\n  timeout"}
+{"label": "radix-q8", "n_max": 7, "task": "code", "name": "code_fix_bug", "predicted_n": 192, "draft_n": 399, "accepted": 133, "passes": 58, "AL": 3.293, "tok_s": 0.3, "wall": 674.6, "text_head": "**The bug:** `start` must never move backwards, so for `\"abba\"` the second `b` ("}

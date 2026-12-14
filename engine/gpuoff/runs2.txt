@@ -1,0 +1,20 @@
+### sh base.sh
+quiet after 127s, load 10.61 10.54 10.06, hugepages free 8
+R=4 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    2414 us/pass (wall   2569)  weights  6.73 GB/s   107.7 GOP/s  per-token  301.8 us  relerr 2.0e-09
+### env ONLY_NT=4,8 ONLY_SK=0 ./bench gpu up 8 40
+quiet after 138s, load 10.40 10.42 10.09, hugepages free 8
+gpu up  N= 8 nt= 4 sk=  0   1601.8 us/call    20.9 GOP/s  (post->submitted 104.4 us)
+gpu up  N= 8 nt= 8 sk=  0   1919.1 us/call    17.5 GOP/s  (post->submitted 91.0 us)
+### env GPUOFF_REPACK=1 ONLY_NT=4,8 ONLY_SK=0 ./bench gpu up 8 40
+quiet after 0s, load 10.21 10.38 10.08, hugepages free 8
+gpu up  N= 8 nt= 4 sk=  0   1258.8 us/call    26.7 GOP/s  (post->submitted 95.6 us)
+gpu up  N= 8 nt= 8 sk=  0   1292.0 us/call    26.0 GOP/s  (post->submitted 95.6 us)
+### env GPUOFF_REPACK=1 ONLY_NT=4,8 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 10.21 10.38 10.08, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  15189.4 us/call    26.5 GOP/s  (post->submitted 94.9 us)
+gpu qkv8 N= 8 nt= 8 sk=  0  12665.7 us/call    31.8 GOP/s  (post->submitted 93.3 us)
+### env ONLY_NT=4,8 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 10.03 10.34 10.07, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  19716.3 us/call    20.4 GOP/s  (post->submitted 110.3 us)
+gpu qkv8 N= 8 nt= 8 sk=  0  20747.2 us/call    19.4 GOP/s  (post->submitted 215.9 us)
+ALLDONE

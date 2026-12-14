@@ -1,0 +1,5 @@
+V2K4G64 cpus=8  2.070 bpw   12.50 GB/s   48.30 Gweights/s  (139 MB matrix)
+V4K6G64 cpus=8  1.570 bpw    7.25 GB/s   36.95 Gweights/s  (105 MB matrix)
+V2K4  cpus=8  2.133 bpw   11.36 GB/s   42.61 Gweights/s  (143 MB matrix)
+V2K4G64 cpus=2  2.070 bpw    9.62 GB/s   37.17 Gweights/s  (139 MB matrix)
+V4K6G64 cpus=2  1.570 bpw    4.28 GB/s   21.79 Gweights/s  (105 MB matrix)

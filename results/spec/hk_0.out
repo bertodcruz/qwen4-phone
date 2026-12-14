@@ -1,0 +1,12 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (45.3s)
+  loaded 20 layers (92.9s)
+  loaded 30 layers (125.5s)
+  loaded 40 layers (150.6s)
+model: 40 layers, embd 2048, experts 8/256, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 7.84 GB normal; load 150.6s
+loaded in 151.1s, 6 threads
+chunk   1  PPL 3.1031  KLD 0.48721  same top 84.71%  (456 s)
+chunk   2  PPL 2.2797  KLD 0.35099  same top 87.84%  (913 s)
+chunk   3  PPL 2.5535  KLD 0.34743  same top 86.54%  (1276 s)
+chunk   4  PPL 2.5691  KLD 0.36042  same top 85.88%  (1605 s)
+KLDSUMMARY: chunks 4  PPL 2.5691  mean KLD 0.36042  same top 85.88%

@@ -1,0 +1,16 @@
+### env GPUOFF_REPACK=1 ONLY_NT=4 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 8.73 10.03 9.97, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  14644.3 us/call    27.5 GOP/s  (post->submitted 130.0 us)
+### env GPUOFF_NOHINT=1 GPUOFF_REPACK=1 ONLY_NT=4 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 8.73 10.03 9.97, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  14761.8 us/call    27.3 GOP/s  (post->submitted 107.0 us)
+### env DRV=-1 GPUOFF_REPACK=1 ONLY_NT=4 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 8.59 9.98 9.95, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  14684.5 us/call    27.4 GOP/s  (post->submitted 35.8 us)
+### env GPUOFF_XCOH=1 GPUOFF_REPACK=1 ONLY_NT=4 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 8.38 9.91 9.93, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  15203.6 us/call    26.5 GOP/s  (post->submitted 112.6 us)
+### env GPUOFF_CLOPT=-cl-fast-relaxed-math GPUOFF_REPACK=1 ONLY_NT=4 ONLY_SK=0 ./bench gpu qkv8 8 20
+quiet after 0s, load 8.38 9.91 9.93, hugepages free 8
+gpu qkv8 N= 8 nt= 4 sk=  0  15049.9 us/call    26.8 GOP/s  (post->submitted 123.7 us)
+ALLDONE

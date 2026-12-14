@@ -1,0 +1,119 @@
+#pragma OPENCL EXTENSION cl_khr_fp16 : enable
+#ifndef XQ
+#define XQ __constant
+#endif
+#define MR (M/4)
+__kernel __attribute__((reqd_work_group_size(WGS,1,1))) void gemm(__global const uint4* restrict W, XQ const uint4* restrict X, __global const half2* restrict DM, __global float* restrict Y, XQ const float2* restrict XD){
+ const int ng=get_global_id(0)%4, t=get_global_id(0)/4; X+=ng*1*(K/64)*8; Y+=ng*1*M; XD+=ng*1*(K/64);
+ float acc0_0=0.f;
+ float acc1_0=0.f;
+ float acc2_0=0.f;
+ float acc3_0=0.f;
+ for(int b=0;b<K/64;b++){
+  float2 dm0=convert_float2(DM[b*M+0*MR+t]);
+  uint4 v0_0=W[(b*M+0*MR+t)*1];
+  float2 dm1=convert_float2(DM[b*M+1*MR+t]);
+  uint4 v1_0=W[(b*M+1*MR+t)*1];
+  float2 dm2=convert_float2(DM[b*M+2*MR+t]);
+  uint4 v2_0=W[(b*M+2*MR+t)*1];
+  float2 dm3=convert_float2(DM[b*M+3*MR+t]);
+  uint4 v3_0=W[(b*M+3*MR+t)*1];
+  half8 h0_0=as_half8(((v0_0>>0)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_1=as_half8(((v0_0>>2)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_2=as_half8(((v0_0>>4)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_3=as_half8(((v0_0>>6)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_4=as_half8(((v0_0>>8)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_5=as_half8(((v0_0>>10)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_6=as_half8(((v0_0>>12)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_7=as_half8(((v0_0>>14)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_0=as_half8(((v1_0>>0)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_1=as_half8(((v1_0>>2)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_2=as_half8(((v1_0>>4)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_3=as_half8(((v1_0>>6)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_4=as_half8(((v1_0>>8)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_5=as_half8(((v1_0>>10)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_6=as_half8(((v1_0>>12)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_7=as_half8(((v1_0>>14)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_0=as_half8(((v2_0>>0)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_1=as_half8(((v2_0>>2)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_2=as_half8(((v2_0>>4)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_3=as_half8(((v2_0>>6)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_4=as_half8(((v2_0>>8)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_5=as_half8(((v2_0>>10)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_6=as_half8(((v2_0>>12)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h2_7=as_half8(((v2_0>>14)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_0=as_half8(((v3_0>>0)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_1=as_half8(((v3_0>>2)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_2=as_half8(((v3_0>>4)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_3=as_half8(((v3_0>>6)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_4=as_half8(((v3_0>>8)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_5=as_half8(((v3_0>>10)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_6=as_half8(((v3_0>>12)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  half8 h3_7=as_half8(((v3_0>>14)&(uint4)0x00030003u)|(uint4)0x64006400u)-(half8)1024;
+  XQ const half8* xh=(XQ const half8*)X;
+  { float2 xd=XD[0*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    half4 a2=(half4)0;
+    half4 a3=(half4)0;
+    { half8 x=xh[(0*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+      a2=mad(h2_0.lo,x.lo,mad(h2_0.hi,x.hi,a2));
+      a3=mad(h3_0.lo,x.lo,mad(h3_0.hi,x.hi,a3));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+      a2=mad(h2_1.lo,x.lo,mad(h2_1.hi,x.hi,a2));
+      a3=mad(h3_1.lo,x.lo,mad(h3_1.hi,x.hi,a3));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+      a2=mad(h2_2.lo,x.lo,mad(h2_2.hi,x.hi,a2));
+      a3=mad(h3_2.lo,x.lo,mad(h3_2.hi,x.hi,a3));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+      a2=mad(h2_3.lo,x.lo,mad(h2_3.hi,x.hi,a2));
+      a3=mad(h3_3.lo,x.lo,mad(h3_3.hi,x.hi,a3));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+      a2=mad(h2_4.lo,x.lo,mad(h2_4.hi,x.hi,a2));
+      a3=mad(h3_4.lo,x.lo,mad(h3_4.hi,x.hi,a3));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+      a2=mad(h2_5.lo,x.lo,mad(h2_5.hi,x.hi,a2));
+      a3=mad(h3_5.lo,x.lo,mad(h3_5.hi,x.hi,a3));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+      a2=mad(h2_6.lo,x.lo,mad(h2_6.hi,x.hi,a2));
+      a3=mad(h3_6.lo,x.lo,mad(h3_6.hi,x.hi,a3));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+      a2=mad(h2_7.lo,x.lo,mad(h2_7.hi,x.hi,a2));
+      a3=mad(h3_7.lo,x.lo,mad(h3_7.hi,x.hi,a3));
+    }
+    acc0_0=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_0));
+    acc1_0=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_0));
+    acc2_0=mad(dm2.x,((float)a2.x+(float)a2.y)+((float)a2.z+(float)a2.w),mad(dm2.y,xd.y,acc2_0));
+    acc3_0=mad(dm3.x,((float)a3.x+(float)a3.y)+((float)a3.z+(float)a3.w),mad(dm3.y,xd.y,acc3_0));
+  }
+ }
+ Y[0*M+0*MR+t]=acc0_0;
+ Y[0*M+1*MR+t]=acc1_0;
+ Y[0*M+2*MR+t]=acc2_0;
+ Y[0*M+3*MR+t]=acc3_0;
+}
+__kernel void empty(__global float* y){}
+__kernel void stream(__global const uint4* restrict W, __global uint* restrict Y, int C){ const int t=get_global_id(0),T=get_global_size(0); uint4 s=(uint4)0; for(int c=0;c<C;c++) s^=W[c*T+t]; Y[t]=s.x^s.y^s.z^s.w; }

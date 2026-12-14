@@ -1,0 +1,22 @@
+[gpu_wait] 20:22:53 stage1 v2b: 37965 MiB free < 46 GB -> waiting
+[gpu_wait] 20:23:23 stage1 v2b: 37965 MiB free < 46 GB -> waiting
+[gpu_wait] 20:23:53 stage1 v2b: 36984 MiB free < 46 GB -> waiting
+[gpu_wait] 20:24:24 stage1 v2b: 72726 MiB free, needs 26 GB + 20 GB reserve -> launch
+== eval
+[gpu_wait] 20:58:03 kld stage1b-v2b: 72756 MiB free, needs 37 GB + 20 GB reserve -> launch
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)                   :   4.353958 ±   0.078617
+Mean PPL(Q)/PPL(base)         :   1.059786 ±   0.006603
+Mean PPL(Q)-PPL(base)         :   0.245621 ±   0.027142
+Mean    KLD:   0.199189 ±   0.002981
+99.0%   KLD:   1.681937
+Same top p: 83.327 ± 0.301 %
+== heldout
+[gpu_wait] 21:00:05 kld v2b: 72756 MiB free, needs 37 GB + 20 GB reserve -> launch
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)                   :   2.190342 ±   0.030869
+Mean PPL(Q)/PPL(base)         :   1.011550 ±   0.005623
+Mean PPL(Q)-PPL(base)         :   0.025010 ±   0.012124
+Mean    KLD:   0.160711 ±   0.004206
+99.0%   KLD:   3.045158
+Same top p: 91.589 ± 0.199 %

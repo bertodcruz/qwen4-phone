@@ -1,0 +1,65 @@
+### 0:3:1:0:0 r1 | bat 71% skin 35966
+  code1 9.50 tok/s 3.20 tok/pass drafted 239
+  g1 9.53 tok/s 3.12 tok/pass drafted 246
+  g3 8.50 tok/s 2.75 tok/pass drafted 277
+  g5 8.26 tok/s 2.72 tok/pass drafted 281
+  g7 9.84 tok/s 3.28 tok/pass drafted 234
+  g13 8.78 tok/s 2.94 tok/pass drafted 260
+  t1 9.77 tok/s 3.51 tok/pass drafted 217
+  t3 6.45 tok/s 2.06 tok/pass drafted 372
+### 0:7:1:0:0.8 r1 | bat 69% skin 34908
+  code1 9.34 tok/s 3.88 tok/pass drafted 255
+  g1 9.42 tok/s 3.20 tok/pass drafted 240
+  g3 9.30 tok/s 3.61 tok/pass drafted 267
+  g5 8.58 tok/s 2.98 tok/pass drafted 266
+  g7 9.77 tok/s 3.94 tok/pass drafted 252
+  g13 8.82 tok/s 3.46 tok/pass drafted 273
+  t1 10.10 tok/s 5.33 tok/pass drafted 247
+  t3 7.36 tok/s 2.13 tok/pass drafted 264
+### 0:7:1:0:0.9 r1 | bat 68% skin 34997
+  code1 9.64 tok/s 3.76 tok/pass drafted 234
+  g1 8.86 tok/s 2.88 tok/pass drafted 241
+  g3 9.06 tok/s 3.05 tok/pass drafted 243
+  g5 8.74 tok/s 2.84 tok/pass drafted 244
+  g7 9.91 tok/s 3.61 tok/pass drafted 232
+  g13 9.11 tok/s 3.41 tok/pass drafted 253
+  t1 10.30 tok/s 5.33 tok/pass drafted 241
+  t3 7.57 tok/s 2.05 tok/pass drafted 228
+### 0:3:1:0:0 r2 | bat 67% skin 34809
+  code1 9.38 tok/s 3.20 tok/pass drafted 239
+  g1 9.50 tok/s 3.12 tok/pass drafted 246
+  g3 8.45 tok/s 2.75 tok/pass drafted 277
+  g5 8.28 tok/s 2.72 tok/pass drafted 281
+  g7 9.80 tok/s 3.28 tok/pass drafted 234
+  g13 8.73 tok/s 2.94 tok/pass drafted 260
+  t1 9.75 tok/s 3.51 tok/pass drafted 217
+  t3 6.44 tok/s 2.06 tok/pass drafted 372
+### 0:7:1:0:0.8 r2 | bat 65% skin 34898
+  code1 9.35 tok/s 3.88 tok/pass drafted 255
+  g1 9.40 tok/s 3.20 tok/pass drafted 240
+  g3 9.28 tok/s 3.61 tok/pass drafted 267
+  g5 8.54 tok/s 2.98 tok/pass drafted 266
+  g7 9.74 tok/s 3.94 tok/pass drafted 252
+  g13 8.81 tok/s 3.46 tok/pass drafted 273
+  t1 10.07 tok/s 5.33 tok/pass drafted 247
+  t3 7.34 tok/s 2.13 tok/pass drafted 264
+### 0:7:1:0:0.9 r2 | bat 64% skin 34847
+  code1 9.73 tok/s 3.76 tok/pass drafted 234
+  g1 8.86 tok/s 2.88 tok/pass drafted 241
+  g3 9.04 tok/s 3.05 tok/pass drafted 243
+  g5 8.72 tok/s 2.84 tok/pass drafted 244
+  g7 9.77 tok/s 3.61 tok/pass drafted 232
+  g13 9.12 tok/s 3.41 tok/pass drafted 253
+  t1 10.28 tok/s 5.33 tok/pass drafted 241
+  t3 7.57 tok/s 2.05 tok/pass drafted 228
+### bat 63% skin 45210
+0:3:1:0:0 r1: code mean 9.07 tok/s (3.00 tok/pass) | t1 9.77 | t3 6.45
+0:3:1:0:0 r2: code mean 9.02 tok/s (3.00 tok/pass) | t1 9.75 | t3 6.44
+0:3:1:0:0: code mean over 2 runs 9.05
+0:7:1:0:0.8 r1: code mean 9.21 tok/s (3.51 tok/pass) | t1 10.10 | t3 7.36
+0:7:1:0:0.8 r2: code mean 9.19 tok/s (3.51 tok/pass) | t1 10.07 | t3 7.34
+0:7:1:0:0.8: code mean over 2 runs 9.20
+0:7:1:0:0.9 r1: code mean 9.22 tok/s (3.26 tok/pass) | t1 10.30 | t3 7.57
+0:7:1:0:0.9 r2: code mean 9.21 tok/s (3.26 tok/pass) | t1 10.28 | t3 7.57
+0:7:1:0:0.9: code mean over 2 runs 9.21
+restored draft.cfg 0:3:1:0:0

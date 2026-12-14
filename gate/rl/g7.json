@@ -1,0 +1,1 @@
+{"messages": [{"role": "user", "content": "Refactor this into idiomatic Go: a function that reads a CSV file, skips the header, and sums the third column."}], "max_tokens": 256}

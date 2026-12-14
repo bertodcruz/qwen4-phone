@@ -1,0 +1,20 @@
+MINU 2
+start freq7 1766400 temp 45000
+N= 1: 171.9 ms per forward, 171.9 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 30.2/276MB lin_proj 49.7/555MB gdn+conv 11.1/0MB attn_proj 12.2/149MB attn 1.0/0MB router 2.4/17MB moe_gate_up 25.7/256MB moe_down 16.5/128MB ple 1.2/12MB head 21.9/278MB
+N= 8: 618.2 ms per forward, 77.3 ms per token, 31.3 distinct experts/layer | embed 0.2/0MB hc_mix 91.3/276MB lin_proj 109.5/555MB gdn+conv 85.5/0MB attn_proj 28.8/149MB attn 5.7/0MB router 8.7/17MB moe_gate_up 135.8/866MB moe_down 96.9/433MB ple 4.5/12MB head 51.3/278MB
+end freq7 1766400 temp 46000
+MINU 6
+start freq7 1766400 temp 46000
+N= 1: 170.9 ms per forward, 170.9 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 28.9/276MB lin_proj 48.1/555MB gdn+conv 10.9/0MB attn_proj 11.9/149MB attn 0.9/0MB router 2.3/17MB moe_gate_up 27.3/256MB moe_down 17.4/128MB ple 1.3/12MB head 21.9/278MB
+N= 8: 608.9 ms per forward, 76.1 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 88.1/276MB lin_proj 105.4/555MB gdn+conv 82.1/0MB attn_proj 27.8/149MB attn 5.5/0MB router 8.4/17MB moe_gate_up 140.9/866MB moe_down 96.6/433MB ple 4.5/12MB head 49.4/278MB
+end freq7 1766400 temp 47000
+MINU 2
+start freq7 1766400 temp 47000
+N= 1: 164.7 ms per forward, 164.7 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 29.5/276MB lin_proj 49.2/555MB gdn+conv 9.3/0MB attn_proj 12.0/149MB attn 0.9/0MB router 2.5/17MB moe_gate_up 23.3/256MB moe_down 15.0/128MB ple 1.2/12MB head 21.7/278MB
+N= 8: 521.9 ms per forward, 65.2 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 75.0/276MB lin_proj 92.5/555MB gdn+conv 63.0/0MB attn_proj 24.3/149MB attn 5.0/0MB router 8.4/17MB moe_gate_up 121.0/866MB moe_down 85.8/433MB ple 4.1/12MB head 42.5/278MB
+end freq7 1766400 temp 47000
+MINU 6
+start freq7 1766400 temp 47000
+N= 1: 171.1 ms per forward, 171.1 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 29.3/276MB lin_proj 48.2/555MB gdn+conv 10.8/0MB attn_proj 11.9/149MB attn 0.9/0MB router 2.4/17MB moe_gate_up 27.2/256MB moe_down 17.3/128MB ple 1.2/12MB head 21.9/278MB
+N= 8: 619.6 ms per forward, 77.5 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 89.8/276MB lin_proj 107.7/555MB gdn+conv 82.8/0MB attn_proj 28.6/149MB attn 5.6/0MB router 8.4/17MB moe_gate_up 143.0/866MB moe_down 98.0/433MB ple 4.4/12MB head 50.9/278MB
+end freq7 1766400 temp 47000

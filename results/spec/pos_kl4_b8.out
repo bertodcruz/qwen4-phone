@@ -1,0 +1,24 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (16.8s)
+  loaded 20 layers (31.2s)
+  loaded 30 layers (50.7s)
+  loaded 40 layers (67.1s)
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 67.1s
+loaded in 67.2s, 16 threads
+pos   0 tok 248045  top1 ours   3296 ref     25 MISMATCH  maxdiff 2.606  rel_rms 0.1878  KL 0.18980
+pos   1 tok    846  top1 ours     16 ref    271 MISMATCH  maxdiff 6.033  rel_rms 0.2795  KL 0.70369
+pos   2 tok    198  top1 ours     20 ref     20 ok  maxdiff 5.169  rel_rms 0.3073  KL 0.52568
+pos   3 tok   8917  top1 ours     72 ref    393 MISMATCH  maxdiff 8.201  rel_rms 0.6625  KL 1.97787
+pos   4 tok   5437  top1 ours    537 ref    537 ok  maxdiff 7.112  rel_rms 0.7590  KL 0.17332
+pos   5 tok   1029  top1 ours    279 ref    279 ok  maxdiff 4.725  rel_rms 0.4088  KL 0.69243
+pos   6 tok    279  top1 ours   2542 ref  11782 MISMATCH  maxdiff 5.260  rel_rms 0.4672  KL 1.09030
+pos   7 tok   2614  top1 ours    359 ref   3766 MISMATCH  maxdiff 11.785  rel_rms 0.9295  KL 3.18958
+pos   8 tok  20438  top1 ours   6964 ref   6964 ok  maxdiff 4.990  rel_rms 0.5021  KL 0.72855
+pos   9 tok    303  top1 ours    264 ref    264 ok  maxdiff 4.189  rel_rms 0.3514  KL 0.32760
+pos  10 tok   4097  top1 ours   4105 ref   4105 ok  maxdiff 6.767  rel_rms 0.6376  KL 1.13518
+pos  11 tok  16916  top1 ours   3387 ref   3387 ok  maxdiff 6.421  rel_rms 0.5443  KL 0.02704
+pos  12 tok   3387  top1 ours     13 ref     13 ok  maxdiff 4.800  rel_rms 0.4210  KL 0.56306
+pos  13 tok     13  top1 ours    198 ref    198 ok  maxdiff 4.380  rel_rms 0.3865  KL 0.29568
+pos  14 tok    271  top1 ours   8917 ref   8917 ok  maxdiff 8.259  rel_rms 0.8979  KL 0.96637
+pos  15 tok    760  top1 ours  20438 ref  20438 ok  maxdiff 6.793  rel_rms 0.5046  KL 1.07131
+SUMMARY: top1 agree 11/16, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5154, mean KL 0.85359, worst maxdiff 11.785

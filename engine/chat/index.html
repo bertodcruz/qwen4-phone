@@ -1,0 +1,205 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>nord chat</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e0f13;color:#e8e8ee;font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif}
+body{display:flex;flex-direction:column}
+#bar{display:flex;gap:6px;padding:8px 10px;background:#171922;border-bottom:1px solid #262938;align-items:stretch}
+.m{flex:1;background:#1f2230;border-radius:10px;padding:6px 8px;text-align:center}
+.m b{display:block;font-size:22px;font-variant-numeric:tabular-nums;color:#c9b8ff}
+.m span{font-size:11px;color:#9a9db0;text-transform:uppercase;letter-spacing:.04em}
+#status{padding:4px 12px;font-size:12px;color:#8d90a3;background:#13151c;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log{flex:1;overflow-y:auto;padding:12px}
+.msg{max-width:92%;margin:0 0 10px;padding:9px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.u{margin-left:auto;background:#4b3f8f;border-bottom-right-radius:4px}
+.a{background:#1d2030;border-bottom-left-radius:4px}
+.a small{display:block;margin-top:6px;font-size:11px;color:#8d90a3}
+.wait{color:#8d90a3;font-style:italic}
+#in{display:flex;gap:8px;padding:8px;background:#171922;border-top:1px solid #262938}
+#q{flex:1;resize:none;height:46px;max-height:140px;padding:10px;border-radius:12px;border:1px solid #2f3346;background:#0e0f13;color:#e8e8ee;font:inherit}
+button{border:0;border-radius:12px;padding:0 14px;font:600 15px system-ui;background:#7c64ff;color:#fff}
+button.s{background:#2a2d3d;color:#c8cad8}
+select{background:#2a2d3d;color:#c8cad8;border:0;border-radius:12px;padding:0 6px}
+</style></head>
+<body>
+<div id="bar">
+  <div class="m"><b id="tps">–</b><span>tok/s</span></div>
+  <div class="m"><b id="tpp">–</b><span>tok/pass</span></div>
+  <div class="m"><b id="ntok">–</b><span>tokens</span></div>
+  <div class="m"><b id="pre">–</b><span>prefill s</span></div>
+</div>
+<div id="status">loading tokenizer…</div>
+<div id="log"></div>
+<div id="in">
+  <textarea id="q" placeholder="Message Qwen4"></textarea>
+  <select id="max" title="max new tokens" style="display:none"><option selected>0</option></select>
+  <button id="go">Send</button>
+  <button id="new" class="s">New</button>
+</div>
+<script src="/tok.js"></script>
+<script>
+const IM_START = 248045, IM_END = 248046, NL = 198;
+const USER = [IM_START, 846, NL];                                       // <|im_start|>user\n
+const ASSIST = [IM_START, 74455, NL, 248068, 271, 248069, 271];        // <|im_start|>assistant\n<think>\n\n</think>\n\n
+const $ = id => document.getElementById(id);
+let T = null, ctx = [], busy = false, ctl = null;
+const st = s => $('status').textContent = s;
+const fmt = (x, d = 1) => (x == null || !isFinite(x)) ? '–' : x.toFixed(d);
+
+fetch('/vocab.json').then(r => r.json()).then(v => { T = new Tok(v); st('ready — Qwen4 35B-A3B on the nord engine, all on this phone'); });
+
+function add(cls, text) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; $('log').appendChild(d); $('log').scrollTop = 1e9; return d; }
+function decode(ids) {
+  const parts = ids.filter(i => i !== IM_END).map(i => T.bytes(i)); let n = 0; for (const p of parts) n += p.length;
+  const u = new Uint8Array(n); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; }
+  return new TextDecoder().decode(u);
+}
+
+let retryTimer = null;
+const BUSY_MSG = 'Busy: a speed test is running, retry in a minute.';
+async function send() {
+  const text = $('q').value.trim(); if (!text || busy || !T) return;
+  $('q').value = ''; add('u', text);
+  let base = ctx.slice();
+  if (base.length && base[base.length - 1] === IM_END) base.push(NL);
+  else if (base.length) base.push(IM_END, NL);                         // previous reply hit the length cap
+  const prompt = base.concat(USER, T.encode(text), [IM_END, NL], ASSIST);
+  const box = add('a wait', '…');
+  busy = true; $('go').textContent = 'Stop';
+  run(prompt, box);
+}
+function finish() { busy = false; retryTimer = null; $('go').textContent = 'Send'; }
+async function run(prompt, box) {
+  const meta = document.createElement('small');
+  const gen = []; let passes = 0, tDec = 0, t0 = performance.now(), final = null, state = null, err = '';
+  ['tps', 'tpp', 'ntok', 'pre'].forEach(k => $(k).textContent = '–');
+  st.base = 'sending ' + prompt.length + ' tokens';
+  const tick = setInterval(() => { if (!gen.length) st((st.base || 'waiting') + ' · ' + ((performance.now() - t0) / 1000).toFixed(0) + 's'); }, 500);
+  const render = () => {
+    box.classList.remove('wait'); box.textContent = decode(gen); box.appendChild(meta);
+    $('ntok').textContent = gen.filter(i => i !== IM_END).length;
+    if (final) { $('tps').textContent = fmt(final.tps); $('tpp').textContent = fmt(final.tpp, 2); }
+    else if (tDec && passes) { const s = (performance.now() - tDec) / 1000; $('tps').textContent = fmt(gen.length / s); $('tpp').textContent = fmt(gen.length / passes, 2); }
+    $('log').scrollTop = 1e9;
+  };
+  const line = l => {
+    let m;
+    if (/^B /.test(l)) { state = 'busy'; err = l.slice(2); }
+    else if (/^E /.test(l)) { state = 'error'; err = l.slice(2); }
+    else if (/^S /.test(l)) { st.base = l.slice(2); st(st.base); }
+    else if (/^X /.test(l)) { if (l === 'X 0' && !state) state = 'ok'; }
+    else if ((m = l.match(/^P (\d+) (\d+) ([\d.]+)/))) { $('pre').textContent = fmt(+m[3]); tDec = performance.now(); st.base = 'decoding (reused ' + m[2] + ' of ' + m[1] + ' prompt tokens)'; st(st.base); }
+    else if ((m = l.match(/^T (.*)/))) { gen.push(...m[1].trim().split(/\s+/).map(Number)); if (tDec) passes++; render(); }
+    else if ((m = l.match(/^D (\d+) ([\d.]+) (\d+)/))) { const n = +m[1], s = +m[2], p = +m[3]; final = { n, s, tps: s > 0 ? n / s : 0, passes: p, tpp: p ? n / p : 0 }; }
+    else if (l.trim()) { st.base = l.slice(0, 120); }
+  };
+  try {
+    ctl = new AbortController();
+    const r = await fetch('/chat?max=' + $('max').value, { method: 'POST', body: prompt.join(' '), signal: ctl.signal });
+    const rd = r.body.getReader(), td = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done: end } = await rd.read(); if (end) break;
+      buf += td.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) { const ev = buf.slice(0, i); buf = buf.slice(i + 2); if (ev.startsWith('data: ')) line(ev.slice(6)); }
+    }
+  } catch (e) { state = 'stopped'; }
+  clearInterval(tick);
+  if (gen.length) {
+    ctx = prompt.concat(gen); render();
+    if (final) meta.textContent = `${final.n} tokens · ${fmt(final.tps)} tok/s · ${fmt(final.tpp, 2)} tok/pass · prefill ${$('pre').textContent}s · ${fmt((performance.now() - t0) / 1000)}s total`;
+    st('done · ' + ctx.length + ' tokens in context'); finish(); return;
+  }
+  if (state === 'busy') {                 // engine held by a benchmark: keep the question, retry every 10 s
+    box.classList.add('wait'); let left = 10;
+    const show = () => { box.textContent = BUSY_MSG + ' Retrying in ' + left + ' s… (Stop to cancel)'; st('busy · ' + err); };
+    show();
+    const cd = setInterval(() => { left--; if (left > 0) show(); }, 1000);
+    retryTimer = setTimeout(() => { clearInterval(cd); if (retryTimer) { box.textContent = '…'; run(prompt, box); } }, 10000);
+    retryTimer.cd = cd; return;
+  }
+  box.classList.remove('wait');
+  box.textContent = state === 'stopped' ? '(stopped)' : 'Error: ' + (err || 'the engine stopped without a reply') + ' — send again to retry.';
+  st(state === 'stopped' ? 'stopped' : 'error'); finish();
+}
+function cancel() {
+  if (retryTimer) { clearTimeout(retryTimer); clearInterval(retryTimer.cd); retryTimer = null; const w = document.querySelector('.msg.a.wait'); if (w) { w.classList.remove('wait'); w.textContent = '(cancelled)'; } st('cancelled'); finish(); }
+  else if (ctl) ctl.abort();
+}
+$('go').onclick = () => busy ? cancel() : send();
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('new').onclick = () => { if (busy) cancel(); ctx = []; $('log').innerHTML = ''; st('new chat'); };
+</script>
+<script>
+const IM_START = 248045, IM_END = 248046, NL = 198;
+const USER = [IM_START, 846, NL];                                       // <|im_start|>user\n
+const ASSIST = [IM_START, 74455, NL, 248068, 271, 248069, 271];        // <|im_start|>assistant\n<think>\n\n</think>\n\n
+const $ = id => document.getElementById(id);
+let T = null, ctx = [], busy = false, ctl = null;
+const st = s => $('status').textContent = s;
+const fmt = (x, d = 1) => (x == null || !isFinite(x)) ? '–' : x.toFixed(d);
+
+fetch('/vocab.json').then(r => r.json()).then(v => { T = new Tok(v); st('ready — Qwen4 35B-A3B on the nord engine, all on this phone'); });
+
+function add(cls, text) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; $('log').appendChild(d); $('log').scrollTop = 1e9; return d; }
+function decode(ids) {
+  const parts = ids.filter(i => i !== IM_END).map(i => T.bytes(i)); let n = 0; for (const p of parts) n += p.length;
+  const u = new Uint8Array(n); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; }
+  return new TextDecoder().decode(u);
+}
+
+async function send() {
+  const text = $('q').value.trim(); if (!text || busy || !T) return;
+  $('q').value = ''; add('u', text);
+  if (ctx.length && ctx[ctx.length - 1] === IM_END) ctx.push(NL);
+  else if (ctx.length) ctx.push(IM_END, NL);                         // previous reply hit the length cap
+  const prompt = ctx.concat(USER, T.encode(text), [IM_END, NL], ASSIST);
+  const box = add('a wait', '…'); const meta = document.createElement('small');
+  const gen = []; let passes = 0, tDec = 0, t0 = performance.now(), done = false, final = null;
+  ['tps', 'tpp', 'ntok', 'pre'].forEach(k => $(k).textContent = '–');
+  busy = true; $('go').textContent = 'Stop';
+  const tick = setInterval(() => { if (!gen.length) st((st.base || 'waiting') + ' · ' + ((performance.now() - t0) / 1000).toFixed(0) + 's'); }, 500);
+  const render = () => {
+    box.classList.remove('wait'); box.textContent = decode(gen); box.appendChild(meta);
+    $('ntok').textContent = gen.length;
+    if (final) { $('tps').textContent = fmt(final.tps); $('tpp').textContent = fmt(final.tpp, 2); }
+    else if (tDec) { const s = (performance.now() - tDec) / 1000; $('tps').textContent = fmt(gen.length / s); $('tpp').textContent = fmt(gen.length / passes, 2); }
+    $('log').scrollTop = 1e9;
+  };
+  const line = l => {
+    let m;
+    if (/^[SE] /.test(l)) { st.base = l.slice(2); st(st.base); }
+    else if (/^X /.test(l)) { done = true; if (l !== 'X 0' && !final) st('engine stopped: ' + l.slice(2) + ' — ' + (st.base || '')); }
+    else if ((m = l.match(/^loaded in ([\d.]+)s/))) { st.base = 'model loaded in ' + m[1] + 's, prefilling ' + prompt.length + ' tokens'; }
+    else if ((m = l.match(/^prompt (\d+) tokens prefill ([\d.]+)s/))) { $('pre').textContent = fmt(+m[2]); st.base = 'prefill done, decoding'; }
+    else if ((m = l.match(/^\[K=.*\] (\d+) tok in ([\d.]+)s = ([\d.]+) tok\/s \| (\d+) passes, ([\d.]+) tok\/pass/))) final = { n: +m[1], s: +m[2], tps: +m[3], passes: +m[4], tpp: +m[5] };
+    else if ((m = l.match(/^\s+tokens: (.*)/))) { gen.push(...m[1].trim().split(/\s+/).map(Number)); render(); }
+    // resident protocol
+    else if ((m = l.match(/^P (\d+) (\d+) ([\d.]+)/))) { $('pre').textContent = fmt(+m[3]); tDec = performance.now(); st.base = 'decoding (reused ' + m[2] + ' of ' + m[1] + ' prompt tokens)'; st(st.base); }
+    else if ((m = l.match(/^T (.*)/))) { gen.push(...m[1].trim().split(/\s+/).map(Number)); passes++; render(); }
+    else if ((m = l.match(/^D (\d+) ([\d.]+) (\d+)/))) final = { n: +m[1], s: +m[2], tps: +m[1] / +m[2], passes: +m[3], tpp: +m[1] / +m[3] };
+    else if (l.trim()) { st.base = l.slice(0, 120); }
+  };
+  try {
+    ctl = new AbortController();
+    const r = await fetch('/chat?max=' + $('max').value, { method: 'POST', body: prompt.join(' '), signal: ctl.signal });
+    const rd = r.body.getReader(), td = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done: end } = await rd.read(); if (end) break;
+      buf += td.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) { const ev = buf.slice(0, i); buf = buf.slice(i + 2); if (ev.startsWith('data: ')) line(ev.slice(6)); }
+    }
+  } catch (e) { st('stopped'); }
+  clearInterval(tick);
+  if (gen.length) {
+    ctx = prompt.concat(gen); render();
+    if (final) { meta.textContent = `${final.n} tokens · ${fmt(final.tps)} tok/s · ${fmt(final.tpp, 2)} tok/pass · ${fmt((performance.now() - t0) / 1000)}s total`; st('done · ' + ctx.length + ' tokens in context'); }
+  } else { box.classList.remove('wait'); box.textContent = '(no reply) ' + (st.base || ''); }
+  busy = false; $('go').textContent = 'Send';
+}
+$('go').onclick = () => busy ? ctl && ctl.abort() : send();
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+$('new').onclick = () => { if (busy) return; ctx = []; $('log').innerHTML = ''; st('new chat'); };
+</script>
+</body></html>

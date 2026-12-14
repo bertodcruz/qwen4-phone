@@ -1,0 +1,414 @@
+rsync(1)				   User Commands				   rsync(1)
+
+NAME
+       rsync - a fast, versatile, local/remote file-copying tool
+
+SYNOPSIS
+       Local:
+	   rsync [OPTION...] SRC... [DEST]
+
+       Access via remote shell:
+	   Pull:
+	       rsync [OPTION...] [USER@]HOST:SRC... [DEST]
+	   Push:
+	       rsync [OPTION...] SRC... [USER@]HOST:DEST
+
+       Access via rsync daemon:
+	   Pull:
+	       rsync [OPTION...] [USER@]HOST::SRC... [DEST]
+	       rsync [OPTION...] rsync://[USER@]HOST[:PORT]/SRC... [DEST]
+	   Push:
+	       rsync [OPTION...] SRC... [USER@]HOST::DEST
+	       rsync [OPTION...] SRC... rsync://[USER@]HOST[:PORT]/DEST
+
+       Usages with just one SRC argument and no DEST argument will list the source files instead of
+       copying.
+
+       The  online version of this manpage (which includes cross-linking of topics) is available at
+       https://download.samba.org/pub/rsync/rsync.1.
+
+DESCRIPTION
+       Rsync is a fast and extraordinarily versatile file  copying  tool.   It	can  copy  locally,
+       to/from	another	 host  over  a remote shell, or to/from a remote rsync daemon.	It offers a
+       large number of options that control every aspect of its behavior and permit  very  flexible
+       specification  of  the set of files to be copied.  It is famous for its delta-transfer algo‐
+       rithm, which reduces the amount of data sent over the network by sending	 only  the  differ‐
+       ences  between  the source files and the existing files in the destination.  Rsync is widely
+       used for backups and mirroring and as an improved copy command for everyday use.
+
+       Rsync finds files that need to be transferred using a "quick check" algorithm  (by  default)
+       that looks for files that have changed in size or in last-modified time.	 Any changes in the
+       other  preserved	 attributes  (as requested by options) are made on the destination file di‐
+       rectly when the quick check indicates that the file's data does not need to be updated.
+
+       Some of the additional features of rsync are:
+
+       o      support for copying hard and soft links, devices, owners, groups, and permissions
+
+       o      exclude and exclude-from options similar to GNU tar
+
+       o      a CVS exclude mode for ignoring the same files that CVS would ignore
+
+       o      can use any transparent remote shell, including ssh or rsh
+
+       o      does not require super-user privileges
+
+       o      pipelining of file transfers to minimize latency costs
+
+       o      support for anonymous or authenticated rsync daemons (ideal for mirroring)
+
+GENERAL
+       Rsync copies files either to or from a remote host, or locally on the current host.  It does
+       not support copying files between two different remote hosts.
+
+       There are two different ways for rsync to contact a remote system: using a remote-shell pro‐
+       gram as the transport (such as ssh or rsh), or by contacting an rsync  daemon  directly	via
+       TCP.   The remote-shell transport is used whenever the source or destination path contains a
+       single colon (:) separator after a host	specification.	 In  this  case,  the  local  rsync
+       process	uses  the remote shell program to start an rsync process on the remote system.	The
+       two rsync processes then communicate via the remote shell program to accomplish the  desired
+       transfers.   In	this case, the files that are accessible on the remote system are those ac‐
+       cessible to the user ID under which the remote shell starts the remote rsync process.
+
+       Contacting an rsync daemon directly happens when the source or destination path	contains  a
+       double  colon  (::)  separator after a host specification, OR when an rsync:// URL is speci‐
+       fied.  In this case, the remote rsync daemon process will provide access	 only  to  specific
+       sets  of files, called modules, according to its configuration.	It is also possible to con‐
+       tact an rsync daemon via a remote-shell transport; see the USING RSYNC-DAEMON FEATURES VIA A
+       REMOTE-SHELL CONNECTION section for details.
+
+       As a special case, if a single source argument is specified without a destination, the files
+       are listed in an output format similar to "ls -l".
+
+       If neither the source or destination path specify a remote host,	 the  copy  occurs  locally
+       (see also the --list-only option).
+
+       Rsync  refers to the local side as the client and the remote side as the server.	 The server
+       is not to be confused with an rsync daemon.  A daemon is always a server, but a	server	can
+       be  either  a  daemon or a remote-shell spawned process.	 If the transfer is local, then the
+       rsync subprocess which receives the contents of the files being transferred is the server.
+
+SETUP
+       Most Linux distributions include rsync as a package that can be installed using the  package
+       manager.	  If  for  any reason you need to build and install rsync from source, see the file
+       README.md for installation instructions.
+
+       Once installed, you can use rsync to any machine that you can access via a remote shell,	 or
+       that  has  an rsync daemon available.  For remote transfers, rsync normally uses ssh for its
+       communications.	Alternatively, you can specify any remote shell you like, either  by  using
+       the -e command line option, or by setting the RSYNC_RSH environment variable.
+
+       Note that rsync must be installed on both the source and destination machines.
+
+USAGE
+       You  use rsync in a similar way to other file-copying commands such as cp and rcp.  You must
+       specify a source and a destination, one of which may be remote.
+
+       Perhaps the best way to explain the syntax is with some examples:
+
+	   rsync -t *.c foo:src/
+
+       This would transfer all files matching the pattern *.c from the current directory to the di‐
+       rectory src on the machine foo.	If any of the files already exist on the remote system then
+       the rsync remote-update protocol is used to update the file by sending only the	differences
+       in  the data.  Note that the expansion of wildcards on the command-line (*.c) into a list of
+       files is handled by the shell before it runs rsync and not by rsync  itself  (as	 for  other
+       Posix-style programs).
+
+	   rsync -avz foo:src/bar /data/tmp
+
+       This would recursively transfer all files from the directory src/bar on the machine foo into
+       the  /data/tmp/bar  directory  on  the  local machine.  The files are transferred in archive
+       mode, which ensures that symbolic links, devices, attributes, permissions, ownerships,  etc.
+       are preserved in the transfer.  Additionally, compression will be used to reduce the size of
+       data portions of the transfer.
+
+	   rsync -avz foo:src/bar/ /data/tmp
+
+       A  trailing slash on the source changes this behavior to avoid creating an additional direc‐
+       tory level at the destination.  You can think of a trailing / on a source as  meaning  "copy
+       the  contents  of  this	directory"  as opposed to "copy the directory by name", but in both
+       cases the attributes of the containing directory are transferred to the containing directory
+       on the destination.  In other words, each of the following commands copies the files in	the
+       same way, including their setting of the attributes of /dest/foo:
+
+	   rsync -av /src/foo /dest
+	   rsync -av /src/foo/ /dest/foo
+
+       Note  also  that	 host and module references don't require a trailing slash to copy the con‐
+       tents of the default directory.	For example, both of these copy the remote directory's con‐
+       tents into "/dest":
+
+	   rsync -av host: /dest
+	   rsync -av host::module /dest
+
+       You can also use rsync in local-only mode, where both the source and destination don't  have
+       a ':' in the name.  In this case it behaves like an improved copy command.
+
+       Finally, you can list all the (listable) modules available from a particular rsync daemon by
+       leaving off the module name:
+
+	   rsync somehost.mydomain.com::
+
+COPYING TO A DIFFERENT NAME
+       When  you  want	to copy a directory to a different name, use a trailing slash on the source
+       directory to put the contents of the directory into any destination directory you like:
+
+	   rsync -ai foo/ bar/
+
+       Rsync also has the ability to copy a single file to a  destination  file	 with  a  different
+       name.  The rules for this are:
+
+       o      The transfer list must consist of a single item (either a file or an empty directory)
+
+       o      The final element of the destination path must not exist as a directory
+
+       o      The destination path must not have been specified with a trailing slash
+
+       Under  those circumstances, rsync will use the specified destination path as the filename of
+       the destination (rather than constructing a filename using the last element  of	the  source
+       path).	It  is best to use this idiom only when copying a file, and to use the above trail‐
+       ing-slash idiom when copying a directory.
+
+       The following example copies the foo.c file as bar.c in the save	 directory  (assuming  that
+       bar.c isn't a directory):
+
+	   rsync -ai src/foo.c save/bar.c
+
+       The  single-item	 copy rule can give unexpected results if a wildcard pattern for the source
+       yields a single item, and the destination, though specified without a trailing slash, is in‐
+       tended to be a directory, but that directory  does  not	exist.	 For  example,	if  src/*.c
+       matches one file and save/dir doesn't exist, this will perhaps confusingly name the destina‐
+       tion file save/dir:
+
+	   rsync -ai src/*.c save/dir
+
+       To  prevent  such  an accident, either make sure the destination directory exists or specify
+       the destination path with a trailing slash:
+
+	   rsync -ai src/*.c save/dir/
+
+SORTED TRANSFER ORDER
+       Rsync always sorts the specified filenames into its internal transfer  list.   This  handles
+       the  merging  together of the contents of identically named directories and makes it easy to
+       remove duplicate filenames. It can, however, result in files being transferred in a  differ‐
+       ent order from that specified on the command-line.
+
+       If you need a particular file to be transferred prior to another, the only way to be guaran‐
+       teed  of	 that is to separate the files into different rsync calls.  If it is sufficient for
+       the destination files to appear at almost the same  time,  consider  using  --delay-updates,
+       which  doesn't affect the sorted transfer order, but does make the final file-updating phase
+       happen much more rapidly.
+
+SECURITY
+       Rsync is frequently run across a network and with elevated privileges, so it is worth think‐
+       ing about who you are trusting and with what.  This section is a practical  guide  for  safe
+       use;  the project's SECURITY.md describes the full threat model and the per-platform residu‐
+       als.
+
+   Use an authenticated, encrypted transport
+       A plain host:path transfer runs over your remote shell (ssh by default), which authenticates
+       the peer and encrypts the connection -- this is the safe default.  A direct  daemon  connec‐
+       tion  (host::module  or	rsync://)  is not encrypted and its authentication is comparatively
+       weak, so do not send sensitive data across an untrusted network.	 Instead tunnel it over ssh
+       (see USING RSYNC-DAEMON FEATURES VIA A REMOTE-SHELL CONNECTION)	or  wrap  it  in  TLS  with
+       rsync-ssl(1),  setting RSYNC_SSL_CA_CERT so that the server certificate's chain and hostname
+       are verified.  When you must supply a daemon password non-interactively, put it in a --pass‐
+       word-file that is readable only by you (mode 600) rather than on the command line.
+
+   Copying from an untrusted sending host
+       When receiving from a remote host, rsync takes steps to ensure that a corrupted	or  compro‐
+       mised  remote  rsync  process can't cause the local rsync process to access files beyond the
+       bounds of what was requested.  Rsync ensures that the list of files being transferred  stays
+       within  the requested tree, and will abort when a file list contains an absolute or relative
+       path that tries to escape the top of the transfer.  It also verifies that  no  extra  source
+       arguments  were	added  to  the transfer and that the file list obeys the exclude rules that
+       were sent to the sender.
+
+       For those who want to be extra careful, it is safest to copy untrusted remote files  into  a
+       dedicated destination directory.	 For example, instead of copying into your home directory:
+
+	   rsync -aiv host1:dir1 ~
+
+       dedicate a "host1-files" directory to the remote content:
+
+	   rsync -aiv host1:dir1 ~/host1-files
+
+       See the --trust-sender option for additional details.
+
+   Copying between case-preserving and case-insensitive filesystems
+       Copying from case-preserving to case-insensitive filesystems requires caution, because it is
+       possible	 for  the  name	 of a symbolic link to overlap with the name of a file or directory
+       once the case distinctions are removed, which can cause potentially dangerous  results  such
+       as  files  being	 written  outside the destination directory hierarchy.	If you must perform
+       such a copy, either disable symlinks via --no-links or enable the munging  of  symlinks	via
+       --munge-links (and make sure you use the right local or remote option).	This does not, how‐
+       ever,  ensure that you get a full copy of all the files (since that may not be possible when
+       the names overlap); a potentially better solution is to build a safe list of  filenames	and
+       pass it to --files-from.
+
+   Symbolic links
+       A malicious sender can include symlinks that point SSH(1)				       General Commands Manual				     SSH(1)
+
+NAME
+       ssh — OpenSSH remote login client
+
+SYNOPSIS
+       ssh  [-46AaCfGgKkMNnqsTtVvXxYy]	[-B  bind_interface]  [-b  bind_address]  [-c  cipher_spec]
+	   [-D [bind_address:]port] [-E log_file] [-e  escape_char]  [-F  configfile]  [-I  pkcs11]
+	   [-i	 identity_file]	 [-J  destination]  [-L	 address]  [-l	login_name]  [-m  mac_spec]
+	   [-O ctl_cmd] [-o option] [-P tag] [-p port] [-R address] [-S	 ctl_path]  [-W	 host:port]
+	   [-w local_tun[:remote_tun]] destination [command [argument ...]]
+       ssh [-Q query_option]
+
+DESCRIPTION
+       ssh  (SSH  client) is a program for logging into a remote machine and for executing commands
+       on a remote machine.  It is intended to provide secure encrypted communications between	two
+       untrusted  hosts	 over  an  insecure  network.	X11  connections,  arbitrary  TCP ports and
+       Unix-domain sockets can also be forwarded over the secure channel.
+
+       ssh connects and logs into the specified destination,  which  may  be  specified	 as  either
+       [user@]hostname	or  a  URI  of	the form ssh://[user@]hostname[:port].	The user must prove
+       their identity to the remote machine using one of several methods (see below).
+
+       If a command is specified, it will be executed on the remote host instead of a login  shell.
+       A  complete  command  line may be specified as command, or it may have additional arguments.
+       If supplied, the arguments will be appended to the command, separated by spaces,	 before	 it
+       is sent to the server to be executed.
+
+       The options are as follows:
+
+       -4      Forces ssh to use IPv4 addresses only.
+
+       -6      Forces ssh to use IPv6 addresses only.
+
+       -A      Enables forwarding of connections from an authentication agent such as ssh-agent(1).
+	       This can also be specified on a per-host basis in a configuration file.
+
+	       Agent  forwarding  should be enabled with caution.  Users with the ability to bypass
+	       file permissions on the remote host (for the agent's Unix-domain socket) can  access
+	       the local agent through the forwarded connection.  An attacker cannot obtain key ma‐
+	       terial  from  the agent, however they can perform operations on the keys that enable
+	       them to authenticate using the identities loaded into the agent.	 A  safer  alterna‐
+	       tive may be to use a jump host (see -J).
+
+       -a      Disables forwarding of the authentication agent connection.
+
+       -B bind_interface
+	       Bind  to	 the address of bind_interface before attempting to connect to the destina‐
+	       tion host.  This is only useful on systems with more than one address.
+
+       -b bind_address
+	       Use bind_address on the local machine as the source address of the connection.  Only
+	       useful on systems with more than one address.
+
+       -C      Requests compression of all data (including stdin, stdout, stderr, and data for for‐
+	       warded X11, TCP and Unix-domain connections).  The compression algorithm is the same
+	       used by gzip(1).	 Compression is desirable on modem lines  and  other  slow  connec‐
+	       tions,  but  will  only slow down things on fast networks.  The default value can be
+	       set on a host-by-host basis in the configuration files; see the	Compression  option
+	       in ssh_config(5).
+
+       -c cipher_spec
+	       Selects	the  cipher  specification  for	 encrypting  the session.  cipher_spec is a
+	       comma-separated list of ciphers listed in order of preference.  See the Ciphers key‐
+	       word in ssh_config(5) for more information.
+
+       -D [bind_address:]port
+	       Specifies a local “dynamic” application-level port forwarding.  This works by  allo‐
+	       cating  a socket to listen to port on the local side, optionally bound to the speci‐
+	       fied bind_address.  Whenever a connection is made to this port,	the  connection	 is
+	       forwarded  over the secure channel, and the application protocol is then used to de‐
+	       termine where to connect to from the  remote  machine.	Currently  the	SOCKS4	and
+	       SOCKS5  protocols  are supported, and ssh will act as a SOCKS server.  Only root can
+	       forward privileged ports.  Dynamic port forwardings can also  be	 specified  in	the
+	       configuration file.
+
+	       IPv6  addresses	can be specified by enclosing the address in square brackets.  Only
+	       the superuser can forward privileged ports.  By default, the local port is bound	 in
+	       accordance  with the GatewayPorts setting.  However, an explicit bind_address may be
+	       used to bind the connection to a specific address.  The bind_address of	“localhost”
+	       indicates  that	the  listening port be bound for local use only, while an empty ad‐
+	       dress or ‘*’ indicates that the port should be available from all interfaces.
+
+       -E log_file
+	       Append debug logs to log_file instead of standard error.
+
+       -e escape_char
+	       Sets the escape character for sessions with a pty (default: ‘~’).  The escape  char‐
+	       acter  is only recognized at the beginning of a line.  The escape character followed
+	       by a dot (‘.’) closes the connection; followed by control-Z suspends the connection;
+	       and followed by itself sends the escape character once.	Setting	 the  character	 to
+	       “none” disables any escapes and makes the session fully transparent.
+
+       -F configfile
+	       Specifies  an  alternative  per-user configuration file.	 If a configuration file is
+	       given on the command line, the system-wide configuration file  (/etc/ssh/ssh_config)
+	       will  be ignored.  The default for the per-user configuration file is ~/.ssh/config.
+	       If set to “none”, no configuration files will be read.
+
+       -f      Requests ssh to go to background just before command execution.	This is	 useful	 if
+	       ssh is going to ask for passwords or passphrases, but the user wants it in the back‐
+	       ground.	 This  implies	-n.   The recommended way to start X11 programs at a remote
+	       site is with something like ssh -f host xterm.
+
+	       If the ExitOnForwardFailure configuration option is set	to  “yes”,  then  a  client
+	       started	with  -f  will	wait for all remote port forwards to be successfully estab‐
+	       lished before placing itself  in	 the  background.   Refer  to  the  description	 of
+	       ForkAfterAuthentication in ssh_config(5) for details.
+
+       -G      Causes  ssh  to	print  its configuration after evaluating Host and Match blocks and
+	       exit.
+
+       -g      Allows remote hosts to connect to local forwarded ports.	 If used on  a	multiplexed
+	       connection, then this option must be specified on the master process.
+
+       -I pkcs11
+	       Specify	the PKCS#11 shared library ssh should use to communicate with a PKCS#11 to‐
+	       ken providing keys for user authentication.
+
+       -i identity_file
+	       Selects a file from which the identity (private key) for public	key  authentication
+	       is  read.   You	can also specify a public key file to use the corresponding private
+	       key that is loaded in ssh-agent(1) when the private key file is not present locally.
+	       The default is ~/.ssh/id_rsa, ~/.ssh/id_ecdsa, ~/.ssh/id_ecdsa_sk, ~/.ssh/id_ed25519
+	       and ~/.ssh/id_ed25519_sk.  Identity files may also be specified on a per-host  basis
+	       in the configuration file.  It is possible to have multiple -i options (and multiple
+	       identities  specified in configuration files).  If no certificates have been explic‐
+	       itly specified by the CertificateFile directive, ssh will also try to load  certifi‐
+	       cate information from the filename obtained by appending -cert.pub to identity file‐
+	       names.
+
+       -J destination
+	       Connect	to  the	 target host by first making an ssh connection to the jump host de‐
+	       scribed by destination and then establishing a TCP forwarding to the ultimate desti‐
+	       nation from there.  Multiple jump hops may be specified separated by  comma  charac‐
+	       ters.   IPv6 addresses can be specified by enclosing the address in square brackets.
+	       This is a shortcut to specify a ProxyJump configuration directive.  Note	 that  con‐
+	       figuration  directives  supplied on the command-line generally apply to the destina‐
+	       tion host and not any specified jump hosts.  Use ~/.ssh/config to specify configura‐
+	       tion for jump hosts.
+
+       -K      Enables GSSAPI-based authentication and forwarding (delegation)	of  GSSAPI  creden‐
+	       tials to the server.
+
+       -k      Disables forwarding (delegation) of GSSAPI credentials to the server.
+
+       -L [bind_address:]port:host:hostport
+       -L [bind_address:]port:remote_socket
+       -L local_socket:host:hostport
+       -L local_socket:remote_socket
+	       Specifies  that	connections  to	 the  given  TCP  port	or Unix socket on the local
+	       (client) host are to be forwarded to the given host and port, or Unix socket, on the
+	       remote side.  This works by allocating a socket to listen to either a  TCP  port	 on
+	       the local side, optionally bound to the specified bind_address, or to a Unix socket.
+	       Whenever	 a  connection	is made to the local port or socket, the connection is for‐
+	       warded over the secure channel, and  a  connection  is  made  to	 either	 host  port
+	       hostport, or the Unix socket remote_socket, from the remote machine.
+
+	       Port  forwardings  can  also be specified in the configuration file.  Only the supe‐
+	       ruser can forward privileged ports.  IPv6 addresses can be  specified  by  enclosing
+	       the address in square brackets.
+
+	       By  default,  the  local	 port is bound in accordance with the GatewayPorts setting.
+	       However, an explicit bind_address may be used t

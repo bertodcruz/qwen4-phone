@@ -1,0 +1,15 @@
+headonly-q8k SUMMARY: top1 agree 31/48, mean rel_rms 0.5013, mean KL 0.87339, worst maxdiff 11.548
+headonly-a64 SUMMARY: top1 agree 31/48, mean rel_rms 0.5013, mean KL 0.87186, worst maxdiff 11.546
+ssmout SUMMARY: top1 agree 27/48, mean rel_rms 0.5046, mean KL 0.93805, worst maxdiff 10.565
+qkvq4t SUMMARY: top1 agree 30/48, mean rel_rms 0.5035, mean KL 0.92475, worst maxdiff 10.901
+attn-a64 SUMMARY: top1 agree 30/48, mean rel_rms 0.5007, mean KL 0.97764, worst maxdiff 12.911
+mix2 SUMMARY: top1 agree 29/48, mean rel_rms 0.4970, mean KL 0.90135, worst maxdiff 9.925
+ssmout-a64 SUMMARY: top1 agree 27/48, mean rel_rms 0.5028, mean KL 0.89264, worst maxdiff 12.161
+gdn-b8-old SUMMARY: top1 agree 31/48, mean rel_rms 0.5026, mean KL 0.86030, worst maxdiff 11.785
+gdn-b8-chunk SUMMARY: top1 agree 30/48, mean rel_rms 0.5046, mean KL 0.90977, worst maxdiff 11.092
+qkv-b8-old SUMMARY: top1 agree 32/48, mean rel_rms 0.4939, mean KL 0.84506, worst maxdiff 10.683
+qkv-b8-chunk SUMMARY: top1 agree 30/48, mean rel_rms 0.4945, mean KL 0.88441, worst maxdiff 13.116
+nvq256-allram  
+nvq256-hot192  
+nvq256-allram arena used 0.00 GB huge + 10.16 GB normal SUMMARY: top1 agree 31/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.4143, mean KL 0.62810, worst maxdiff 12.095
+nvq256-hot192 arena used 0.00 GB huge + 8.00 GB normal SUMMARY: top1 agree 31/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.4143, mean KL 0.62810, worst maxdiff 12.095

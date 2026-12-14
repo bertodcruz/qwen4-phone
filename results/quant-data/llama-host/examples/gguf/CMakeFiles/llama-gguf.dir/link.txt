@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/llama-gguf.dir/link.d "CMakeFiles/llama-gguf.dir/gguf.cpp.o" -o ../../bin/llama-gguf  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../../bin/libggml.so.1.2.0 ../../bin/libggml-cpu.so.1.2.0 ../../bin/libggml-base.so.1.2.0

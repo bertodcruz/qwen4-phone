@@ -1,0 +1,1 @@
+/usr/bin/cc -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-mtmd-c-api.dir/link.d "CMakeFiles/test-mtmd-c-api.dir/test-mtmd-c-api.c.o" -o ../bin/test-mtmd-c-api  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libmtmd.so.1.1.1 ../bin/libllama.so.1.1.1 ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

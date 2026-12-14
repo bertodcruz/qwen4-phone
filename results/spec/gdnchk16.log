@@ -1,0 +1,84 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (37.6s)
+  loaded 20 layers (51.3s)
+  loaded 30 layers (73.2s)
+  loaded 40 layers (101.6s)
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 101.6s
+loaded in 101.9s, 16 threads
+gdnchk layer 0 N 8 np 0 spec 0: out maxdiff 1.86e-08 (max |o| 0.0756, worst token 5) state maxdiff 3.58e-07
+gdnchk layer 1 N 8 np 0 spec 0: out maxdiff 5.59e-09 (max |o| 0.0509, worst token 6) state maxdiff 5.96e-08
+gdnchk layer 2 N 8 np 0 spec 0: out maxdiff 5.59e-09 (max |o| 0.0288, worst token 7) state maxdiff 4.47e-08
+gdnchk layer 4 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0452, worst token 1) state maxdiff 4.47e-08
+gdnchk layer 5 N 8 np 0 spec 0: out maxdiff 5.59e-09 (max |o| 0.0331, worst token 7) state maxdiff 2.98e-08
+gdnchk layer 6 N 8 np 0 spec 0: out maxdiff 1.49e-08 (max |o| 0.0823, worst token 5) state maxdiff 1.19e-07
+gdnchk layer 8 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0211, worst token 1) state maxdiff 5.96e-08
+gdnchk layer 9 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0531, worst token 4) state maxdiff 5.96e-08
+gdnchk layer 10 N 8 np 0 spec 0: out maxdiff 1.49e-08 (max |o| 0.0801, worst token 5) state maxdiff 1.49e-07
+gdnchk layer 12 N 8 np 0 spec 0: out maxdiff 1.4e-09 (max |o| 0.00838, worst token 7) state maxdiff 2.98e-08
+gdnchk layer 13 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0324, worst token 4) state maxdiff 5.96e-08
+gdnchk layer 14 N 8 np 0 spec 0: out maxdiff 1.49e-08 (max |o| 0.0661, worst token 7) state maxdiff 1.19e-07
+gdnchk layer 16 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0435, worst token 7) state maxdiff 8.94e-08
+gdnchk layer 17 N 8 np 0 spec 0: out maxdiff 1.86e-09 (max |o| 0.00895, worst token 6) state maxdiff 4.47e-08
+gdnchk layer 18 N 8 np 0 spec 0: out maxdiff 2.79e-09 (max |o| 0.0239, worst token 5) state maxdiff 4.47e-08
+gdnchk layer 20 N 8 np 0 spec 0: out maxdiff 1.86e-09 (max |o| 0.0208, worst token 2) state maxdiff 2.98e-08
+gdnchk layer 21 N 8 np 0 spec 0: out maxdiff 1.86e-09 (max |o| 0.0204, worst token 6) state maxdiff 2.98e-08
+gdnchk layer 22 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0368, worst token 0) state maxdiff 5.96e-08
+gdnchk layer 24 N 8 np 0 spec 0: out maxdiff 2.79e-09 (max |o| 0.0144, worst token 3) state maxdiff 5.96e-08
+gdnchk layer 25 N 8 np 0 spec 0: out maxdiff 2.79e-09 (max |o| 0.0294, worst token 1) state maxdiff 7.45e-08
+gdnchk layer 26 N 8 np 0 spec 0: out maxdiff 2.79e-09 (max |o| 0.0128, worst token 2) state maxdiff 1.19e-07
+gdnchk layer 28 N 8 np 0 spec 0: out maxdiff 4.66e-09 (max |o| 0.0253, worst token 6) state maxdiff 8.94e-08
+gdnchk layer 29 N 8 np 0 spec 0: out maxdiff 1.56e-08 (max |o| 0.0776, worst token 4) state maxdiff 1.19e-07
+gdnchk layer 30 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0596, worst token 4) state maxdiff 2.38e-07
+gdnchk layer 32 N 8 np 0 spec 0: out maxdiff 5.59e-09 (max |o| 0.0321, worst token 3) state maxdiff 2.38e-07
+gdnchk layer 33 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0514, worst token 1) state maxdiff 4.77e-07
+gdnchk layer 34 N 8 np 0 spec 0: out maxdiff 1.86e-08 (max |o| 0.0701, worst token 7) state maxdiff 1.19e-07
+gdnchk layer 36 N 8 np 0 spec 0: out maxdiff 1.12e-08 (max |o| 0.0871, worst token 5) state maxdiff 3.58e-07
+gdnchk layer 37 N 8 np 0 spec 0: out maxdiff 1.12e-08 (max |o| 0.0948, worst token 2) state maxdiff 2.38e-07
+gdnchk layer 38 N 8 np 0 spec 0: out maxdiff 5.59e-09 (max |o| 0.0437, worst token 0) state maxdiff 2.38e-07
+gdnchk layer 0 N 8 np 0 spec 0: out maxdiff 2.75e-08 (max |o| 0.128, worst token 5) state maxdiff 2.38e-07
+gdnchk layer 1 N 8 np 0 spec 0: out maxdiff 1.12e-08 (max |o| 0.0466, worst token 2) state maxdiff 8.94e-08
+gdnchk layer 2 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0335, worst token 4) state maxdiff 8.94e-08
+gdnchk layer 4 N 8 np 0 spec 0: out maxdiff 9.31e-09 (max |o| 0.0646, worst token 2) state maxdiff 5.96e-08
+gdnchk layer 5 N 8 np 0 spec 0: out maxdiff 5.59e-09 (max |o| 0.0248, worst token 2) state maxdiff 2.98e-08
+gdnchk layer 6 N 8 np 0 spec 0: out maxdiff 1.49e-08 (max |o| 0.0846, worst token 7) state maxdiff 1.19e-07
+gdnchk layer 8 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0273, worst token 2) state maxdiff 7.45e-08
+gdnchk layer 9 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0728, worst token 3) state maxdiff 1.19e-07
+gdnchk layer 10 N 8 np 0 spec 0: out maxdiff 2.24e-08 (max |o| 0.103, worst token 4) state maxdiff 2.38e-07
+gdnchk layer 12 N 8 np 0 spec 0: out maxdiff 2.33e-09 (max |o| 0.0109, worst token 3) state maxdiff 4.47e-08
+gdnchk layer 13 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.039, worst token 7) state maxdiff 1.19e-07
+gdnchk layer 14 N 8 np 0 spec 0: out maxdiff 1.3e-08 (max |o| 0.0772, worst token 5) state maxdiff 2.38e-07
+gdnchk layer 16 N 8 np 0 spec 0: out maxdiff 1.12e-08 (max |o| 0.0613, worst token 5) state maxdiff 1.19e-07
+gdnchk layer 17 N 8 np 0 spec 0: out maxdiff 1.86e-09 (max |o| 0.0115, worst token 0) state maxdiff 5.96e-08
+gdnchk layer 18 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0337, worst token 4) state maxdiff 5.96e-08
+gdnchk layer 20 N 8 np 0 spec 0: out maxdiff 2.79e-09 (max |o| 0.0152, worst token 5) state maxdiff 5.96e-08
+gdnchk layer 21 N 8 np 0 spec 0: out maxdiff 1.86e-09 (max |o| 0.0213, worst token 0) state maxdiff 2.98e-08
+gdnchk layer 22 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.034, worst token 0) state maxdiff 8.94e-08
+gdnchk layer 24 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0222, worst token 0) state maxdiff 8.94e-08
+gdnchk layer 25 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0287, worst token 4) state maxdiff 5.96e-08
+gdnchk layer 26 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0176, worst token 2) state maxdiff 1.79e-07
+gdnchk layer 28 N 8 np 0 spec 0: out maxdiff 3.73e-09 (max |o| 0.0312, worst token 0) state maxdiff 1.19e-07
+gdnchk layer 29 N 8 np 0 spec 0: out maxdiff 1.49e-08 (max |o| 0.0778, worst token 1) state maxdiff 1.19e-07
+gdnchk layer 30 N 8 np 0 spec 0: out maxdiff 5.59e-09 (max |o| 0.0432, worst token 2) state maxdiff 3.58e-07
+gdnchk layer 32 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0334, worst token 0) state maxdiff 2.98e-07
+gdnchk layer 33 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0401, worst token 2) state maxdiff 3.58e-07
+gdnchk layer 34 N 8 np 0 spec 0: out maxdiff 1.49e-08 (max |o| 0.0559, worst token 5) state maxdiff 2.38e-07
+gdnchk layer 36 N 8 np 0 spec 0: out maxdiff 1.12e-08 (max |o| 0.0513, worst token 2) state maxdiff 2.38e-07
+gdnchk layer 37 N 8 np 0 spec 0: out maxdiff 1.16e-08 (max |o| 0.0777, worst token 3) state maxdiff 2.38e-07
+gdnchk layer 38 N 8 np 0 spec 0: out maxdiff 7.45e-09 (max |o| 0.0575, worst token 5) state maxdiff 1.19e-07
+pos   0 tok 248045  top1 ours   3296 ref     25 MISMATCH  maxdiff 2.626  rel_rms 0.1875  KL 0.17655
+pos   1 tok    846  top1 ours     18 ref    271 MISMATCH  maxdiff 6.101  rel_rms 0.2808  KL 0.70973
+pos   2 tok    198  top1 ours     20 ref     20 ok  maxdiff 5.135  rel_rms 0.3054  KL 0.52722
+pos   3 tok   8917  top1 ours     72 ref    393 MISMATCH  maxdiff 8.355  rel_rms 0.6495  KL 1.83264
+pos   4 tok   5437  top1 ours    537 ref    537 ok  maxdiff 7.248  rel_rms 0.7576  KL 0.17908
+pos   5 tok   1029  top1 ours    279 ref    279 ok  maxdiff 4.278  rel_rms 0.4120  KL 0.70982
+pos   6 tok    279  top1 ours   2542 ref  11782 MISMATCH  maxdiff 5.918  rel_rms 0.4637  KL 1.04834
+pos   7 tok   2614  top1 ours     25 ref   3766 MISMATCH  maxdiff 11.732  rel_rms 0.9618  KL 2.97544
+pos   8 tok  20438  top1 ours     25 ref   6964 MISMATCH  maxdiff 4.749  rel_rms 0.5005  KL 0.59186
+pos   9 tok    303  top1 ours    264 ref    264 ok  maxdiff 4.368  rel_rms 0.3539  KL 0.43573
+pos  10 tok   4097  top1 ours   4105 ref   4105 ok  maxdiff 6.822  rel_rms 0.6161  KL 1.16182
+pos  11 tok  16916  top1 ours   3387 ref   3387 ok  maxdiff 5.855  rel_rms 0.5585  KL 0.02952
+pos  12 tok   3387  top1 ours     13 ref     13 ok  maxdiff 5.391  rel_rms 0.4370  KL 0.45185
+pos  13 tok     13  top1 ours    271 ref    198 MISMATCH  maxdiff 4.288  rel_rms 0.4014  KL 0.24353
+pos  14 tok    271  top1 ours 248068 ref   8917 MISMATCH  maxdiff 8.123  rel_rms 0.8641  KL 3.45813
+pos  15 tok    760  top1 ours  20438 ref  20438 ok  maxdiff 7.784  rel_rms 0.5195  KL 1.08972
+SUMMARY: top1 agree 8/16, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5168, mean KL 0.97631, worst maxdiff 11.732

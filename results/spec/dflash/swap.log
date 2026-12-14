@@ -1,0 +1,3 @@
+Duplicated key name 'general.name', overwriting it with new value 'incoai Qwen4-35B-A3B-DFlash2 (weights swapped into unsloth template)' of type STRING
+mapping ok, max rel err vs template 0.004038217943161726
+wrote /data/nord/drafters/dflash2-incoai-Q8_0.gguf

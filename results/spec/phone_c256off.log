@@ -1,0 +1,14 @@
+### c256off t1 | screen mWakefulness=Dozing skin 39112 max7 2400000 max6 2208000 MemAvailable 1238 MB
+   mid-run: screen mWakefulness=Awake skin 39906 max7 2400000 max6 2208000 MemAvailable 823 MB
+prompt 446 tokens prefill 28.27s (15.78 tok/s, batch 16) | majflt 347 pswpin 5 MemAvailable 819 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 25.01s = 5.12 tok/s | 127 passes, 1.01 tok/pass| majflt 45 (0.4/tok) pswpin 0 (0.0/tok) avail 584 MB | cold experts 117.05/tok
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 13.88s = 9.22 tok/s | 37 passes, 3.46 tok/pass| mtp: 37 drafts, accepted 90/109, 34.6 ms per draft call | majflt 63 (0.5/tok) pswpin 5 (0.0/tok) avail 564 MB | cold experts 80.34/tok
+    identical to first config: YES (first diff -1), speedup 1.80x
+### c256off t3 | screen mWakefulness=Awake skin 41001 max7 2400000 max6 2208000 MemAvailable 1298 MB
+   mid-run: screen mWakefulness=Awake skin 41069 max7 2400000 max6 2208000 MemAvailable 590 MB
+   busy: 36.3% top -b
+prompt 45 tokens prefill 2.82s (15.94 tok/s, batch 16) | majflt 44 pswpin 0 MemAvailable 852 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.03s = 5.56 tok/s | 127 passes, 1.01 tok/pass| majflt 94 (0.7/tok) pswpin 0 (0.0/tok) avail 599 MB | cold experts 63.80/tok
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.76s = 6.82 tok/s | 58 passes, 2.21 tok/pass| mtp: 58 drafts, accepted 69/174, 30.4 ms per draft call | majflt 108 (0.8/tok) pswpin 1 (0.0/tok) avail 572 MB | cold experts 66.33/tok
+    identical to first config: NO (first diff 10), speedup 1.23x
+### end | screen mWakefulness=Awake skin 41525 max7 2400000 max6 2208000 MemAvailable 1289 MB

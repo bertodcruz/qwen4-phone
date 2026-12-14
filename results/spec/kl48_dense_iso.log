@@ -1,0 +1,3 @@
+wrote /data/nord/dense-t-qkv.gguf: 30 tensors, 412.9 MB
+qkv SUMMARY: top1 agree 26/48, greedy-continuation tokens matching ref 0/0, mean rel_rms 0.5558, mean KL 1.47570, worst maxdiff 12.991
+wrote /data/nord/dense-t-hc.gguf: 160 tensors, 271.4 MB

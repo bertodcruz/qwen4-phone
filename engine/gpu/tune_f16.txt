@@ -1,0 +1,40 @@
+0
+R=1 G= 1 WG=128 f16 dot=1 N= 1 M=  4096 K=2048    2924 us/pass (wall   2990)  weights  5.74 GB/s     5.7 GFLOP/s  per-token 2924.2 us  relerr 4.2e-05
+R=2 G= 1 WG=128 f16 dot=1 N= 1 M=  4096 K=2048    2651 us/pass (wall   2723)  weights  6.33 GB/s     6.3 GFLOP/s  per-token 2651.5 us  relerr 4.2e-05
+R=4 G= 1 WG=128 f16 dot=1 N= 1 M=  4096 K=2048    2246 us/pass (wall   2311)  weights  7.47 GB/s     7.5 GFLOP/s  per-token 2245.9 us  relerr 4.2e-05
+R=8 G= 1 WG=128 f16 dot=1 N= 1 M=  4096 K=2048    2108 us/pass (wall   2274)  weights  7.96 GB/s     8.0 GFLOP/s  per-token 2107.5 us  relerr 4.2e-05
+R=1 G= 1 WG=128 f16 dot=1 N= 4 M=  4096 K=2048   10157 us/pass (wall  10228)  weights  1.65 GB/s     6.6 GFLOP/s  per-token 2539.1 us  relerr 5.5e-05
+R=2 G= 1 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    6373 us/pass (wall   6448)  weights  2.63 GB/s    10.5 GFLOP/s  per-token 1593.4 us  relerr 5.5e-05
+R=4 G= 1 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    4526 us/pass (wall   4610)  weights  3.71 GB/s    14.8 GFLOP/s  per-token 1131.4 us  relerr 5.5e-05
+R=8 G= 1 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    3663 us/pass (wall   3748)  weights  4.58 GB/s    18.3 GFLOP/s  per-token  915.9 us  relerr 5.5e-05
+R=2 G= 2 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    5152 us/pass (wall   5235)  weights  3.26 GB/s    13.0 GFLOP/s  per-token 1288.0 us  relerr 5.5e-05
+R=4 G= 2 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    3871 us/pass (wall   3938)  weights  4.33 GB/s    17.3 GFLOP/s  per-token  967.9 us  relerr 5.5e-05
+R=8 G= 2 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    3097 us/pass (wall   3183)  weights  5.42 GB/s    21.7 GFLOP/s  per-token  774.1 us  relerr 5.5e-05
+R=1 G= 4 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    5245 us/pass (wall   5321)  weights  3.20 GB/s    12.8 GFLOP/s  per-token 1311.3 us  relerr 5.5e-05
+R=2 G= 4 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    4655 us/pass (wall   4737)  weights  3.60 GB/s    14.4 GFLOP/s  per-token 1163.7 us  relerr 5.5e-05
+R=4 G= 4 WG=128 f16 dot=1 N= 4 M=  4096 K=2048    3529 us/pass (wall   3614)  weights  4.75 GB/s    19.0 GFLOP/s  per-token  882.2 us  relerr 5.5e-05
+R=1 G= 1 WG=128 f16 dot=1 N= 8 M=  4096 K=2048   32637 us/pass (wall  32740)  weights  0.51 GB/s     4.1 GFLOP/s  per-token 4079.6 us  relerr 5.7e-05
+R=2 G= 1 WG=128 f16 dot=1 N= 8 M=  4096 K=2048   20164 us/pass (wall  20269)  weights  0.83 GB/s     6.7 GFLOP/s  per-token 2520.5 us  relerr 5.7e-05
+R=4 G= 1 WG=128 f16 dot=1 N= 8 M=  4096 K=2048   12761 us/pass (wall  12844)  weights  1.31 GB/s    10.5 GFLOP/s  per-token 1595.1 us  relerr 5.7e-05
+R=8 G= 1 WG=128 f16 dot=1 N= 8 M=  4096 K=2048    9479 us/pass (wall   9554)  weights  1.77 GB/s    14.2 GFLOP/s  per-token 1184.9 us  relerr 5.7e-05
+R=2 G= 2 WG=128 f16 dot=1 N= 8 M=  4096 K=2048   12440 us/pass (wall  12518)  weights  1.35 GB/s    10.8 GFLOP/s  per-token 1555.0 us  relerr 5.7e-05
+R=4 G= 2 WG=128 f16 dot=1 N= 8 M=  4096 K=2048    7176 us/pass (wall   7260)  weights  2.34 GB/s    18.7 GFLOP/s  per-token  897.0 us  relerr 5.7e-05
+R=8 G= 2 WG=128 f16 dot=1 N= 8 M=  4096 K=2048    5661 us/pass (wall   5740)  weights  2.96 GB/s    23.7 GFLOP/s  per-token  707.6 us  relerr 5.7e-05
+R=1 G= 4 WG=128 f16 dot=1 N= 8 M=  4096 K=2048   11646 us/pass (wall  11717)  weights  1.44 GB/s    11.5 GFLOP/s  per-token 1455.8 us  relerr 5.7e-05
+R=2 G= 4 WG=128 f16 dot=1 N= 8 M=  4096 K=2048    8813 us/pass (wall   8902)  weights  1.90 GB/s    15.2 GFLOP/s  per-token 1101.6 us  relerr 5.7e-05
+R=4 G= 4 WG=128 f16 dot=1 N= 8 M=  4096 K=2048    5725 us/pass (wall   5800)  weights  2.93 GB/s    23.4 GFLOP/s  per-token  715.7 us  relerr 5.7e-05
+R=1 G= 8 WG=128 f16 dot=1 N= 8 M=  4096 K=2048    9515 us/pass (wall   9602)  weights  1.76 GB/s    14.1 GFLOP/s  per-token 1189.4 us  relerr 5.7e-05
+R=2 G= 8 WG=128 f16 dot=1 N= 8 M=  4096 K=2048    6714 us/pass (wall   6796)  weights  2.50 GB/s    20.0 GFLOP/s  per-token  839.2 us  relerr 5.7e-05
+R=1 G= 1 WG=128 f16 dot=1 N=16 M=  4096 K=2048   77024 us/pass (wall  77120)  weights  0.22 GB/s     3.5 GFLOP/s  per-token 4814.0 us  relerr 5.7e-05
+R=2 G= 1 WG=128 f16 dot=1 N=16 M=  4096 K=2048   53347 us/pass (wall  53412)  weights  0.31 GB/s     5.0 GFLOP/s  per-token 3334.2 us  relerr 5.7e-05
+R=4 G= 1 WG=128 f16 dot=1 N=16 M=  4096 K=2048   35491 us/pass (wall  35583)  weights  0.47 GB/s     7.6 GFLOP/s  per-token 2218.2 us  relerr 5.7e-05
+R=8 G= 1 WG=128 f16 dot=1 N=16 M=  4096 K=2048   29397 us/pass (wall  29477)  weights  0.57 GB/s     9.1 GFLOP/s  per-token 1837.3 us  relerr 5.7e-05
+R=2 G= 2 WG=128 f16 dot=1 N=16 M=  4096 K=2048   41083 us/pass (wall  41169)  weights  0.41 GB/s     6.5 GFLOP/s  per-token 2567.7 us  relerr 5.7e-05
+R=4 G= 2 WG=128 f16 dot=1 N=16 M=  4096 K=2048   22454 us/pass (wall  22531)  weights  0.75 GB/s    12.0 GFLOP/s  per-token 1403.4 us  relerr 5.7e-05
+R=8 G= 2 WG=128 f16 dot=1 N=16 M=  4096 K=2048   14992 us/pass (wall  15060)  weights  1.12 GB/s    17.9 GFLOP/s  per-token  937.0 us  relerr 5.7e-05
+R=1 G= 4 WG=128 f16 dot=1 N=16 M=  4096 K=2048   36133 us/pass (wall  36195)  weights  0.46 GB/s     7.4 GFLOP/s  per-token 2258.3 us  relerr 5.7e-05
+R=2 G= 4 WG=128 f16 dot=1 N=16 M=  4096 K=2048   21313 us/pass (wall  21385)  weights  0.79 GB/s    12.6 GFLOP/s  per-token 1332.1 us  relerr 5.7e-05
+R=4 G= 4 WG=128 f16 dot=1 N=16 M=  4096 K=2048   12799 us/pass (wall  12873)  weights  1.31 GB/s    21.0 GFLOP/s  per-token  799.9 us  relerr 5.7e-05
+R=1 G= 8 WG=128 f16 dot=1 N=16 M=  4096 K=2048   22302 us/pass (wall  22364)  weights  0.75 GB/s    12.0 GFLOP/s  per-token 1393.9 us  relerr 5.7e-05
+R=2 G= 8 WG=128 f16 dot=1 N=16 M=  4096 K=2048   13746 us/pass (wall  13827)  weights  1.22 GB/s    19.5 GFLOP/s  per-token  859.1 us  relerr 5.7e-05
+R=1 G=16 WG=128 f16 dot=1 N=16 M=  4096 K=2048   19787 us/pass (wall  19866)  weights  0.85 GB/s    13.6 GFLOP/s  per-token 1236.7 us  relerr 5.7e-05

@@ -1,0 +1,62 @@
+/home/admin1/nord-llm/quant/vq.py:34: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  x = torch.from_numpy(np.ascontiguousarray(raw)).to(dev).view(E, R, nb, 34)
+/home/admin1/nord-llm/quant/nvq_tune.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  if step % 50 == 0: print(json.dumps(dict(layer=L, step=step, loss=float(loss), sec=round(time.time() - t0, 1))), flush=True)
+{"layer": 0, "step": 0, "loss": 0.012826605699956417, "sec": 24.3}
+{"layer": 0, "step": 50, "loss": 0.008402678184211254, "sec": 111.8}
+{"layer": 0, "step": 100, "loss": 0.008016369305551052, "sec": 202.4}
+{"layer": 0, "step": 150, "loss": 0.0078110783360898495, "sec": 293.5}
+{"layer": 0, "step": 200, "loss": 0.007728097029030323, "sec": 369.7}
+{"layer": 0, "val_before": 0.01842847652733326, "val_after_train": 0.012800364755094051, "val_after_export": 0.0128180468454957, "sec": 468.0}
+{"layer": 1, "step": 0, "loss": 0.033241089433431625, "sec": 488.3}
+{"layer": 1, "step": 50, "loss": 0.02837403491139412, "sec": 570.8}
+{"layer": 1, "step": 100, "loss": 0.0282142274081707, "sec": 644.9}
+{"layer": 1, "step": 150, "loss": 0.027403129264712334, "sec": 728.4}
+{"layer": 1, "step": 200, "loss": 0.02691793441772461, "sec": 814.1}
+{"layer": 1, "val_before": 0.04116332158446312, "val_after_train": 0.03487277403473854, "val_after_export": 0.03490881621837616, "sec": 924.5}
+{"layer": 2, "step": 0, "loss": 0.04470593109726906, "sec": 943.6}
+{"layer": 2, "step": 50, "loss": 0.0388924665749073, "sec": 1026.5}
+{"layer": 2, "step": 100, "loss": 0.03766768425703049, "sec": 1098.9}
+{"layer": 2, "step": 150, "loss": 0.037706535309553146, "sec": 1180.3}
+{"layer": 2, "step": 200, "loss": 0.03607568144798279, "sec": 1264.1}
+{"layer": 2, "val_before": 0.053100720047950745, "val_after_train": 0.044555749744176865, "val_after_export": 0.04460999369621277, "sec": 1355.7}
+{"layer": 3, "step": 0, "loss": 0.048737332224845886, "sec": 1374.5}
+{"layer": 3, "step": 50, "loss": 0.04427565634250641, "sec": 1457.2}
+{"layer": 3, "step": 100, "loss": 0.043873388320207596, "sec": 1527.2}
+{"layer": 3, "step": 150, "loss": 0.04281714931130409, "sec": 1607.9}
+{"layer": 3, "step": 200, "loss": 0.04230108484625816, "sec": 1681.6}
+{"layer": 3, "val_before": 0.05809357389807701, "val_after_train": 0.051639772951602936, "val_after_export": 0.05169368162751198, "sec": 1766.3}
+{"layer": 4, "step": 0, "loss": 0.03632233664393425, "sec": 1794.9}
+{"layer": 4, "step": 50, "loss": 0.029991962015628815, "sec": 1874.7}
+{"layer": 4, "step": 100, "loss": 0.02926330454647541, "sec": 1957.4}
+{"layer": 4, "step": 150, "loss": 0.028833657503128052, "sec": 2047.2}
+{"layer": 4, "step": 200, "loss": 0.028261573985219002, "sec": 2145.6}
+{"layer": 4, "val_before": 0.04403319209814072, "val_after_train": 0.03514394164085388, "val_after_export": 0.03518172353506088, "sec": 2252.9}
+{"layer": 5, "step": 0, "loss": 0.057455193251371384, "sec": 2270.8}
+{"layer": 5, "step": 50, "loss": 0.0503319688141346, "sec": 2363.6}
+{"layer": 5, "step": 100, "loss": 0.05007985234260559, "sec": 2459.5}
+{"layer": 5, "step": 150, "loss": 0.04900775104761124, "sec": 2556.6}
+{"layer": 5, "step": 200, "loss": 0.04849109426140785, "sec": 2647.3}
+{"layer": 5, "val_before": 0.06883994489908218, "val_after_train": 0.05978209152817726, "val_after_export": 0.059856221079826355, "sec": 2727.0}
+{"layer": 6, "step": 0, "loss": 0.06391129642724991, "sec": 2739.1}
+{"layer": 6, "step": 50, "loss": 0.05655767023563385, "sec": 2828.5}
+{"layer": 6, "step": 100, "loss": 0.05498219653964043, "sec": 2919.0}
+{"layer": 6, "step": 150, "loss": 0.05469615384936333, "sec": 3011.3}
+{"layer": 6, "step": 200, "loss": 0.05319959670305252, "sec": 3115.4}
+{"layer": 6, "val_before": 0.07754601538181305, "val_after_train": 0.06531418859958649, "val_after_export": 0.06540606170892715, "sec": 3224.2}
+{"layer": 7, "step": 0, "loss": 0.06095559149980545, "sec": 3234.4}
+{"layer": 7, "step": 50, "loss": 0.0541805773973465, "sec": 3295.4}
+{"layer": 7, "step": 100, "loss": 0.053375743329524994, "sec": 3360.0}
+{"layer": 7, "step": 150, "loss": 0.05143095180392265, "sec": 3424.1}
+{"layer": 7, "step": 200, "loss": 0.05115659907460213, "sec": 3507.6}
+{"layer": 7, "val_before": 0.07299268990755081, "val_after_train": 0.06345827132463455, "val_after_export": 0.0635603666305542, "sec": 3606.2}
+{"layer": 8, "step": 0, "loss": 0.060953885316848755, "sec": 3622.3}
+{"layer": 8, "step": 50, "loss": 0.05515236780047417, "sec": 3711.2}
+{"layer": 8, "step": 100, "loss": 0.05441436916589737, "sec": 3801.1}
+{"layer": 8, "step": 150, "loss": 0.05315054953098297, "sec": 3887.4}
+{"layer": 8, "step": 200, "loss": 0.052520569413900375, "sec": 3978.9}
+{"layer": 8, "val_before": 0.07334944605827332, "val_after_train": 0.06526520103216171, "val_after_export": 0.06532328575849533, "sec": 4071.3}
+{"layer": 9, "step": 0, "loss": 0.06820909678936005, "sec": 4079.7}
+{"layer": 9, "step": 50, "loss": 0.06287886947393417, "sec": 4171.8}
+{"layer": 9, "step": 100, "loss": 0.06202796474099159, "sec": 4260.8}

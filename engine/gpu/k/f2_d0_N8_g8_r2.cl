@@ -1,0 +1,357 @@
+#pragma OPENCL EXTENSION cl_khr_fp16 : enable
+#ifndef XQ
+#define XQ __constant
+#endif
+#define MR (M/2)
+__kernel __attribute__((reqd_work_group_size(WGS,1,1))) void gemm(__global const uint4* restrict W, XQ const uint4* restrict X, __global const half2* restrict DM, __global float* restrict Y, XQ const float2* restrict XD){
+ const int ng=get_global_id(0)%1, t=get_global_id(0)/1; X+=ng*8*(K/64)*8; Y+=ng*8*M; XD+=ng*8*(K/64);
+ float acc0_0=0.f,acc0_1=0.f,acc0_2=0.f,acc0_3=0.f,acc0_4=0.f,acc0_5=0.f,acc0_6=0.f,acc0_7=0.f;
+ float acc1_0=0.f,acc1_1=0.f,acc1_2=0.f,acc1_3=0.f,acc1_4=0.f,acc1_5=0.f,acc1_6=0.f,acc1_7=0.f;
+ for(int b=0;b<K/64;b++){
+  float2 dm0=convert_float2(DM[b*M+0*MR+t]);
+  uint4 v0_0=W[(b*M+0*MR+t)*2];
+  uint4 v0_1=W[(b*M+0*MR+t)*2+1];
+  float2 dm1=convert_float2(DM[b*M+1*MR+t]);
+  uint4 v1_0=W[(b*M+1*MR+t)*2];
+  uint4 v1_1=W[(b*M+1*MR+t)*2+1];
+  half8 h0_0=as_half8(((v0_0>>0)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_4=as_half8(((v0_1>>0)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_1=as_half8(((v0_0>>4)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_5=as_half8(((v0_1>>4)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_2=as_half8(((v0_0>>8)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_6=as_half8(((v0_1>>8)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_3=as_half8(((v0_0>>12)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h0_7=as_half8(((v0_1>>12)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_0=as_half8(((v1_0>>0)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_4=as_half8(((v1_1>>0)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_1=as_half8(((v1_0>>4)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_5=as_half8(((v1_1>>4)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_2=as_half8(((v1_0>>8)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_6=as_half8(((v1_1>>8)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_3=as_half8(((v1_0>>12)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  half8 h1_7=as_half8(((v1_1>>12)&(uint4)0x000F000Fu)|(uint4)0x64006400u)-(half8)1024;
+  XQ const half8* xh=(XQ const half8*)X;
+  { float2 xd=XD[0*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(0*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(0*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_0=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_0));
+    acc1_0=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_0));
+  }
+  { float2 xd=XD[1*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(1*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(1*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(1*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(1*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(1*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(1*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(1*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(1*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_1=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_1));
+    acc1_1=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_1));
+  }
+  { float2 xd=XD[2*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(2*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(2*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(2*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(2*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(2*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(2*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(2*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(2*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_2=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_2));
+    acc1_2=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_2));
+  }
+  { float2 xd=XD[3*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(3*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(3*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(3*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(3*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(3*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(3*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(3*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(3*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_3=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_3));
+    acc1_3=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_3));
+  }
+  { float2 xd=XD[4*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(4*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(4*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(4*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(4*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(4*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(4*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(4*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(4*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_4=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_4));
+    acc1_4=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_4));
+  }
+  { float2 xd=XD[5*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(5*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(5*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(5*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(5*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(5*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(5*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(5*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(5*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_5=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_5));
+    acc1_5=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_5));
+  }
+  { float2 xd=XD[6*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(6*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(6*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(6*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(6*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(6*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(6*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(6*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(6*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_6=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_6));
+    acc1_6=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_6));
+  }
+  { float2 xd=XD[7*(K/64)+b];
+    half4 a0=(half4)0;
+    half4 a1=(half4)0;
+    { half8 x=xh[(7*(K/64)+b)*8+0];
+      a0=mad(h0_0.lo,x.lo,mad(h0_0.hi,x.hi,a0));
+      a1=mad(h1_0.lo,x.lo,mad(h1_0.hi,x.hi,a1));
+    }
+    { half8 x=xh[(7*(K/64)+b)*8+1];
+      a0=mad(h0_1.lo,x.lo,mad(h0_1.hi,x.hi,a0));
+      a1=mad(h1_1.lo,x.lo,mad(h1_1.hi,x.hi,a1));
+    }
+    { half8 x=xh[(7*(K/64)+b)*8+2];
+      a0=mad(h0_2.lo,x.lo,mad(h0_2.hi,x.hi,a0));
+      a1=mad(h1_2.lo,x.lo,mad(h1_2.hi,x.hi,a1));
+    }
+    { half8 x=xh[(7*(K/64)+b)*8+3];
+      a0=mad(h0_3.lo,x.lo,mad(h0_3.hi,x.hi,a0));
+      a1=mad(h1_3.lo,x.lo,mad(h1_3.hi,x.hi,a1));
+    }
+    { half8 x=xh[(7*(K/64)+b)*8+4];
+      a0=mad(h0_4.lo,x.lo,mad(h0_4.hi,x.hi,a0));
+      a1=mad(h1_4.lo,x.lo,mad(h1_4.hi,x.hi,a1));
+    }
+    { half8 x=xh[(7*(K/64)+b)*8+5];
+      a0=mad(h0_5.lo,x.lo,mad(h0_5.hi,x.hi,a0));
+      a1=mad(h1_5.lo,x.lo,mad(h1_5.hi,x.hi,a1));
+    }
+    { half8 x=xh[(7*(K/64)+b)*8+6];
+      a0=mad(h0_6.lo,x.lo,mad(h0_6.hi,x.hi,a0));
+      a1=mad(h1_6.lo,x.lo,mad(h1_6.hi,x.hi,a1));
+    }
+    { half8 x=xh[(7*(K/64)+b)*8+7];
+      a0=mad(h0_7.lo,x.lo,mad(h0_7.hi,x.hi,a0));
+      a1=mad(h1_7.lo,x.lo,mad(h1_7.hi,x.hi,a1));
+    }
+    acc0_7=mad(dm0.x,((float)a0.x+(float)a0.y)+((float)a0.z+(float)a0.w),mad(dm0.y,xd.y,acc0_7));
+    acc1_7=mad(dm1.x,((float)a1.x+(float)a1.y)+((float)a1.z+(float)a1.w),mad(dm1.y,xd.y,acc1_7));
+  }
+ }
+ Y[0*M+0*MR+t]=acc0_0;
+ Y[1*M+0*MR+t]=acc0_1;
+ Y[2*M+0*MR+t]=acc0_2;
+ Y[3*M+0*MR+t]=acc0_3;
+ Y[4*M+0*MR+t]=acc0_4;
+ Y[5*M+0*MR+t]=acc0_5;
+ Y[6*M+0*MR+t]=acc0_6;
+ Y[7*M+0*MR+t]=acc0_7;
+ Y[0*M+1*MR+t]=acc1_0;
+ Y[1*M+1*MR+t]=acc1_1;
+ Y[2*M+1*MR+t]=acc1_2;
+ Y[3*M+1*MR+t]=acc1_3;
+ Y[4*M+1*MR+t]=acc1_4;
+ Y[5*M+1*MR+t]=acc1_5;
+ Y[6*M+1*MR+t]=acc1_6;
+ Y[7*M+1*MR+t]=acc1_7;
+}
+__kernel void empty(__global float* y){}
+__kernel void stream(__global const uint4* restrict W, __global uint* restrict Y, int C){ const int t=get_global_id(0),T=get_global_size(0); uint4 s=(uint4)0; for(int c=0;c<C;c++) s^=W[c*T+t]; Y[t]=s.x^s.y^s.z^s.w; }

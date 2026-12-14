@@ -1,0 +1,33 @@
+/home/admin1/nord-llm/quant/vq.py:34: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  x = torch.from_numpy(np.ascontiguousarray(raw)).to(dev).view(E, R, nb, 34)
+{"tensor": "blk.0.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.0462068466090218, "bytes": 6709760, "sec": 4.6}
+{"tensor": "blk.1.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07118422667901149, "bytes": 6709760, "sec": 7.2}
+{"tensor": "blk.2.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07774299421993285, "bytes": 6709760, "sec": 9.8}
+{"tensor": "blk.4.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.06164349764866343, "bytes": 6709760, "sec": 11.7}
+{"tensor": "blk.5.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07731770071557303, "bytes": 6709760, "sec": 13.7}
+{"tensor": "blk.6.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.0652543418234479, "bytes": 6709760, "sec": 15.7}
+{"tensor": "blk.8.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07617258306626842, "bytes": 6709760, "sec": 18.1}
+{"tensor": "blk.9.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07744069339570456, "bytes": 6709760, "sec": 20.9}
+{"tensor": "blk.10.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.076842045408216, "bytes": 6709760, "sec": 24.3}
+{"tensor": "blk.12.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.08119275903004985, "bytes": 6709760, "sec": 27.2}
+{"tensor": "blk.13.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.0788094482145558, "bytes": 6709760, "sec": 28.9}
+{"tensor": "blk.14.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07635878864727086, "bytes": 6709760, "sec": 30.6}
+{"tensor": "blk.16.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.08113554875353116, "bytes": 6709760, "sec": 32.1}
+{"tensor": "blk.17.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.0756820143683168, "bytes": 6709760, "sec": 34.2}
+{"tensor": "blk.18.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07552019438590059, "bytes": 6709760, "sec": 37.1}
+{"tensor": "blk.20.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07452871453298725, "bytes": 6709760, "sec": 39.8}
+{"tensor": "blk.21.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07501185192033102, "bytes": 6709760, "sec": 42.4}
+{"tensor": "blk.22.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07513440609307621, "bytes": 6709760, "sec": 45.3}
+{"tensor": "blk.24.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.06751133307350801, "bytes": 6709760, "sec": 47.6}
+{"tensor": "blk.25.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07715665038079636, "bytes": 6709760, "sec": 49.7}
+{"tensor": "blk.26.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07640780079694567, "bytes": 6709760, "sec": 52.4}
+{"tensor": "blk.28.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07194158611137559, "bytes": 6709760, "sec": 54.5}
+{"tensor": "blk.29.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07665107809874142, "bytes": 6709760, "sec": 56.5}
+{"tensor": "blk.30.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07203708520901675, "bytes": 6709760, "sec": 59.3}
+{"tensor": "blk.32.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07400234870940232, "bytes": 6709760, "sec": 62.0}
+{"tensor": "blk.33.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07796536787800566, "bytes": 6709760, "sec": 65.0}
+{"tensor": "blk.34.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07255769782883041, "bytes": 6709760, "sec": 68.0}
+{"tensor": "blk.36.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.06444494020096113, "bytes": 6709760, "sec": 71.0}
+{"tensor": "blk.37.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07773678042602002, "bytes": 6709760, "sec": 73.7}
+{"tensor": "blk.38.attn_qkv_gate.weight", "M": 12288, "K": 2048, "relerr": 0.07105480478292979, "bytes": 6709760, "sec": 76.6}
+{"done": true, "n_tensor": 30, "bpw_incl_books": 2.1329752604166665, "MB": 201.2928}

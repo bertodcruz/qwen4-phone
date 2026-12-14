@@ -1,0 +1,21 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (26.3s)
+  loaded 20 layers (38.6s)
+  loaded 30 layers (52.6s)
+  loaded 40 layers (64.3s)
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 64.3s
+loaded in 64.8s, 6 threads
+mtp: loaded /data/nord/nord-mtp2-q8d.gguf, 256 experts, draft vocab 32768
+prompt 45 tokens prefill 33.75s (1.33 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 64 tok in 173.97s = 0.37 tok/s | 63 passes, 1.02 tok/pass | drafted 0 accepted 0 (0%) | accepted by depth:
+    tokens: 45884 279 25439 506 220 19 15 369 264 2172 4374 1892 12236 3428 1236 10281 3988 4936 1056 781 1660 1521 781 628 5077 11 1732 10895 11 321 6380 440 14181 13 271 3710 310 1660 303 279 1118 1007 271 760 1118 1007 369 9712 883 4599 39144 25 271 12 1394 3172 3827 1332 279 6557 8129 513 383 279
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 64 tok in 127.82s = 0.50 tok/s | 28 passes, 2.29 tok/pass | drafted 84 accepted 35 (42%) | mtp: 28 drafts, accepted 35/84, 336.0 ms per draft call | accepted by depth: 18/28 11/28 6/28
+    identical to first config: YES (first diff -1), speedup 1.36x
+[K=8 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 64 tok in 157.68s = 0.41 tok/s | 31 passes, 2.06 tok/pass | drafted 133 accepted 32 (24%) | mtp: 23 drafts, accepted 25/69, 311.0 ms per draft call | accepted by depth: 16/31 9/31 6/31 1/8 0/8 0/8 0/8 0/8
+    identical to first config: YES (first diff -1), speedup 1.10x
+[tree B=7 D=4 W=3 k=3 pmin=0.00 ng=2x8] 64 tok in 187.48s = 0.34 tok/s | 27 passes, 2.37 tok/pass | 8.0 rows/pass, 2.81 MTP calls/pass | accepted 36 (ngram 7, mtp 29) | tok/pass hist: 1:11 2:4 3:5 4:6 5:1
+    identical to first config: YES (first diff -1), speedup 0.93x
+[tree B=15 D=6 W=4 k=4 pmin=0.00 ng=2x8] 64 tok in 319.68s = 0.20 tok/s | 23 passes, 2.78 tok/pass | 16.0 rows/pass, 5.22 MTP calls/pass | accepted 40 (ngram 5, mtp 35) | tok/pass hist: 1:7 2:3 3:7 4:4 6:1 7:1
+    identical to first config: YES (first diff -1), speedup 0.54x
+[tree B=31 D=8 W=6 k=4 pmin=0.00 ng=2x8] 64 tok in 508.97s = 0.13 tok/s | 21 passes, 3.05 tok/pass | 32.0 rows/pass, 8.00 MTP calls/pass | accepted 42 (ngram 5, mtp 37) | tok/pass hist: 1:3 2:5 3:7 4:4 6:1 7:1
+    identical to first config: YES (first diff -1), speedup 0.34x

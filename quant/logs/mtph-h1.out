@@ -1,0 +1,50 @@
+/home/admin1/nord-llm/quant/s3/nvq_model.py:137: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  b = torch.from_numpy(np.ascontiguousarray(blob).reshape(E, -1))
+override 40 tensors from /data/nord/router-e256.gguf
+override 160 tensors from /data/nord/dq/d4-hc.gguf
+override 30 tensors from /data/nord/dq/d-qkv-iq4.gguf
+loaded 891 dense tensors + 120 NVQ expert tensors from /data/nord/quant/qwen4-experts-nvq2-v3hi.nvq
+{"event": "start", "build_s": 55, "trainable": 51483136, "n_train": 2121, "n_val": 96, "gpu_gib": 17.2, "args": {"out": "/data/nord/quant/s3/mtph-h1", "steps": 300, "lr": 3e-05, "bsz": 6, "val_every": 50, "len": 512, "decay": 0.8, "head": "/data/nord/nord-mtp2-q8d.gguf", "eval_only": false, "train_router": false}}
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+{"event": "val", "step": 0, "p09": 2.0455, "p08": 2.1799, "k3": 1.7032, "p09_code": 2.9028, "p08_code": 3.0671, "k3_code": 2.0907, "p09_chat": 1.3895, "p08_chat": 1.5001, "k3_chat": 1.4122, "sec": 152}
+/home/admin1/nord-llm/quant/s3/train_mtp_head.py:150: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  (l / a.bsz).backward(); tl += float(l) / a.bsz; tn += n
+{"event": "step", "step": 10, "loss": 2.7814, "n": 9928, "sec": 237}
+{"event": "step", "step": 20, "loss": 2.612, "n": 7781, "sec": 324}
+{"event": "step", "step": 30, "loss": 3.024, "n": 6408, "sec": 410}
+{"event": "step", "step": 40, "loss": 1.8461, "n": 5809, "sec": 503}
+{"event": "step", "step": 50, "loss": 2.8953, "n": 6829, "sec": 592}
+{"event": "val", "step": 50, "p09": 1.9341, "p08": 2.1348, "k3": 1.7491, "p09_code": 2.7355, "p08_code": 3.0117, "k3_code": 2.1292, "p09_chat": 1.3234, "p08_chat": 1.4656, "k3_chat": 1.464, "sec": 684}
+{"event": "step", "step": 60, "loss": 2.5677, "n": 11208, "sec": 760}
+{"event": "step", "step": 70, "loss": 1.5191, "n": 9007, "sec": 834}
+{"event": "step", "step": 80, "loss": 2.7866, "n": 8877, "sec": 908}
+{"event": "step", "step": 90, "loss": 2.5662, "n": 7575, "sec": 981}
+{"event": "step", "step": 100, "loss": 3.428, "n": 8232, "sec": 1053}
+{"event": "val", "step": 100, "p09": 1.9233, "p08": 2.137, "k3": 1.7512, "p09_code": 2.7241, "p08_code": 3.0258, "k3_code": 2.1346, "p09_chat": 1.3146, "p08_chat": 1.4638, "k3_chat": 1.4674, "sec": 1145}
+{"event": "step", "step": 110, "loss": 2.506, "n": 9076, "sec": 1217}
+{"event": "step", "step": 120, "loss": 2.103, "n": 8229, "sec": 1288}
+{"event": "step", "step": 130, "loss": 2.6893, "n": 4949, "sec": 1360}
+{"event": "step", "step": 140, "loss": 2.1815, "n": 9782, "sec": 1432}
+{"event": "step", "step": 150, "loss": 2.8223, "n": 8887, "sec": 1503}
+{"event": "val", "step": 150, "p09": 1.9608, "p08": 2.1567, "k3": 1.7564, "p09_code": 2.7829, "p08_code": 3.0577, "k3_code": 2.14, "p09_chat": 1.3301, "p08_chat": 1.4679, "k3_chat": 1.4717, "sec": 1593}
+{"event": "step", "step": 160, "loss": 2.6754, "n": 8198, "sec": 1664}
+{"event": "step", "step": 170, "loss": 2.4689, "n": 11699, "sec": 1735}
+{"event": "step", "step": 180, "loss": 1.8214, "n": 9346, "sec": 1805}
+{"event": "step", "step": 190, "loss": 3.586, "n": 7365, "sec": 1876}
+{"event": "step", "step": 200, "loss": 2.9176, "n": 8396, "sec": 1947}
+{"event": "val", "step": 200, "p09": 1.9363, "p08": 2.1471, "k3": 1.7547, "p09_code": 2.7311, "p08_code": 3.0181, "k3_code": 2.1347, "p09_chat": 1.3227, "p08_chat": 1.4709, "k3_chat": 1.468, "sec": 2038}
+{"event": "step", "step": 210, "loss": 2.9735, "n": 9088, "sec": 2113}
+{"event": "step", "step": 220, "loss": 3.2367, "n": 8430, "sec": 2187}
+{"event": "step", "step": 230, "loss": 2.9217, "n": 6672, "sec": 2261}
+{"event": "step", "step": 240, "loss": 2.723, "n": 7008, "sec": 2335}
+{"event": "step", "step": 250, "loss": 2.5388, "n": 6536, "sec": 2409}
+{"event": "val", "step": 250, "p09": 1.9667, "p08": 2.1681, "k3": 1.7584, "p09_code": 2.7882, "p08_code": 3.0651, "k3_code": 2.1409, "p09_chat": 1.3416, "p08_chat": 1.4859, "k3_chat": 1.4738, "sec": 2502}
+{"event": "step", "step": 260, "loss": 2.8377, "n": 9482, "sec": 2576}
+{"event": "step", "step": 270, "loss": 1.7501, "n": 5205, "sec": 2649}
+{"event": "step", "step": 280, "loss": 2.3184, "n": 8261, "sec": 2723}
+{"event": "step", "step": 290, "loss": 3.0691, "n": 8912, "sec": 2799}
+{"event": "step", "step": 300, "loss": 2.6515, "n": 6947, "sec": 2874}
+{"event": "val", "step": 300, "p09": 1.9645, "p08": 2.1692, "k3": 1.7596, "p09_code": 2.7789, "p08_code": 3.0562, "k3_code": 2.138, "p09_chat": 1.3429, "p08_chat": 1.4939, "k3_chat": 1.4789, "sec": 2969}
+{"event": "done", "minutes": 49.5}

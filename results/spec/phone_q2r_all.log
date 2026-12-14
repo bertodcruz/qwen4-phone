@@ -1,0 +1,27 @@
+== t3
+prompt 45 tokens prefill 3.30s (13.63 tok/s, batch 16)
+[K=0 mtp=0 ngmin=9 pskip=0.00 pth=0.00] 128 tok in 39.27s = 3.26 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%)
+[K=0 mtp=1 ngmin=99 pskip=0.00 pth=0.00] 128 tok in 23.83s = 5.37 tok/s | 76 passes, 1.68 tok/pass | drafted 76 accepted 51 (67%) | mtp 76 chains (0 skipped) 14.0 ms each, by depth 51/76
+    identical to first config: YES (first diff -1), speedup 1.65x
+[K=4 mtp=1 ngmin=3 pskip=0.00 pth=0.00] 128 tok in 22.56s = 5.67 tok/s | 77 passes, 1.66 tok/pass | drafted 89 accepted 50 (56%) | mtp 73 chains (0 skipped) 11.0 ms each, by depth 48/73
+    identical to first config: YES (first diff -1), speedup 1.74x
+[K=0 mtp=2 ngmin=99 pskip=0.00 pth=0.80] 128 tok in 28.28s = 4.53 tok/s | 69 passes, 1.86 tok/pass | drafted 104 accepted 58 (56%) | mtp 69 chains (0 skipped) 17.3 ms each, by depth 44/69 14/35
+    identical to first config: YES (first diff -1), speedup 1.39x
+== t1
+prompt 446 tokens prefill 37.42s (11.92 tok/s, batch 16)
+[K=0 mtp=0 ngmin=9 pskip=0.00 pth=0.00] 128 tok in 25.72s = 4.98 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%)
+[K=0 mtp=1 ngmin=99 pskip=0.00 pth=0.00] 128 tok in 19.99s = 6.40 tok/s | 70 passes, 1.83 tok/pass | drafted 70 accepted 58 (83%) | mtp 70 chains (0 skipped) 10.9 ms each, by depth 57/70
+    identical to first config: YES (first diff -1), speedup 1.29x
+[K=4 mtp=1 ngmin=3 pskip=0.00 pth=0.00] 128 tok in 20.22s = 6.33 tok/s | 60 passes, 2.13 tok/pass | drafted 96 accepted 68 (71%) | mtp 48 chains (0 skipped) 12.6 ms each, by depth 39/48
+    identical to first config: YES (first diff -1), speedup 1.27x
+[K=0 mtp=2 ngmin=99 pskip=0.00 pth=0.80] 128 tok in 20.30s = 6.31 tok/s | 59 passes, 2.17 tok/pass | drafted 99 accepted 68 (69%) | mtp 59 chains (0 skipped) 17.9 ms each, by depth 47/59 21/40
+    identical to first config: YES (first diff -1), speedup 1.27x
+== t2
+prompt 571 tokens prefill 48.49s (11.77 tok/s, batch 16)
+[K=0 mtp=0 ngmin=9 pskip=0.00 pth=0.00] 128 tok in 27.02s = 4.74 tok/s | 127 passes, 1.01 tok/pass | drafted 0 accepted 0 (0%)
+[K=0 mtp=1 ngmin=99 pskip=0.00 pth=0.00] 128 tok in 21.48s = 5.96 tok/s | 74 passes, 1.73 tok/pass | drafted 74 accepted 53 (72%) | mtp 74 chains (0 skipped) 11.4 ms each, by depth 53/74
+    identical to first config: YES (first diff -1), speedup 1.26x
+[K=4 mtp=1 ngmin=3 pskip=0.00 pth=0.00] 128 tok in 24.77s = 5.17 tok/s | 74 passes, 1.73 tok/pass | drafted 114 accepted 54 (47%) | mtp 59 chains (0 skipped) 12.5 ms each, by depth 41/59
+    identical to first config: YES (first diff -1), speedup 1.09x
+[K=0 mtp=2 ngmin=99 pskip=0.00 pth=0.80] 128 tok in 22.06s = 5.80 tok/s | 64 passes, 2.00 tok/pass | drafted 103 accepted 64 (62%) | mtp 64 chains (0 skipped) 18.4 ms each, by depth 48/64 15/39
+    identical to first config: YES (first diff -1), speedup 1.23x

@@ -1,0 +1,21 @@
+RUN
+WORST 6.42e-08 PASS
+WORST 4.72e-08 PASS
+== hot A76 (cpu7)
+N= 4 nvqb       2.54 GB/s    2.653 ms/pass    82.9 us/et  (4.00 tok/expert)
+N= 4 nvqb-l2    2.55 GB/s    2.646 ms/pass    82.7 us/et  (4.00 tok/expert)
+N= 4 nvq        1.96 GB/s    3.428 ms/pass   107.1 us/et  (4.00 tok/expert)
+N= 4 q2r        2.24 GB/s    3.503 ms/pass   109.5 us/et  (4.00 tok/expert)
+N= 8 nvqb       1.29 GB/s    5.201 ms/pass    81.3 us/et  (8.00 tok/expert)
+N= 8 nvqb-l2    1.30 GB/s    5.178 ms/pass    80.9 us/et  (8.00 tok/expert)
+N= 8 nvq        0.98 GB/s    6.878 ms/pass   107.5 us/et  (8.00 tok/expert)
+N= 8 q2r        1.24 GB/s    6.322 ms/pass    98.8 us/et  (8.00 tok/expert)
+== hot A55 (cpu0)
+N= 4 nvqb       0.55 GB/s   12.168 ms/pass   380.2 us/et  (4.00 tok/expert)
+N= 4 nvqb-l2    0.55 GB/s   12.151 ms/pass   379.7 us/et  (4.00 tok/expert)
+N= 4 nvq        0.37 GB/s   18.020 ms/pass   563.1 us/et  (4.00 tok/expert)
+N= 4 q2r        0.51 GB/s   15.305 ms/pass   478.3 us/et  (4.00 tok/expert)
+N= 8 nvqb       0.29 GB/s   23.314 ms/pass   364.3 us/et  (8.00 tok/expert)
+N= 8 nvqb-l2    0.29 GB/s   23.243 ms/pass   363.2 us/et  (8.00 tok/expert)
+N= 8 nvq        0.19 GB/s   36.038 ms/pass   563.1 us/et  (8.00 tok/expert)
+N= 8 q2r        0.28 GB/s   28.384 ms/pass   443.5 us/et  (8.00 tok/expert)

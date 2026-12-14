@@ -1,0 +1,44 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (18.4s)
+  loaded 20 layers (29.7s)
+  loaded 30 layers (44.4s)
+  loaded 40 layers (54.6s)
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 54.6s
+loaded in 54.9s, 12 threads
+greedy: 45884 279 25439 506 220 19 15 369
+  chain row 0 vs plain step 0: max|diff| 0 argmax 279/279
+  chain row 1 vs plain step 1: max|diff| 0 argmax 25439/25439
+  chain row 2 vs plain step 2: max|diff| 0 argmax 506/506
+  chain row 3 vs plain step 3: max|diff| 0 argmax 220/220
+  chain row 4 vs plain step 4: max|diff| 0 argmax 19/19
+  chain+commit row 0 vs plain step 5: max|diff| 0 argmax 15/15
+  chain8 row 0 vs plain step 0: max|diff| 0 argmax 279/279
+  chain8 row 1 vs plain step 1: max|diff| 0 argmax 25439/25439
+  chain8 row 2 vs plain step 2: max|diff| 0 argmax 506/506
+  chain8 row 3 vs plain step 3: max|diff| 0 argmax 220/220
+  chain8 row 4 vs plain step 4: max|diff| 0 argmax 19/19
+  chain8 row 5 vs plain step 5: max|diff| 0 argmax 15/15
+  chain8 row 6 vs plain step 6: max|diff| 0 argmax 369/369
+  treeP row 0 vs plain step 0: max|diff| 0 argmax 279/279
+  treeP row 1 vs plain step 1: max|diff| 0 argmax 25439/25439
+  treeP row 2 vs plain step 2: max|diff| 0 argmax 506/506
+  treeP row 3 vs plain step 3: max|diff| 0 argmax 220/220
+  treeP row 4 vs plain step 4: max|diff| 0 argmax 19/19
+  tree3 row 0 vs plain step 0: max|diff| 0 argmax 279/279
+  tree3 row 2 vs plain step 1: max|diff| 0 argmax 25439/25439
+  tree row 0 vs plain step 0: max|diff| 0 argmax 279/279
+  tree row 2 vs plain step 1: max|diff| 0 argmax 25439/25439
+  tree row 4 vs plain step 2: max|diff| 0 argmax 506/506
+  tree row 6 vs plain step 3: max|diff| 0 argmax 220/220
+  tree row 8 vs plain step 4: max|diff| 0 argmax 19/19
+  tree+commit row 0 vs plain step 5: max|diff| 0 argmax 15/15
+  tree+commit row 0 vs plain step 6: max|diff| 0 argmax 369/369
+  tree row 0 vs plain step 0: max|diff| 0 argmax 279/279
+  tree row 2 vs plain step 1: max|diff| 0 argmax 25439/25439
+  tree row 4 vs plain step 2: max|diff| 0 argmax 506/506
+  tree row 6 vs plain step 3: max|diff| 0 argmax 220/220
+  tree row 8 vs plain step 4: max|diff| 0 argmax 19/19
+  tree+commit row 0 vs plain step 5: max|diff| 0 argmax 15/15
+  tree+commit row 0 vs plain step 6: max|diff| 0 argmax 369/369
+  tree2 row 0 vs plain step 5: max|diff| 0 argmax 15/15
+  tree2 row 2 vs plain step 6: max|diff| 0 argmax 369/369

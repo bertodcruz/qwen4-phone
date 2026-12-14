@@ -1,0 +1,28 @@
+[gpu_wait] 21:08:33 dense qkv_gate encode: 36833 MiB free, needs 10 GB + 20 GB reserve -> launch
+{"done": true, "n_tensor": 30, "bpw_incl_books": 2.1329752604166665, "MB": 201.2928}
+== eval
+[gpu_wait] 21:10:30 kld d1: 36827 MiB free < 57 GB -> waiting
+[gpu_wait] 21:11:00 kld d1: 36827 MiB free < 57 GB -> waiting
+[gpu_wait] 21:11:30 kld d1: 36826 MiB free < 57 GB -> waiting
+[gpu_wait] 21:12:00 kld d1: 2030 MiB free < 57 GB -> waiting
+[gpu_wait] 21:12:30 kld d1: 2028 MiB free < 57 GB -> waiting
+[gpu_wait] 21:13:00 kld d1: 2028 MiB free < 57 GB -> waiting
+[gpu_wait] 21:13:30 kld d1: 2029 MiB free < 57 GB -> waiting
+[gpu_wait] 21:14:00 kld d1: 2029 MiB free < 57 GB -> waiting
+[gpu_wait] 21:14:30 kld d1: 72740 MiB free, needs 37 GB + 20 GB reserve -> launch
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)                   :   4.678881 ±   0.085209
+Mean PPL(Q)/PPL(base)         :   1.138875 ±   0.008472
+Mean PPL(Q)-PPL(base)         :   0.570544 ±   0.035178
+Mean    KLD:   0.281797 ±   0.003734
+99.0%   KLD:   1.960892
+Same top p: 79.373 ± 0.327 %
+== heldout
+[gpu_wait] 21:16:09 kld d1: 72754 MiB free, needs 37 GB + 20 GB reserve -> launch
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+Mean PPL(Q)                   :   2.303174 ±   0.033095
+Mean PPL(Q)/PPL(base)         :   1.063659 ±   0.007065
+Mean PPL(Q)-PPL(base)         :   0.137842 ±   0.015101
+Mean    KLD:   0.247129 ±   0.005450
+99.0%   KLD:   3.965769
+Same top p: 88.741 ± 0.227 %

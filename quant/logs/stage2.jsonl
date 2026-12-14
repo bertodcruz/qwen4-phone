@@ -1,0 +1,9 @@
+{"layer": 0, "val_before": 0.01842847652733326, "val_after_train": 0.012800364755094051, "val_after_export": 0.0128180468454957, "sec": 468.0}
+{"layer": 1, "val_before": 0.04116332158446312, "val_after_train": 0.03487277403473854, "val_after_export": 0.03490881621837616, "sec": 924.5}
+{"layer": 2, "val_before": 0.053100720047950745, "val_after_train": 0.044555749744176865, "val_after_export": 0.04460999369621277, "sec": 1355.7}
+{"layer": 3, "val_before": 0.05809357389807701, "val_after_train": 0.051639772951602936, "val_after_export": 0.05169368162751198, "sec": 1766.3}
+{"layer": 4, "val_before": 0.04403319209814072, "val_after_train": 0.03514394164085388, "val_after_export": 0.03518172353506088, "sec": 2252.9}
+{"layer": 5, "val_before": 0.06883994489908218, "val_after_train": 0.05978209152817726, "val_after_export": 0.059856221079826355, "sec": 2727.0}
+{"layer": 6, "val_before": 0.07754601538181305, "val_after_train": 0.06531418859958649, "val_after_export": 0.06540606170892715, "sec": 3224.2}
+{"layer": 7, "val_before": 0.07299268990755081, "val_after_train": 0.06345827132463455, "val_after_export": 0.0635603666305542, "sec": 3606.2}
+{"layer": 8, "val_before": 0.07334944605827332, "val_after_train": 0.06526520103216171, "val_after_export": 0.06532328575849533, "sec": 4071.3}

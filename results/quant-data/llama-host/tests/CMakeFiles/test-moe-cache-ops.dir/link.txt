@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-moe-cache-ops.dir/link.d "CMakeFiles/test-moe-cache-ops.dir/test-moe-cache-ops.cpp.o" -o ../bin/test-moe-cache-ops  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

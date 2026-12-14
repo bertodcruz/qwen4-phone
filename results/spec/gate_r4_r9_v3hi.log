@@ -1,0 +1,47 @@
+$GATE_DIR/engine.args.r4: 1 file pushed, 0 skipped. 3.9 MB/s (760 bytes in 0.000s)
+### r4 r1 | bat 75% skin 35152
+  code1 9.21 tok/s 3.32 tok/pass
+  g1 8.20 tok/s 2.84 tok/pass
+  g3 7.70 tok/s 2.61 tok/pass
+  g5 8.31 tok/s 2.81 tok/pass
+  g7 9.75 tok/s 3.46 tok/pass
+  g13 8.85 tok/s 3.08 tok/pass
+  t1 8.35 tok/s 3.24 tok/pass
+  t3 6.57 tok/s 2.17 tok/pass
+$GATE_DIR/engine.args.r9: 1 file pushed, 0 skipped. 1.9 MB/s (952 bytes in 0.000s)
+### r9 r1 | bat 75% skin 35963
+  code1 9.11 tok/s 3.20 tok/pass
+  g1 9.26 tok/s 3.12 tok/pass
+  g3 8.31 tok/s 2.75 tok/pass
+  g5 8.09 tok/s 2.72 tok/pass
+  g7 9.51 tok/s 3.28 tok/pass
+  g13 8.22 tok/s 2.94 tok/pass
+  t1 9.21 tok/s 3.51 tok/pass
+  t3 6.33 tok/s 2.06 tok/pass
+$GATE_DIR/engine.args.r4: 1 file pushed, 0 skipped. 22.0 MB/s (760 bytes in 0.000s)
+### r4 r2 | bat 76% skin 36351
+  code1 9.23 tok/s 3.32 tok/pass
+  g1 8.23 tok/s 2.84 tok/pass
+  g3 7.69 tok/s 2.61 tok/pass
+  g5 8.31 tok/s 2.81 tok/pass
+  g7 9.72 tok/s 3.46 tok/pass
+  g13 8.84 tok/s 3.08 tok/pass
+  t1 8.33 tok/s 3.24 tok/pass
+  t3 6.54 tok/s 2.17 tok/pass
+$GATE_DIR/engine.args.r9: 1 file pushed, 0 skipped. 24.0 MB/s (952 bytes in 0.000s)
+### r9 r2 | bat 76% skin 36341
+  code1 9.07 tok/s 3.20 tok/pass
+  g1 9.25 tok/s 3.12 tok/pass
+  g3 8.31 tok/s 2.75 tok/pass
+  g5 8.06 tok/s 2.72 tok/pass
+  g7 9.53 tok/s 3.28 tok/pass
+  g13 8.33 tok/s 2.94 tok/pass
+  t1 9.22 tok/s 3.51 tok/pass
+  t3 6.36 tok/s 2.06 tok/pass
+### bat 75% skin 45610
+r4 r1: code mean 8.67 tok/s (3.02 tok/pass) | t1 8.35 | t3 6.57
+r4 r2: code mean 8.67 tok/s (3.02 tok/pass) | t1 8.33 | t3 6.54
+r9 r1: code mean 8.75 tok/s (3.00 tok/pass) | t1 9.21 | t3 6.33
+r9 r2: code mean 8.76 tok/s (3.00 tok/pass) | t1 9.22 | t3 6.36
+$GATE_DIR/engine.args.r4: 1 file pushed, 0 skipped. 3.5 MB/s (760 bytes in 0.000s)
+left r4 live

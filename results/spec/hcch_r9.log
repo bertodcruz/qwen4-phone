@@ -1,0 +1,13 @@
+### r1 code1 hcch=64 | skin 37987 bat 58%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 10.65s = 12.02 tok/s | 27 passes, 4.74 tok/pass 
+PROFHC calls/pass 81.0 norm 6.113 down 12.582 silu+q 0.703 post 26.953 ms/pass
+  md5 de6354fb
+### r1 code1 hcch=32 | skin 37980 bat 58%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 10.68s = 11.99 tok/s | 27 passes, 4.74 tok/pass 
+PROFHC calls/pass 81.0 norm 6.089 down 12.732 silu+q 0.695 post 26.182 ms/pass
+  md5 de6354fb
+### r1 code1 hcch=16 | skin 37919 bat 57%
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.90] 128 tok in 10.59s = 12.08 tok/s | 27 passes, 4.74 tok/pass 
+PROFHC calls/pass 81.0 norm 6.080 down 12.316 silu+q 0.705 post 25.523 ms/pass
+  md5 de6354fb
+### r1 c8 hcch=64 | skin 37919 bat 57%

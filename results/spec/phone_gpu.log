@@ -1,0 +1,44 @@
+### cpu-only run1 | skin 43249 MemAvailable 1184 MB
+N= 1: 162.2 ms per forward lin_proj 49.6
+N= 4: 271.6 ms per forward lin_proj 56.3
+N= 8: 480.4 ms per forward lin_proj 90.4
+N=16: 929.3 ms per forward lin_proj 179.1
+code1 [K=0 mtp=0 pth=0.00] 128 tok in 22.72s = 5.63 tok/s | 127 passes, 1.01 tok/pass| majflt 254 (2.0/tok) pswpin 0 (0.0/tok) avail 471 MB| Nhist 1:127 dsteps 0
+code1 [K=0 mtp=7 pth=0.80] 128 tok in 13.54s = 9.46 tok/s | 31 passes, 4.13 tok/pass| mtp: 31 drafts, accepted 96/122, 43.5 ms per draft call| cold experts 37.95/tok
+code1     identical to first config: YES (first diff -1), speedup 1.68x
+t1 [K=0 mtp=0 pth=0.00] 128 tok in 23.44s = 5.46 tok/s | 127 passes, 1.01 tok/pass| majflt 124 (1.0/tok) pswpin 0 (0.0/tok) avail 478 MB| Nhist 1:127 dsteps 0
+t1 [K=0 mtp=7 pth=0.80] 128 tok in 13.76s = 9.30 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/137, 68.2 ms per draft call| cold experts 49.17/tok
+t1     identical to first config: YES (first diff -1), speedup 1.70x
+### gpu-qkv20 run1 | skin 45045 MemAvailable 1197 MB
+gpu: 30 matrices with 20% of rows on the GPU at N >= 8 (qkv)
+N= 1: 161.6 ms per forward lin_proj 49.0
+N= 4: 269.6 ms per forward lin_proj 55.9
+N= 8: 497.0 ms per forward lin_proj 101.8
+N=16: 914.6 ms per forward lin_proj 164.3
+code1 [K=0 mtp=0 pth=0.00] 128 tok in 23.06s = 5.55 tok/s | 127 passes, 1.01 tok/pass| majflt 77 (0.6/tok) pswpin 0 (0.0/tok) avail 304 MB| Nhist 1:127 dsteps 0
+code1 [K=0 mtp=7 pth=0.80] 128 tok in 14.27s = 8.97 tok/s | 31 passes, 4.13 tok/pass| mtp: 31 drafts, accepted 96/120, 43.5 ms per draft call| cold experts 36.70/tok
+code1     identical to first config: NO (first diff 39), speedup 1.62x
+t1 [K=0 mtp=0 pth=0.00] 128 tok in 23.88s = 5.36 tok/s | 127 passes, 1.01 tok/pass| majflt 140 (1.1/tok) pswpin 1 (0.0/tok) avail 301 MB| Nhist 1:127 dsteps 0
+t1 [K=0 mtp=7 pth=0.80] 128 tok in 14.77s = 8.67 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/123, 64.0 ms per draft call| cold experts 44.72/tok
+t1     identical to first config: YES (first diff -1), speedup 1.62x
+### cpu-only run2 | skin 46023 MemAvailable 1193 MB
+N= 1: 172.2 ms per forward lin_proj 50.3
+N= 4: 315.2 ms per forward lin_proj 64.2
+N= 8: 557.6 ms per forward lin_proj 104.4
+N=16: 1075.2 ms per forward lin_proj 211.5
+code1 [K=0 mtp=0 pth=0.00] 128 tok in 24.45s = 5.24 tok/s | 127 passes, 1.01 tok/pass| majflt 52 (0.4/tok) pswpin 3 (0.0/tok) avail 485 MB| Nhist 1:127 dsteps 0
+code1 [K=0 mtp=7 pth=0.80] 128 tok in 16.20s = 7.90 tok/s | 31 passes, 4.13 tok/pass| mtp: 31 drafts, accepted 96/122, 45.5 ms per draft call| cold experts 37.95/tok
+code1     identical to first config: YES (first diff -1), speedup 1.51x
+t1 [K=0 mtp=0 pth=0.00] 128 tok in 23.60s = 5.42 tok/s | 127 passes, 1.01 tok/pass| majflt 47 (0.4/tok) pswpin 74 (0.6/tok) avail 482 MB| Nhist 1:127 dsteps 0
+t1 [K=0 mtp=7 pth=0.80] 128 tok in 13.81s = 9.27 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/137, 68.2 ms per draft call| cold experts 49.17/tok
+t1     identical to first config: YES (first diff -1), speedup 1.71x
+### gpu-qkv20 run2 | skin 44916 MemAvailable 1200 MB
+gpu: 30 matrices with 20% of rows on the GPU at N >= 8 (qkv)
+N= 1: 162.2 ms per forward lin_proj 48.9
+N= 4: 268.7 ms per forward lin_proj 55.3
+N= 8: 496.2 ms per forward lin_proj 101.5
+N=16: 922.3 ms per forward lin_proj 166.0
+code1 [K=0 mtp=0 pth=0.00] 128 tok in 99.80s = 1.28 tok/s | 127 passes, 1.01 tok/pass| majflt 90 (0.7/tok) pswpin 689 (5.4/tok) avail 214 MB| Nhist 1:127 dsteps 0
+code1 [K=0 mtp=7 pth=0.80] 128 tok in 50.83s = 2.52 tok/s | 31 passes, 4.13 tok/pass| mtp: 31 drafts, accepted 96/120, 133.8 ms per draft call| cold experts 36.70/tok
+code1     identical to first config: NO (first diff 39), speedup 1.96x
+Terminated 

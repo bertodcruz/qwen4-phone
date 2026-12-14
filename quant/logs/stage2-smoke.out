@@ -1,0 +1,10 @@
+/home/admin1/nord-llm/quant/vq.py:34: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  x = torch.from_numpy(np.ascontiguousarray(raw)).to(dev).view(E, R, nb, 34)
+/home/admin1/nord-llm/quant/nvq_tune.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  if step % 50 == 0: print(json.dumps(dict(layer=L, step=step, loss=float(loss), sec=round(time.time() - t0, 1))), flush=True)
+{"layer": 20, "step": 0, "loss": 0.07867599278688431, "sec": 17.8}
+{"layer": 20, "step": 50, "loss": 0.07250349223613739, "sec": 97.2}
+{"layer": 20, "step": 100, "loss": 0.07111667096614838, "sec": 185.1}
+{"layer": 20, "val_before": 0.09419332444667816, "val_after_train": 0.08733432739973068, "val_after_export": 0.08737827092409134, "sec": 189.6}
+{"done": true, "minutes": 3.160843821366628}

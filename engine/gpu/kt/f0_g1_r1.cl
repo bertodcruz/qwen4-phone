@@ -1,0 +1,20 @@
+#pragma OPENCL EXTENSION cl_khr_fp16 : enable
+#define MR (M/1)
+#define NGR (N/1)
+__kernel __attribute__((reqd_work_group_size(WGS,1,1))) void gemm(__global const half8* restrict W, __global const half8* restrict X, __global float* restrict Y){
+ const int ng=get_global_id(0)%NGR, t=get_global_id(0)/NGR; X+=ng*1*(K/8); Y+=ng*1*M;
+ float f0_0=0.f;
+ for(int c0=0;c0<K/8;c0+=8){
+  half4 a0_0=(half4)0;
+  for(int c=c0;c<c0+8;c++){
+   half8 x0=X[0*(K/8)+c];
+   { half8 w=W[c*M+0*MR+t];
+     a0_0=mad(w.lo,x0.lo,mad(w.hi,x0.hi,a0_0));
+   }
+  }
+  f0_0+=((float)a0_0.x+(float)a0_0.y)+((float)a0_0.z+(float)a0_0.w);
+ }
+ Y[0*M+0*MR+t]=f0_0;
+}
+__kernel void empty(__global float* y){}
+__kernel void stream(__global const uint4* restrict W, __global uint* restrict Y, int C){ const int t=get_global_id(0),T=get_global_size(0); uint4 s=(uint4)0; for(int c=0;c<C;c++) s^=W[c*T+t]; Y[t]=s.x^s.y^s.z^s.w; }

@@ -1,0 +1,163 @@
+/home/admin1/nord-llm/quant/vq.py:34: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  x = torch.from_numpy(np.ascontiguousarray(raw)).to(dev).view(E, R, nb, 34)
+{"layer": 0, "type": "gate", "relerr_imatrix": 0.10363528248988085, "sec": 19.0}
+{"layer": 0, "type": "up", "relerr_imatrix": 0.10094937650588157, "sec": 33.7}
+{"layer": 0, "type": "down", "relerr_imatrix": 0.09777324707131646, "sec": 46.2}
+{"layer": 0, "val_moe_relerr_v1": 0.06307315826416016, "val_moe_relerr_new": 0.01842847280204296}
+{"layer": 1, "type": "gate", "relerr_imatrix": 0.10402852855747818, "sec": 66.1}
+{"layer": 1, "type": "up", "relerr_imatrix": 0.103044729529562, "sec": 77.6}
+{"layer": 1, "type": "down", "relerr_imatrix": 0.09535839027118792, "sec": 89.1}
+{"layer": 1, "val_moe_relerr_v1": 0.09612996131181717, "val_moe_relerr_new": 0.04116332530975342}
+{"layer": 2, "type": "gate", "relerr_imatrix": 0.10627515604545013, "sec": 111.1}
+{"layer": 2, "type": "up", "relerr_imatrix": 0.10452109244881702, "sec": 127.8}
+{"layer": 2, "type": "down", "relerr_imatrix": 0.09935924791735003, "sec": 147.0}
+{"layer": 2, "val_moe_relerr_v1": 0.10802596807479858, "val_moe_relerr_new": 0.05310061573982239}
+{"layer": 3, "type": "gate", "relerr_imatrix": 0.11190798784831951, "sec": 178.5}
+{"layer": 3, "type": "up", "relerr_imatrix": 0.11219458314948601, "sec": 198.3}
+{"layer": 3, "type": "down", "relerr_imatrix": 0.09777447404733713, "sec": 219.0}
+{"layer": 3, "val_moe_relerr_v1": 0.12054913491010666, "val_moe_relerr_new": 0.05809339880943298}
+{"layer": 4, "type": "gate", "relerr_imatrix": 0.11268307208254859, "sec": 240.4}
+{"layer": 4, "type": "up", "relerr_imatrix": 0.11396833036271688, "sec": 260.8}
+{"layer": 4, "type": "down", "relerr_imatrix": 0.09577417993639617, "sec": 273.1}
+{"layer": 4, "val_moe_relerr_v1": 0.10571195930242538, "val_moe_relerr_new": 0.04403303563594818}
+{"layer": 5, "type": "gate", "relerr_imatrix": 0.11983744269898014, "sec": 302.2}
+{"layer": 5, "type": "up", "relerr_imatrix": 0.1205347551548922, "sec": 322.6}
+{"layer": 5, "type": "down", "relerr_imatrix": 0.09833379135727731, "sec": 340.5}
+{"layer": 5, "val_moe_relerr_v1": 0.13070474565029144, "val_moe_relerr_new": 0.06883963197469711}
+{"layer": 6, "type": "gate", "relerr_imatrix": 0.10567479450129584, "sec": 364.5}
+{"layer": 6, "type": "up", "relerr_imatrix": 0.11156512423034744, "sec": 378.2}
+{"layer": 6, "type": "down", "relerr_imatrix": 0.09321955322505548, "sec": 395.5}
+{"layer": 6, "val_moe_relerr_v1": 0.13900482654571533, "val_moe_relerr_new": 0.0775459036231041}
+{"layer": 7, "type": "gate", "relerr_imatrix": 0.0999797680962181, "sec": 427.9}
+{"layer": 7, "type": "up", "relerr_imatrix": 0.10857544543004854, "sec": 446.1}
+{"layer": 7, "type": "down", "relerr_imatrix": 0.09143969345666436, "sec": 461.6}
+{"layer": 7, "val_moe_relerr_v1": 0.13710364699363708, "val_moe_relerr_new": 0.07299268990755081}
+{"layer": 8, "type": "gate", "relerr_imatrix": 0.10811760963635016, "sec": 491.8}
+{"layer": 8, "type": "up", "relerr_imatrix": 0.10830287338561292, "sec": 507.3}
+{"layer": 8, "type": "down", "relerr_imatrix": 0.09641771451390282, "sec": 520.0}
+{"layer": 8, "val_moe_relerr_v1": 0.13485492765903473, "val_moe_relerr_new": 0.07334928959608078}
+{"layer": 9, "type": "gate", "relerr_imatrix": 0.106887305435819, "sec": 539.5}
+{"layer": 9, "type": "up", "relerr_imatrix": 0.1073215596676891, "sec": 553.7}
+{"layer": 9, "type": "down", "relerr_imatrix": 0.09798409725113932, "sec": 565.6}
+{"layer": 9, "val_moe_relerr_v1": 0.14133594930171967, "val_moe_relerr_new": 0.0817331001162529}
+{"layer": 10, "type": "gate", "relerr_imatrix": 0.1056342296709159, "sec": 595.9}
+{"layer": 10, "type": "up", "relerr_imatrix": 0.10694025086170654, "sec": 609.3}
+{"layer": 10, "type": "down", "relerr_imatrix": 0.09452366133343157, "sec": 623.6}
+{"layer": 10, "val_moe_relerr_v1": 0.14119209349155426, "val_moe_relerr_new": 0.0840926468372345}
+{"layer": 11, "type": "gate", "relerr_imatrix": 0.107341480881823, "sec": 654.0}
+{"layer": 11, "type": "up", "relerr_imatrix": 0.10774460589440502, "sec": 667.2}
+{"layer": 11, "type": "down", "relerr_imatrix": 0.0911665281759759, "sec": 681.2}
+{"layer": 11, "val_moe_relerr_v1": 0.09837353974580765, "val_moe_relerr_new": 0.054677147418260574}
+{"layer": 12, "type": "gate", "relerr_imatrix": 0.10883759894231768, "sec": 703.0}
+{"layer": 12, "type": "up", "relerr_imatrix": 0.10820846649087944, "sec": 714.7}
+{"layer": 12, "type": "down", "relerr_imatrix": 0.09925309047534457, "sec": 726.4}
+{"layer": 12, "val_moe_relerr_v1": 0.13372527062892914, "val_moe_relerr_new": 0.07997268438339233}
+{"layer": 13, "type": "gate", "relerr_imatrix": 0.10544504952757709, "sec": 740.0}
+{"layer": 13, "type": "up", "relerr_imatrix": 0.10482102322360574, "sec": 751.2}
+{"layer": 13, "type": "down", "relerr_imatrix": 0.10147152654555654, "sec": 764.8}
+{"layer": 13, "val_moe_relerr_v1": 0.14458733797073364, "val_moe_relerr_new": 0.0907357782125473}
+{"layer": 14, "type": "gate", "relerr_imatrix": 0.10416332706828366, "sec": 794.3}
+{"layer": 14, "type": "up", "relerr_imatrix": 0.10263640861330126, "sec": 807.8}
+{"layer": 14, "type": "down", "relerr_imatrix": 0.10302461863690277, "sec": 818.8}
+{"layer": 14, "val_moe_relerr_v1": 0.10644139349460602, "val_moe_relerr_new": 0.05113662779331207}
+{"layer": 15, "type": "gate", "relerr_imatrix": 0.099122530346261, "sec": 838.0}
+{"layer": 15, "type": "up", "relerr_imatrix": 0.10436198518547823, "sec": 852.5}
+{"layer": 15, "type": "down", "relerr_imatrix": 0.09434076560520313, "sec": 872.4}
+{"layer": 15, "val_moe_relerr_v1": 0.15113654732704163, "val_moe_relerr_new": 0.10139450430870056}
+{"layer": 16, "type": "gate", "relerr_imatrix": 0.1045653099400019, "sec": 898.2}
+{"layer": 16, "type": "up", "relerr_imatrix": 0.1042840682133978, "sec": 908.2}
+{"layer": 16, "type": "down", "relerr_imatrix": 0.09759755350327826, "sec": 918.4}
+{"layer": 16, "val_moe_relerr_v1": 0.1612783521413803, "val_moe_relerr_new": 0.10911012440919876}
+{"layer": 17, "type": "gate", "relerr_imatrix": 0.1064890633619632, "sec": 934.5}
+{"layer": 17, "type": "up", "relerr_imatrix": 0.1067765584494313, "sec": 943.8}
+{"layer": 17, "type": "down", "relerr_imatrix": 0.10008027679217749, "sec": 955.4}
+{"layer": 17, "val_moe_relerr_v1": 0.15438809990882874, "val_moe_relerr_new": 0.0975097194314003}
+{"layer": 18, "type": "gate", "relerr_imatrix": 0.10013228715784102, "sec": 971.7}
+{"layer": 18, "type": "up", "relerr_imatrix": 0.09968829185630618, "sec": 986.0}
+{"layer": 18, "type": "down", "relerr_imatrix": 0.10312421533926487, "sec": 999.6}
+{"layer": 18, "val_moe_relerr_v1": 0.1353374868631363, "val_moe_relerr_new": 0.06988584250211716}
+{"layer": 19, "type": "gate", "relerr_imatrix": 0.10039701798254135, "sec": 1016.8}
+{"layer": 19, "type": "up", "relerr_imatrix": 0.10325139362022998, "sec": 1028.4}
+{"layer": 19, "type": "down", "relerr_imatrix": 0.0927515142300177, "sec": 1039.5}
+{"layer": 19, "val_moe_relerr_v1": 0.1493029147386551, "val_moe_relerr_new": 0.09988319128751755}
+{"layer": 20, "type": "gate", "relerr_imatrix": 0.10648067476879505, "sec": 1057.7}
+{"layer": 20, "type": "up", "relerr_imatrix": 0.10753727446383264, "sec": 1069.9}
+{"layer": 20, "type": "down", "relerr_imatrix": 0.09282484235857141, "sec": 1081.6}
+{"layer": 20, "val_moe_relerr_v1": 0.14448250830173492, "val_moe_relerr_new": 0.0941929891705513}
+{"layer": 21, "type": "gate", "relerr_imatrix": 0.10342498449657393, "sec": 1097.3}
+{"layer": 21, "type": "up", "relerr_imatrix": 0.10269180241898697, "sec": 1108.8}
+{"layer": 21, "type": "down", "relerr_imatrix": 0.09763121074740806, "sec": 1123.0}
+{"layer": 21, "val_moe_relerr_v1": 0.15273088216781616, "val_moe_relerr_new": 0.09751857817173004}
+{"layer": 22, "type": "gate", "relerr_imatrix": 0.10472916007879675, "sec": 1145.3}
+{"layer": 22, "type": "up", "relerr_imatrix": 0.10465907664801732, "sec": 1156.8}
+{"layer": 22, "type": "down", "relerr_imatrix": 0.0990000247337627, "sec": 1168.7}
+{"layer": 22, "val_moe_relerr_v1": 0.13777640461921692, "val_moe_relerr_new": 0.07769008725881577}
+{"layer": 23, "type": "gate", "relerr_imatrix": 0.1037527114725792, "sec": 1186.0}
+{"layer": 23, "type": "up", "relerr_imatrix": 0.10441434292121674, "sec": 1198.9}
+{"layer": 23, "type": "down", "relerr_imatrix": 0.09615319848958985, "sec": 1211.1}
+{"layer": 23, "val_moe_relerr_v1": 0.14952029287815094, "val_moe_relerr_new": 0.09138957411050797}
+{"layer": 24, "type": "gate", "relerr_imatrix": 0.10876478120739927, "sec": 1229.2}
+{"layer": 24, "type": "up", "relerr_imatrix": 0.10741903330068406, "sec": 1242.8}
+{"layer": 24, "type": "down", "relerr_imatrix": 0.08825842742144302, "sec": 1250.5}
+{"layer": 24, "val_moe_relerr_v1": 0.13368332386016846, "val_moe_relerr_new": 0.07896243035793304}
+{"layer": 25, "type": "gate", "relerr_imatrix": 0.1068616929838587, "sec": 1269.4}
+{"layer": 25, "type": "up", "relerr_imatrix": 0.10695125190958019, "sec": 1280.8}
+{"layer": 25, "type": "down", "relerr_imatrix": 0.09387543546178297, "sec": 1291.1}
+{"layer": 25, "val_moe_relerr_v1": 0.1564258188009262, "val_moe_relerr_new": 0.09777940064668655}
+{"layer": 26, "type": "gate", "relerr_imatrix": 0.1085063841383651, "sec": 1308.1}
+{"layer": 26, "type": "up", "relerr_imatrix": 0.10853516774914904, "sec": 1324.3}
+{"layer": 26, "type": "down", "relerr_imatrix": 0.09473473078904365, "sec": 1335.3}
+{"layer": 26, "val_moe_relerr_v1": 0.13959160447120667, "val_moe_relerr_new": 0.06960886716842651}
+{"layer": 27, "type": "gate", "relerr_imatrix": 0.10747604907586199, "sec": 1348.4}
+{"layer": 27, "type": "up", "relerr_imatrix": 0.1074480921994357, "sec": 1357.1}
+{"layer": 27, "type": "down", "relerr_imatrix": 0.09031439774682258, "sec": 1368.9}
+{"layer": 27, "val_moe_relerr_v1": 0.15858468413352966, "val_moe_relerr_new": 0.10241642594337463}
+{"layer": 28, "type": "gate", "relerr_imatrix": 0.10807757217003137, "sec": 1390.6}
+{"layer": 28, "type": "up", "relerr_imatrix": 0.10906744222204763, "sec": 1404.0}
+{"layer": 28, "type": "down", "relerr_imatrix": 0.09388594261267702, "sec": 1411.7}
+{"layer": 28, "val_moe_relerr_v1": 0.1667422354221344, "val_moe_relerr_new": 0.10073810815811157}
+{"layer": 29, "type": "gate", "relerr_imatrix": 0.10732441439141435, "sec": 1421.4}
+{"layer": 29, "type": "up", "relerr_imatrix": 0.10754298848445344, "sec": 1430.6}
+{"layer": 29, "type": "down", "relerr_imatrix": 0.08856074064967824, "sec": 1440.2}
+{"layer": 29, "val_moe_relerr_v1": 0.1638074666261673, "val_moe_relerr_new": 0.09989292919635773}
+{"layer": 30, "type": "gate", "relerr_imatrix": 0.10996737956090687, "sec": 1453.3}
+{"layer": 30, "type": "up", "relerr_imatrix": 0.11000136847936293, "sec": 1464.4}
+{"layer": 30, "type": "down", "relerr_imatrix": 0.09501481444007187, "sec": 1474.7}
+{"layer": 30, "val_moe_relerr_v1": 0.16698402166366577, "val_moe_relerr_new": 0.10046993941068649}
+{"layer": 31, "type": "gate", "relerr_imatrix": 0.10392444390305823, "sec": 1497.2}
+{"layer": 31, "type": "up", "relerr_imatrix": 0.10499912715027718, "sec": 1508.0}
+{"layer": 31, "type": "down", "relerr_imatrix": 0.08860809615740267, "sec": 1519.7}
+{"layer": 31, "val_moe_relerr_v1": 0.15439654886722565, "val_moe_relerr_new": 0.09877096116542816}
+{"layer": 32, "type": "gate", "relerr_imatrix": 0.10082986847124116, "sec": 1537.0}
+{"layer": 32, "type": "up", "relerr_imatrix": 0.1035736751944448, "sec": 1548.4}
+{"layer": 32, "type": "down", "relerr_imatrix": 0.0855828043606486, "sec": 1556.8}
+{"layer": 32, "val_moe_relerr_v1": 0.15235964953899384, "val_moe_relerr_new": 0.09454477578401566}
+{"layer": 33, "type": "gate", "relerr_imatrix": 0.09994794476790739, "sec": 1569.2}
+{"layer": 33, "type": "up", "relerr_imatrix": 0.1024700776799743, "sec": 1577.2}
+{"layer": 33, "type": "down", "relerr_imatrix": 0.08661159763153417, "sec": 1585.2}
+{"layer": 33, "val_moe_relerr_v1": 0.16768202185630798, "val_moe_relerr_new": 0.10568337887525558}
+{"layer": 34, "type": "gate", "relerr_imatrix": 0.10463753485735955, "sec": 1609.5}
+{"layer": 34, "type": "up", "relerr_imatrix": 0.10568288248028727, "sec": 1617.4}
+{"layer": 34, "type": "down", "relerr_imatrix": 0.08652794978154131, "sec": 1625.0}
+{"layer": 34, "val_moe_relerr_v1": 0.15676791965961456, "val_moe_relerr_new": 0.09345333278179169}
+{"layer": 35, "type": "gate", "relerr_imatrix": 0.10603798879750373, "sec": 1636.3}
+{"layer": 35, "type": "up", "relerr_imatrix": 0.10634552650114162, "sec": 1643.7}
+{"layer": 35, "type": "down", "relerr_imatrix": 0.09249524417885106, "sec": 1652.6}
+{"layer": 35, "val_moe_relerr_v1": 0.16462169587612152, "val_moe_relerr_new": 0.09336787462234497}
+{"layer": 36, "type": "gate", "relerr_imatrix": 0.10598417460258447, "sec": 1667.4}
+{"layer": 36, "type": "up", "relerr_imatrix": 0.10401088595348074, "sec": 1676.0}
+{"layer": 36, "type": "down", "relerr_imatrix": 0.08588329450920915, "sec": 1684.2}
+{"layer": 36, "val_moe_relerr_v1": 0.18106390535831451, "val_moe_relerr_new": 0.09607486426830292}
+{"layer": 37, "type": "gate", "relerr_imatrix": 0.10528539354566534, "sec": 1695.0}
+{"layer": 37, "type": "up", "relerr_imatrix": 0.10528589966883851, "sec": 1703.4}
+{"layer": 37, "type": "down", "relerr_imatrix": 0.03411582580517025, "sec": 1712.1}
+{"layer": 37, "val_moe_relerr_v1": 0.1810755729675293, "val_moe_relerr_new": 0.09405110776424408}
+{"layer": 38, "type": "gate", "relerr_imatrix": 0.10198708272492417, "sec": 1723.8}
+{"layer": 38, "type": "up", "relerr_imatrix": 0.10012750763605902, "sec": 1731.3}
+{"layer": 38, "type": "down", "relerr_imatrix": 0.09568048874821473, "sec": 1739.3}
+{"layer": 38, "val_moe_relerr_v1": 0.16066274046897888, "val_moe_relerr_new": 0.08025022596120834}
+{"layer": 39, "type": "gate", "relerr_imatrix": 0.10200853664712471, "sec": 1751.6}
+{"layer": 39, "type": "up", "relerr_imatrix": 0.09797094871293818, "sec": 1759.5}
+{"layer": 39, "type": "down", "relerr_imatrix": 0.08397266794426933, "sec": 1767.8}
+{"layer": 39, "val_moe_relerr_v1": 0.07727935165166855, "val_moe_relerr_new": 0.02829277701675892}
+{"done": true, "minutes": 29.535277247428894}

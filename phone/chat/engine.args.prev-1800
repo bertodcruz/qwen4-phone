@@ -1,0 +1,3 @@
+# set by the nord engine owner: leave cpus 4,5 to the UI; updated MTP head (dense at source Q8) with Q2R MTP experts; Q2R experts;
+# qkv_gate Q4S dense side file (KL 0.845 vs 0.860 base at 48 positions)
+ARGS=$(echo "$ARGS" | sed "s/--cpus [0-9,]*/--cpus 7,6,0,1,2,3/; s/nord-mtp-q4.gguf/nord-mtp2-q8d.gguf --mtp-experts mtp2-exp-q2r.gguf --dense dense-qkv.gguf/")

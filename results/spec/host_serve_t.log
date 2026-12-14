@@ -1,0 +1,21 @@
+3871.265 arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+3895.824 loaded 10 layers (24.5s)
+3908.928 loaded 20 layers (37.6s)
+3918.540 loaded 30 layers (47.3s)
+3928.632 loaded 40 layers (57.3s)
+3928.641 model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; exp
+3929.015 loaded in 57.8s, 16 threads
+3936.631 mtp: loaded /data/nord/nord-mtp2-q8d.gguf, 256 experts, draft vocab 248320
+3936.656 R 248320
+3990.083 P 45 0 53.41
+3990.088 T 45884
+3991.316 T 279
+3992.073 T 25439 506 220
+3994.174 T 19 15 369
+3995.946 T 264 2172
+3998.672 T 4374 1892
+4002.567 T 12236
+4005.978 T 3428
+4009.587 T 4936
+4013.529 T 10281
+4013.545 D 16 23.43 9 12 7

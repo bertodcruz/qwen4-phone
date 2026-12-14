@@ -1,0 +1,61 @@
+<|im_start|>user
+Rewrite this Python code to use a dataclass for the inventory items and add type hints everywhere. Keep the behaviour the same and return the full file.
+
+```python
+import json
+
+class Inventory:
+    def __init__(self, path):
+        self.path = path
+        self.items = {}
+        self.load()
+
+    def load(self):
+        try:
+            with open(self.path) as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            data = []
+        for row in data:
+            self.items[row["sku"]] = {"sku": row["sku"], "name": row["name"], "qty": row["qty"], "price": row["price"]}
+
+    def save(self):
+        with open(self.path, "w") as f:
+            json.dump(list(self.items.values()), f, indent=2)
+
+    def add(self, sku, name, qty, price):
+        if sku in self.items:
+            self.items[sku]["qty"] += qty
+        else:
+            self.items[sku] = {"sku": sku, "name": name, "qty": qty, "price": price}
+        self.save()
+
+    def remove(self, sku, qty):
+        if sku not in self.items:
+            raise KeyError(sku)
+        item = self.items[sku]
+        if item["qty"] < qty:
+            raise ValueError("not enough stock for " + sku)
+        item["qty"] -= qty
+        if item["qty"] == 0:
+            del self.items[sku]
+        self.save()
+
+    def total_value(self):
+        total = 0
+        for item in self.items.values():
+            total += item["qty"] * item["price"]
+        return total
+
+    def low_stock(self, threshold=5):
+        result = []
+        for item in self.items.values():
+            if item["qty"] < threshold:
+                result.append(item["name"])
+        return sorted(result)
+```<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+

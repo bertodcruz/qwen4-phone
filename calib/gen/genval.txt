@@ -1,0 +1,2050 @@
+"""Tools to analyze tasks running in asyncio programs."""
+
+from collections import defaultdict, namedtuple
+from itertools import count
+from enum import Enum
+import sys
+from _remote_debugging import RemoteUnwinder, FrameInfo
+
+class NodeType(Enum):
+    COROUTINE = 1
+    TASK = 2
+
+
+class CycleFoundException(Exception):
+    """Raised when there is a cycle when drawing the call tree."""
+    def __init__(
+            self,
+            cycles: list[list[int]],
+            id2name: dict[int, str],
+        ) -> None:
+        super().__init__(cycles, id2name)
+        self.cycles = cycles
+        self.id2name = id2name
+
+
+
+# ─── indexing helpers ───────────────────────────────────────────
+def _format_stack_entry(elem: str|FrameInfo) -> str:
+    if not isinstance(elem, str):
+        if elem.lineno == 0 and elem.filename == "":
+            return f"{elem.funcname}"
+        else:
+            return f"{elem.funcname} {elem.filename}:{elem.lineno}"
+    return elem
+
+
+def _index(result):
+    id2name, awaits, task_stacks = {}, [], {}
+    for awaited_info in result:
+        for task_info in awaited_info.awaited_by:
+            task_id = task_info.task_id
+            task_name = task_info.task_name
+            id2name[task_id] = task_name
+
+            # Store the internal coroutine stack for this task
+            if task_info.coroutine_stack:
+                for coro_info in task_info.coroutine_stack:
+                    call_stack = coro_info.call_stack
+                    internal_stack = [_format_stack_entry(frame) for frame in call_stack]
+                    task_stacks[task_id] = internal_stack
+
+            # Add the awaited_by relationships (external dependencies)
+            if task_info.awaited_by:
+                for coro_info in task_info.awaited_by:
+                    call_stack = coro_info.call_stack
+                    parent_task_id = coro_info.task_name
+                    stack = [_format_stack_entry(frame) for frame in call_stack]
+                    awaits.append((parent_task_id, stack, task_id))
+    return id2name, awaits, task_stacks
+
+
+def _build_tree(id2name, awaits, task_stacks):
+    id2label = {(NodeType.TASK, tid): name for tid, name in id2name.items()}
+    children = defaultdict(list)
+    cor_nodes = defaultdict(dict)  # Maps parent -> {frame_name: node_key}
+    next_cor_id = count(1)
+
+    def get_or_create_cor_node(parent, frame):
+        """Get existing coroutine node or create new one under parent"""
+        if frame in cor_nodes[parent]:
+            return cor_nodes[parent][frame]
+
+        node_key = (NodeType.COROUTINE, f"c{next(next_cor_id)}")
+        id2label[node_key] = frame
+        children[parent].append(node_key)
+        cor_nodes[parent][frame] = node_key
+        return node_key
+
+    # Build task dependency tree with coroutine frames
+    for parent_id, stack, child_id in awaits:
+        cur = (NodeType.TASK, parent_id)
+        for frame in reversed(stack):
+            cur = get_or_create_cor_node(cur, frame)
+
+        child_key = (NodeType.TASK, child_id)
+        if child_key not in children[cur]:
+            children[cur].append(child_key)
+
+    # Add coroutine stacks for leaf tasks
+    awaiting_tasks = {parent_id for parent_id, _, _ in awaits}
+    for task_id in id2name:
+        if task_id not in awaiting_tasks and task_id in task_stacks:
+            cur = (NodeType.TASK, task_id)
+            for frame in reversed(task_stacks[task_id]):
+                cur = get_or_create_cor_node(cur, frame)
+
+    return id2label, children
+
+
+def _roots(id2label, children):
+    all_children = {c for kids in children.values() for c in kids}
+    return [n for n in id2label if n not in all_children]
+
+# ─── detect cycles in the task-to-task graph ───────────────────────
+def _task_graph(awaits):
+    """Return {parent_task_id: {child_task_id, …}, …}."""
+    g = defaultdict(set)
+    for parent_id, _stack, child_id in awaits:
+        g[parent_id].add(child_id)
+    return g
+
+
+def _find_cycles(graph):
+    """
+    Depth-first search for back-edges.
+
+    Returns a list of cycles (each cycle is a list of task-ids) or an
+    empty list if the graph is acyclic.
+    """
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = defaultdict(lambda: WHITE)
+    path, cycles = [], []
+
+    def dfs(v):
+        color[v] = GREY
+        path.append(v)
+        for w in graph.get(v, ()):
+            if color[w] == WHITE:
+                dfs(w)
+            elif color[w] == GREY:            # back-edge → cycle!
+                i = path.index(w)
+                cycles.append(path[i:] + [w])  # make a copy
+        color[v] = BLACK
+        path.pop()
+
+    for v in list(graph):
+        if color[v] == WHITE:
+            dfs(v)
+    return cycles
+
+
+# ─── PRINT TREE FUNCTION ───────────────────────────────────────
+def get_all_awaited_by(pid):
+    unwinder = RemoteUnwinder(pid)
+    return unwinder.get_all_awaited_by()
+
+
+def build_async_tree(result, task_emoji="(T)", cor_emoji=""):
+    """
+    Build a list of strings for pretty-print an async call tree.
+
+    The call tree is produced by `get_all_async_stacks()`, prefixing tasks
+    with `task_emoji` and coroutine frames with `cor_emoji`.
+    """
+    id2name, awaits, task_stacks = _index(result)
+    g = _task_graph(awaits)
+    cycles = _find_cycles(g)
+    if cycles:
+        raise CycleFoundException(cycles, id2name)
+    labels, children = _build_tree(id2name, awaits, task_stacks)
+
+    def pretty(node):
+        flag = task_emoji if node[0] == NodeType.TASK else cor_emoji
+        return f"{flag} {labels[node]}"
+
+    def render(node, prefix="", last=True, buf=None):
+        if buf is None:
+            buf = []
+        buf.append(f"{prefix}{'└── ' if last else '├── '}{pretty(node)}")
+        new_pref = prefix + ("    " if last else "│   ")
+        kids = children.get(node, [])
+        for i, kid in enumerate(kids):
+            render(kid, new_pref, i == len(kids) - 1, buf)
+        return buf
+
+    return [render(root) for root in _roots(labels, children)]
+
+
+def build_task_table(result):
+    id2name, _, _ = _index(result)
+    table = []
+
+    for awaited_info in result:
+        thread_id = awaited_info.thread_id
+        for task_info in awaited_info.awaited_by:
+            # Get task info
+            task_id = task_info.task_id
+            task_name = task_info.task_name
+
+            # Build coroutine stack string
+            frames = [frame for coro in task_info.coroutine_stack
+                     for frame in coro.call_stack]
+            coro_stack = " -> ".join(_format_stack_entry(x).split(" ")[0]
+                                   for x in frames)
+
+            # Handle tasks with no awaiters
+            if not task_info.awaited_by:
+                table.append([thread_id, hex(task_id), task_name, coro_stack,
+                            "", "", "0x0"])
+                continue
+
+            # Handle tasks with awaiters
+            for coro_info in task_info.awaited_by:
+                parent_id = coro_info.task_name
+                awaiter_frames = [_format_stack_entry(x).split(" ")[0]
+                                for x in coro_info.call_stack]
+                awaiter_chain = " -> ".join(awaiter_frames)
+                awaiter_name = id2name.get(parent_id, "Unknown")
+                parent_id_str = (hex(parent_id) if isinstance(parent_id, int)
+                               else str(parent_id))
+
+                table.append([thread_id, hex(task_id), task_name, coro_stack,
+                            awaiter_chain, awaiter_name, parent_id_str])
+
+    return table
+
+def _print_cycle_exception(exception: CycleFoundException):
+    print("ERROR: await-graph contains cycles - cannot print a tree!", file=sys.stderr)
+    print("", file=sys.stderr)
+    for c in exception.cycles:
+        inames = " → ".join(exception.id2name.get(tid, hex(tid)) for tid in c)
+        print(f"cycle: {inames}", file=sys.stderr)
+
+
+def exit_with_permission_help_text():
+    """
+    Prints a message pointing to platform-specific permission help text and exits the program.
+    This function is called when a PermissionError is encountered while trying
+    to attach to a process.
+    """
+    print(
+        "Error: The specified process cannot be attached to due to insufficient permissions.\n"
+        "See the Python documentation for details on required privileges and troubleshooting:\n"
+        "https://docs.python.org/3.14/howto/remote_debugging.html#permission-requirements\n"
+    )
+    sys.exit(1)
+
+
+def _get_awaited_by_tasks(pid: int) -> list:
+    try:
+        return get_all_awaited_by(pid)
+    except RuntimeError as e:
+        while e.__context__ is not None:
+            e = e.__context__
+        print(f"Error retrieving tasks: {e}")
+        sys.exit(1)
+    except PermissionError as e:
+        exit_with_permission_help_text()
+
+
+def display_awaited_by_tasks_table(pid: int) -> None:
+    """Build and print a table of all pending tasks under `pid`."""
+
+    tasks = _get_awaited_by_tasks(pid)
+    table = build_task_table(tasks)
+    # Print the table in a simple tabular forma
+
+Pamtotga User Manual(1)		      General Commands Manual		    Pamtotga User Manual(1)
+
+NAME
+       pamtotga - convert a Netpbm image to a TrueVision Targa file
+
+SYNOPSIS
+       pamtotga [-mono|-cmap|-cmap16|-rgb] [-norle] [-name=name [-verhose] [pamfile]
+
+       All options can be abbreviated to their shortest unique prefix.	You may use two hyphens in‐
+       stead of one to designate an option.  You may use either white space or equals signs between
+       an option name and its value.
+
+DESCRIPTION
+       This program is part of Netpbm(1).
+
+       pamtotga	 reads	a PBM, PGM, PPM, or PAM image as input and produces a TrueVision Targa file
+       as output.  The PAM image may be either a BLACKANDWHITE, GRAYSCALE, RGB, or RGB_ALPHA image.
+
+       To create a TGA image with transparency (i.e. with a transparency mask), use  RGB_ALPHA	PAM
+       input.	Some  Netpbm programs that generate images with transparency masks generate them in
+       that format.  For another way to create the proper input stream, see pamstack(1).
+
+       It is unclear that anything except pamtotga knows about TGAs with transparency.	The history
+       behind this feature of pamtotga is not clear.  The format pamtotga produces  is	simply	the
+       same  as an ordinary RGB TGA image except with a 4th plane added for transparency.  The Pix‐
+       elSize field of the TGA header specifies 32 bits instead of 24 and the raster has  an  extra
+       byte  added  to each pixel, at the tail end.  The value of that byte has the same meaning as
+       in a PAM image with maxval 255.
+
+OPTIONS
+       In addition to the options common to all programs based on libnetpbm (most  notably  -quiet,
+       see  Common Options ), pamtotga recognizes the following command line options:
+
+       -cmap  Make output Targa file use a color map (palette) to make the output smaller.
+
+	      Each  color  in the color map is 3 bytes, 8 bits each of red, green, and blue, unless
+	      the input is black and white or grayscale, in which case each color in the palette is
+	      represented by one byte.
+
+	      Input must contain no more than 256 distinct colors and must not contain transparency
+	      information.
+
+	      (The transparency limitation is not a limitation of the format, but of pamtotga.	Im‐
+	      plementing a color map that contains transparency information  is	 harder	 to  imple‐
+	      ment).
+
+       -cmap16
+	      Same  as	-cmap, except a color map entry for full color input is 5 bits each of red,
+	      green, and blue, stored as two bytes (16 bits).
+
+	      Restrictions are the same as for -cmap.
+
+	      This option was new in Netpbm 10.85 (December 2018).
+
+       -mono  Make output Targa file of type 8 bit monochrome.	Input must be PBM or PGM or  a	PAM
+	      with BLACKANDWHITE or GRAYSCALE tuple type.  See -cmap.
+
+	      You  may	specify at most one of -mono, -cmap, and -rgb.	If you specify neither, the
+	      default image type is the most highly constrained	 compatible  type  is  used,  where
+	      monochrome  is  more  constrained	 than colormapped which is in turn more constrained
+	      than unmapped.
+
+       -rgb   Make output Targa file of type 24 bit unmapped color.  See -cmap.
+
+       -norle Do not use run-length encoding in the output Targa file.	 Run-length  encoded  files
+	      are smaller, but Some Targa readers can't read run-length encoded files.
+
+       -name=name
+	      This is the value for the image ID stated in the header of the TGA output file.  pam‐
+	      totga truncates it as necessary to meet TGA standards.
+
+	      By  default,  pamtotga  uses the input file name argument, up to the first period (or
+	      the whole thing if there is no period).  It truncates it as  necessary  to  meet	TGA
+	      standards.   If  you specify (or default to) Standard Input, pamtotga omits the image
+	      ID from the TGA header.
+
+       -verbose
+	      This causes pamtotga to issues messages about the conversion process.
+
+SEE ALSO
+       tgatoppm(1), pnmquant(1), pamstack(1), pam(1) pnm(1)
+
+HISTORY
+       This program was called ppmtotga until Netpbm 10.6 (July 2002).	That was always a misnomer,
+       though, because a PPM class program would not be able to tell the difference between PGM and
+       PPM input (it would all look like PPM), and thus could not choose  the  output  Targa  image
+       type  based on the type of the input.  Netpbm 10.6 also added the ability to handle a trans‐
+       parency channel, so it became a PAM class program.
+
+       In Netpbm 10.15 (April 2003), the program became the first in the Netpbm package	 to  recog‐
+       nize  a transparency channel in a PAM.  It recognized tuple type "RGBA".	 But when this kind
+       of PAM image was later added to the PAM specification, it  was  specified  with	tuple  type
+       "RGB_ALPHA".   So  in Netpbm 10.26 (January 2005), pamtotga changed to recognize "RGB_ALPHA"
+       instead of "RGBA".
+
+AUTHOR
+       Copyright (C) 1989, 1991 by Mark Shand and Jef Poskanzer.
+
+DOCUMENT SOURCE
+       This manual page was generated by the Netpbm tool 'makeman' from HTML  source.	The  master
+       documentation is at
+
+	      http://netpbm.sourceforge.net/doc/pamtotga.html
+
+netpbm documentation			  06 November 2018		    Pamtotga User Manual(1)
+
+
+
+
+<div align="center">
+
+# LibFPrint
+
+*LibFPrint is part of the **[FPrint][Website]** project.*
+
+<br/>
+
+[![Button Website]][Website]
+[![Button Documentation]][Documentation]
+
+[![Button Supported]][Supported]
+[![Button Unsupported]][Unsupported]
+
+[![Button Contribute]][Contribute]
+[![Button Contributors]][Contributors]
+
+</div>
+
+## TOD Informations
+
+See https://gitlab.freedesktop.org/3v1n0/libfprint/-/blob/tod/README.tod.md
+
+## History
+
+**LibFPrint** was originally developed as part of an
+academic project at the **[University Of Manchester]**.
+
+It aimed to hide the differences between consumer
+fingerprint scanners and provide a single uniform
+API to application developers.
+
+## Goal
+
+The ultimate goal of the **FPrint** project is to make
+fingerprint scanners widely and easily usable under
+common Linux environments.
+
+## License
+
+`Section 6` of the license states that for compiled works that use
+this library, such works must include **LibFPrint** copyright notices
+alongside the copyright notices for the other parts of the work.
+
+**LibFPrint** includes code from **NIST's** **[NBIS]** software distribution.
+
+We include **Bozorth3** from the **[US Export Controlled]**
+distribution, which we have determined to be fine
+being shipped in an open source project.
+
+## Get in *touch*
+
+ - [IRC] - `#fprint` @ `irc.oftc.net`
+ - [Matrix] - `#fprint:matrix.org` bridged to the IRC channel
+ - [MailingList] - low traffic, not much used these days
+
+<br/>
+
+<div align="right">
+
+[![Badge License]][License]
+
+</div>
+
+
+<!----------------------------------------------------------------------------->
+
+[Documentation]: https://fprint.freedesktop.org/libfprint-dev/
+[Contributors]: https://gitlab.freedesktop.org/libfprint/libfprint/-/graphs/master
+[Unsupported]: https://gitlab.freedesktop.org/libfprint/wiki/-/wikis/Unsupported-Devices
+[Supported]: https://fprint.freedesktop.org/supported-devices.html
+[Website]: https://fprint.freedesktop.org/
+[MailingList]: https://lists.freedesktop.org/mailman/listinfo/fprint
+[IRC]: ircs://irc.oftc.net:6697/#fprint
+[Matrix]: https://matrix.to/#/#fprint:matrix.org
+
+[Contribute]: ./HACKING.md
+[License]: ./COPYING
+
+[University Of Manchester]: https://www.manchester.ac.uk/
+[US Export Controlled]: https://fprint.freedesktop.org/us-export-control.html
+[NBIS]: http://fingerprint.nist.gov/NBIS/index.html
+
+
+<!---------------------------------[ Badges ]---------------------------------->
+
+[Badge License]: https://img.shields.io/badge/License-LGPL2.1-015d93.svg?style=for-the-badge&labelColor=blue
+
+
+<!---------------------------------[ Buttons ]--------------------------------->
+
+[Button Documentation]: https://img.shields.io/badge/Documentation-04ACE6?style=for-the-badge&logoColor=white&logo=BookStack
+[Button Contributors]: https://img.shields.io/badge/Contributors-FF4F8B?style=for-the-badge&logoColor=white&logo=ActiGraph
+[Button Unsupported]: https://img.shields.io/badge/Unsupported_Devices-EF2D5E?style=for-the-badge&logoColor=white&logo=AdBlock
+[Button Contribute]: https://img.shields.io/badge/Contribute-66459B?style=for-the-badge&logoColor=white&logo=Git
+[Button Supported]: https://img.shields.io/badge/Supported_Devices-428813?style=for-the-badge&logoColor=white&logo=AdGuard
+[Button Website]: https://img.shields.io/badge/Homepage-3B80AE?style=for-the-badge&logoColor=white&logo=freedesktopDotOrg
+
+
+""" Python Character Mapping Codec koi8_t
+"""
+# http://ru.wikipedia.org/wiki/КОИ-8
+# http://www.opensource.apple.com/source/libiconv/libiconv-4/libiconv/tests/KOI8-T.TXT
+
+import codecs
+
+### Codec APIs
+
+class Codec(codecs.Codec):
+
+    def encode(self,input,errors='strict'):
+        return codecs.charmap_encode(input,errors,encoding_table)
+
+    def decode(self,input,errors='strict'):
+        return codecs.charmap_decode(input,errors,decoding_table)
+
+class IncrementalEncoder(codecs.IncrementalEncoder):
+    def encode(self, input, final=False):
+        return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+
+class IncrementalDecoder(codecs.IncrementalDecoder):
+    def decode(self, input, final=False):
+        return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+
+class StreamWriter(Codec,codecs.StreamWriter):
+    pass
+
+class StreamReader(Codec,codecs.StreamReader):
+    pass
+
+### encodings module API
+
+def getregentry():
+    return codecs.CodecInfo(
+        name='koi8-t',
+        encode=Codec().encode,
+        decode=Codec().decode,
+        incrementalencoder=IncrementalEncoder,
+        incrementaldecoder=IncrementalDecoder,
+        streamreader=StreamReader,
+        streamwriter=StreamWriter,
+    )
+
+
+### Decoding Table
+
+decoding_table = (
+    '\x00'     #  0x00 -> NULL
+    '\x01'     #  0x01 -> START OF HEADING
+    '\x02'     #  0x02 -> START OF TEXT
+    '\x03'     #  0x03 -> END OF TEXT
+    '\x04'     #  0x04 -> END OF TRANSMISSION
+    '\x05'     #  0x05 -> ENQUIRY
+    '\x06'     #  0x06 -> ACKNOWLEDGE
+    '\x07'     #  0x07 -> BELL
+    '\x08'     #  0x08 -> BACKSPACE
+    '\t'       #  0x09 -> HORIZONTAL TABULATION
+    '\n'       #  0x0A -> LINE FEED
+    '\x0b'     #  0x0B -> VERTICAL TABULATION
+    '\x0c'     #  0x0C -> FORM FEED
+    '\r'       #  0x0D -> CARRIAGE RETURN
+    '\x0e'     #  0x0E -> SHIFT OUT
+    '\x0f'     #  0x0F -> SHIFT IN
+    '\x10'     #  0x10 -> DATA LINK ESCAPE
+    '\x11'     #  0x11 -> DEVICE CONTROL ONE
+    '\x12'     #  0x12 -> DEVICE CONTROL TWO
+    '\x13'     #  0x13 -> DEVICE CONTROL THREE
+    '\x14'     #  0x14 -> DEVICE CONTROL FOUR
+    '\x15'     #  0x15 -> NEGATIVE ACKNOWLEDGE
+    '\x16'     #  0x16 -> SYNCHRONOUS IDLE
+    '\x17'     #  0x17 -> END OF TRANSMISSION BLOCK
+    '\x18'     #  0x18 -> CANCEL
+    '\x19'     #  0x19 -> END OF MEDIUM
+    '\x1a'     #  0x1A -> SUBSTITUTE
+    '\x1b'     #  0x1B -> ESCAPE
+    '\x1c'     #  0x1C -> FILE SEPARATOR
+    '\x1d'     #  0x1D -> GROUP SEPARATOR
+    '\x1e'     #  0x1E -> RECORD SEPARATOR
+    '\x1f'     #  0x1F -> UNIT SEPARATOR
+    ' '        #  0x20 -> SPACE
+    '!'        #  0x21 -> EXCLAMATION MARK
+    '"'        #  0x22 -> QUOTATION MARK
+    '#'        #  0x23 -> NUMBER SIGN
+    '$'        #  0x24 -> DOLLAR SIGN
+    '%'        #  0x25 -> PERCENT SIGN
+    '&'        #  0x26 -> AMPERSAND
+    "'"        #  0x27 -> APOSTROPHE
+    '('        #  0x28 -> LEFT PARENTHESIS
+    ')'        #  0x29 -> RIGHT PARENTHESIS
+    '*'        #  0x2A -> ASTERISK
+    '+'        #  0x2B -> PLUS SIGN
+    ','        #  0x2C -> COMMA
+    '-'        #  0x2D -> HYPHEN-MINUS
+    '.'        #  0x2E -> FULL STOP
+    '/'        #  0x2F -> SOLIDUS
+    '0'        #  0x30 -> DIGIT ZERO
+    '1'        #  0x31 -> DIGIT ONE
+    '2'        #  0x32 -> DIGIT TWO
+    '3'        #  0x33 -> DIGIT THREE
+    '4'        #  0x34 -> DIGIT FOUR
+    '5'        #  0x35 -> DIGIT FIVE
+    '6'        #  0x36 -> DIGIT SIX
+    '7'        #  0x37 -> DIGIT SEVEN
+    '8'        #  0x38 -> DIGIT EIGHT
+    '9'        #  0x39 -> DIGIT NINE
+    ':'        #  0x3A -> COLON
+    ';'        #  0x3B -> SEMICOLON
+    '<'        #  0x3C -> LESS-THAN SIGN
+    '='        #  0x3D -> EQUALS SIGN
+    '>'        #  0x3E -> GREATER-THAN SIGN
+    '?'        #  0x3F -> QUESTION MARK
+    '@'        #  0x40 -> COMMERCIAL AT
+    'A'        #  0x41 -> LATIN CAPITAL LETTER A
+    'B'        #  0x42 -> LATIN CAPITAL LETTER B
+    'C'        #  0x43 -> LATIN CAPITAL LETTER C
+    'D'        #  0x44 -> LATIN CAPITAL LETTER D
+    'E'        #  0x45 -> LATIN CAPITAL LETTER E
+    'F'        #  0x46 -> LATIN CAPITAL LETTER F
+    'G'        #  0x47 -> LATIN CAPITAL LETTER G
+    'H'        #  0x48 -> LATIN CAPITAL LETTER H
+    'I'        #  0x49 -> LATIN CAPITAL LETTER I
+    'J'        #  0x4A -> LATIN CAPITAL LETTER J
+    'K'        #  0x4B -> LATIN CAPITAL LETTER K
+    'L'        #  0x4C -> LATIN CAPITAL LETTER L
+    'M'        #  0x4D -> LATIN CAPITAL LETTER M
+    'N'        #  0x4E -> LATIN CAPITAL LETTER N
+    'O'        #  0x4F -> LATIN CAPITAL LETTER O
+    'P'        #  0x50 -> LATIN CAPITAL LETTER P
+    'Q'        #  0x51 -> LATIN CAPITAL LETTER Q
+    'R'        #  0x52 -> LATIN CAPITAL LETTER R
+    'S'        #  0x53 -> LATIN CAPITAL LETTER S
+    'T'        #  0x54 -> LATIN CAPITAL LETTER T
+    'U'        #  0x55 -> LATIN CAPITAL LETTER U
+    'V'        #  0x56 -> LATIN CAPITAL LETTER V
+    'W'        #  0x57 -> LATIN CAPITAL LETTER W
+    'X'        #  0x58 -> LATIN CAPITAL LETTER X
+    'Y'        #  0x59 -> LATIN CAPITAL LETTER Y
+    'Z'        #  0x5A -> LATIN CAPITAL LETTER Z
+    '['        #  0x5B -> LEFT SQUARE BRACKET
+    '\\'       #  0x5C -> REVERSE SOLIDUS
+    ']'        #  0x5D -> RIGHT SQUARE BRACKET
+    '^'        #  0x5E -> CIRCUMFLEX ACCENT
+    '_'        #  0x5F -> LOW LINE
+    '`'        #  0x60 -> GRAVE ACCENT
+    'a'        #  0x61 -> LATIN SMALL LETTER A
+    'b'        #  0x62 -> LATIN SMALL LETTER B
+    'c'        #  0x63 -> LATIN SMALL LETTER C
+    'd'        #  0x64 -> LATIN SMALL LETTER D
+    'e'        #  0x65 -> LATIN SMALL LETTER E
+    'f'        #  0x66 -> LATIN SMALL LETTER F
+    'g'        #  0x67 -> LATIN SMALL LETTER G
+    'h'        #  0x68 -> LATIN SMALL LETTER H
+    'i'        #  0x69 -> LATIN SMALL LETTER I
+    'j'        #  0x6A -> LATIN SMALL LETTER J
+    'k'        #  0x6B -> LATIN SMALL LETTER K
+    'l'        #  0x6C -> LATIN SMALL LETTER L
+    'm'        #  0x6D -> LATIN SMALL LETTER M
+    'n'        #  0x6E -> LATIN SMALL LETTER N
+    'o'        #  0x6F -> LATIN SMALL LETTER O
+    'p'        #  0x70 -> LATIN SMALL LETTER P
+    'q'        #  0x71 -> LATIN SMALL LETTER Q
+    'r'        #  0x72 -> LATIN SMALL LETTER R
+    's'        #  0x73 -> LATIN SMALL LETTER S
+    't'        #  0x74 -> LATIN SMALL LETTER T
+    'u'        #  0x75 -> LATIN SMALL LETTER U
+    'v'        #  0x76 -> LATIN SMALL LETTER V
+    'w'        #  0x77 -> LATIN SMALL LETTER W
+    'x'        #  0x78 -> LATIN SMALL LETTER X
+    'y'        #  0x79 -> LATIN SMALL LETTER Y
+    'z'        #  0x7A -> LATIN SMALL LETTER Z
+    '{'        #  0x7B -> LEFT CURLY BRACKET
+    '|'        #  0x7C -> VERTICAL LINE
+    '}'        #  0x7D -> RIGHT CURLY BRACKET
+    '~'        #  0x7E -> TILDE
+    '\x7f'     #  0x7F -> DELETE
+    '\u049b'   #  0x80 -> CYRILLIC SMALL LETTER KA WITH DESCENDER
+    '\u0493'   #  0x81 -> CYRILLIC SMALL LETTER GHE WITH STROKE
+    '\u201a'   #  0x82 -> SINGLE LOW-9 QUOTATION MARK
+    '\u0492'   #  0x83 -> CYRILLIC CAPITAL LETTER GHE WITH STROKE
+    '\u201e'   #  0x84 -> DOUBLE LOW-9 QUOTATION MARK
+    '\u2026'   #  0x85 -> HORIZONTAL ELLIPSIS
+    '\u2020'   #  0x86 -> DAGGER
+    '\u2021'   #  0x87 -> DOUBLE DAGGER
+    '\ufffe'   #  0x88 -> UNDEFINED
+    '\u2030'   #  0x89 -> PER MILLE SIGN
+    '\u04b3'   #  0x8A -> CYRILLIC SMALL LETTER HA WITH DESCENDER
+    '\u2039'   #  0x8B -> SINGLE LEFT-POINTING ANGLE QUOTATION MARK
+    '\u04b2'   #  0x8C -> CYRILLIC CAPITAL LETTER HA WITH DESCENDER
+    '\u04b7'   #  0x8D -> CYRILLIC SMALL LETTER CHE WITH DESCENDER
+    '\u04b6'   #  0x8E -> CYRILLIC CAPITAL LETTER CHE WITH DESCENDER
+    '\ufffe'   #  0x8F -> UNDEFINED
+    '\u049a'   #  0x90 -> CYRILLIC CAPITAL LETTER KA WITH DESCENDER
+    '\u2018'   #  0x91 -> LEFT SINGLE QUOTATION MARK
+    '\u2019'   #  0x92 -> RIGHT SINGLE QUOTATION MARK
+    '\u201c'   #  0x93 -> LEFT DOUBLE QUOTATION MARK
+    '\u201d'   #  0x94 -> RIGHT DOUBLE QUOTATION MARK
+    '\u2022'   #  0x95 -> BULLET
+    '\u2013'   #  0x96 -> EN DASH
+    '\u2014'   #  0x97 -> EM DASH
+    '\ufffe'   #  0x98 -> UNDEFINED
+    '\u2122'   #  0x99 -> TRADE MARK SIGN
+    '\ufffe'   #  0x9A -> UNDEFINED
+    '\u203a'   #  0x9B -> SINGLE RIGHT-POINTING ANGLE QUOTATION MARK
+    '\ufffe'   #  0x9C -> UNDEFINED
+    '\ufffe'   #  0x9D -> UNDEFINED
+    '\ufffe'   #  0x9E -> UNDEFINED
+    '\ufffe'   #  0x9F -> UNDEFINED
+    '\ufffe'   #  0xA0 -> UNDEFINED
+    '\u04ef'   #  0xA1 -> CYRILLIC SMALL LETTER U WITH MACRON
+    '\u04ee'   #  0xA2 -> CYRILLIC CAPITAL LETTER U WITH MACRON
+    '\u0451'   #  0xA3 -> CYRILLIC SMALL LETTER IO
+    '\xa4'     #  0xA4 -> CURRENCY SIGN
+    '\u04e3'   #  0xA5 -> CYRILLIC SMALL LETTER I WITH MACRON
+    '\xa6'     #  0xA6 -> BROKEN BAR
+    '\xa7'     #  0xA7 -> SECTION SIGN
+    '\ufffe'   #  0xA8 -> UNDEFINED
+    '\ufffe'   #  0xA9 -> UNDEFINED
+    '\ufffe'   #  0xAA -> UNDEFINED
+    '\xab'     #  0xAB -> LEFT-POINTING DOUBLE ANGLE QUOTATION MARK
+    '\xac'     #  0xAC -> NOT SIGN
+    '\xad'     #  0xAD -> SOFT HYPHEN
+    '\xae'     # 
+
+GIT-RECEIVE-PACK(1)			     Git Manual				GIT-RECEIVE-PACK(1)
+
+NAME
+       git-receive-pack - Receive what is pushed into the repository
+
+SYNOPSIS
+       git receive-pack <git-dir>
+
+DESCRIPTION
+       Invoked by git send-pack and updates the repository with the information fed from the remote
+       end.
+
+       This command is usually not invoked directly by the end user. The UI for the protocol is on
+       the git send-pack side, and the program pair is meant to be used to push updates to a remote
+       repository. For pull operations, see git-fetch-pack(1).
+
+       The command allows for the creation and fast-forwarding of sha1 refs (heads/tags) on the
+       remote end (strictly speaking, it is the local end git-receive-pack runs, but to the user
+       who is sitting at the send-pack end, it is updating the remote. Confused?)
+
+       There are other real-world examples of using update and post-update hooks found in the
+       Documentation/howto directory.
+
+       git-receive-pack honours the receive.denyNonFastForwards config option, which tells it if
+       updates to a ref should be denied if they are not fast-forwards.
+
+       A number of other receive.* config options are available to tweak its behavior, see git-
+       config(1).
+
+OPTIONS
+       <git-dir>
+	   The repository to sync into.
+
+       --http-backend-info-refs
+	   Used by git-http-backend(1) to serve up $GIT_URL/info/refs?service=git-receive-pack
+	   requests. See --http-backend-info-refs in git-upload-pack(1).
+
+       --skip-connectivity-check
+	   Bypasses the connectivity checks that validate the existence of all objects in the
+	   transitive closure of reachable objects. This option is intended for server operators
+	   that want to implement their own object connectivity validation outside of Git. This is
+	   useful in such cases where the server-side knows additional information about how Git is
+	   being used and thus can rely on certain guarantees to more efficiently compute object
+	   connectivity that Git itself cannot make. Usage of this option without a reliable
+	   external mechanism to ensure full reachable object connectivity risks corrupting the
+	   repository and should not be used in the general case.
+
+PRE-RECEIVE HOOK
+       Before any ref is updated, if $GIT_DIR/hooks/pre-receive file exists and is executable, it
+       will be invoked once with no parameters. The standard input of the hook will be one line per
+       ref to be updated:
+
+	   sha1-old SP sha1-new SP refname LF
+
+       The refname value is relative to $GIT_DIR; e.g. for the master head this is
+       "refs/heads/master". The two sha1 values before each refname are the object names for the
+       refname before and after the update. Refs to be created will have sha1-old equal to 0{40},
+       while refs to be deleted will have sha1-new equal to 0{40}, otherwise sha1-old and sha1-new
+       should be valid objects in the repository.
+
+       When accepting a signed push (see git-push(1)), the signed push certificate is stored in a
+       blob and an environment variable GIT_PUSH_CERT can be consulted for its object name. See the
+       description of post-receive hook for an example. In addition, the certificate is verified
+       using GPG and the result is exported with the following environment variables:
+
+       GIT_PUSH_CERT_SIGNER
+	   The name and the e-mail address of the owner of the key that signed the push
+	   certificate.
+
+       GIT_PUSH_CERT_KEY
+	   The GPG key ID of the key that signed the push certificate.
+
+       GIT_PUSH_CERT_STATUS
+	   The status of GPG verification of the push certificate, using the same mnemonic as used
+	   in %G? format of git log family of commands (see git-log(1)).
+
+       GIT_PUSH_CERT_NONCE
+	   The nonce string the process asked the signer to include in the push certificate. If
+	   this does not match the value recorded on the "nonce" header in the push certificate, it
+	   may indicate that the certificate is a valid one that is being replayed from a separate
+	   "git push" session.
+
+       GIT_PUSH_CERT_NONCE_STATUS
+
+	   UNSOLICITED
+	       "git push --signed" sent a nonce when we did not ask it to send one.
+
+	   MISSING
+	       "git push --signed" did not send any nonce header.
+
+	   BAD
+	       "git push --signed" sent a bogus nonce.
+
+	   OK
+	       "git push --signed" sent the nonce we asked it to send.
+
+	   SLOP
+	       "git push --signed" sent a nonce different from what we asked it to send now, but in
+	       a previous session. See GIT_PUSH_CERT_NONCE_SLOP environment variable.
+
+       GIT_PUSH_CERT_NONCE_SLOP
+	   "git push --signed" sent a nonce different from what we asked it to send now, but in a
+	   different session whose starting time is different by this many seconds from the current
+	   session. Only meaningful when GIT_PUSH_CERT_NONCE_STATUS says SLOP. Also read about
+	   receive.certNonceSlop variable in git-config(1).
+
+       This hook is called before any refname is updated and before any fast-forward checks are
+       performed.
+
+       If the pre-receive hook exits with a non-zero exit status no updates will be performed, and
+       the update, post-receive and post-update hooks will not be invoked either. This can be
+       useful to quickly bail out if the update is not to be supported.
+
+       See the notes on the quarantine environment below.
+
+UPDATE HOOK
+       Before each ref is updated, if $GIT_DIR/hooks/update file exists and is executable, it is
+       invoked once per ref, with three parameters:
+
+	   $GIT_DIR/hooks/update refname sha1-old sha1-new
+
+       The refname parameter is relative to $GIT_DIR; e.g. for the master head this is
+       "refs/heads/master". The two sha1 arguments are the object names for the refname before and
+       after the update. Note that the hook is called before the refname is updated, so either
+       sha1-old is 0{40} (meaning there is no such ref yet), or it should match what is recorded in
+       refname.
+
+       The hook should exit with non-zero status if it wants to disallow updating the named ref.
+       Otherwise it should exit with zero.
+
+       Successful execution (a zero exit status) of this hook does not ensure the ref will actually
+       be updated, it is only a prerequisite. As such it is not a good idea to send notices (e.g.
+       email) from this hook. Consider using the post-receive hook instead.
+
+POST-RECEIVE HOOK
+       After all refs were updated (or attempted to be updated), if any ref update was successful,
+       and if $GIT_DIR/hooks/post-receive file exists and is executable, it will be invoked once
+       with no parameters. The standard input of the hook will be one line for each successfully
+       updated ref:
+
+	   sha1-old SP sha1-new SP refname LF
+
+       The refname value is relative to $GIT_DIR; e.g. for the master head this is
+       "refs/heads/master". The two sha1 values before each refname are the object names for the
+       refname before and after the update. Refs that were created will have sha1-old equal to
+       0{40}, while refs that were deleted will have sha1-new equal to 0{40}, otherwise sha1-old
+       and sha1-new should be valid objects in the repository.
+
+       The GIT_PUSH_CERT* environment variables can be inspected, just as in pre-receive hook,
+       after accepting a signed push.
+
+       Using this hook, it is easy to generate mails describing the updates to the repository. This
+       example script sends one mail message per ref listing the commits pushed to the repository,
+       and logs the push certificates of signed pushes with good signatures to a logger service:
+
+	   #!/bin/sh
+	   # mail out commit update information.
+	   while read oval nval ref
+	   do
+		   if expr "$oval" : '0*$' >/dev/null
+		   then
+			   echo "Created a new ref, with the following commits:"
+			   git rev-list --pretty "$nval"
+		   else
+			   echo "New commits:"
+			   git rev-list --pretty "$nval" "^$oval"
+		   fi |
+		   mail -s "Changes to ref $ref" commit-
+
+# containerd Namespaces and Multi-Tenancy
+
+containerd offers a fully namespaced API so multiple consumers can all use a single containerd instance without conflicting with one another.
+Namespaces allow multi-tenancy within a single daemon. This removes the need for the common pattern of using nested containers to achieve this separation.
+Consumers are able to have containers with the same names but with settings and/or configurations that vary drastically.
+For example, system or infrastructure level containers can be hidden in one namespace while user level containers are kept in another.
+Underlying image content is still shared via content addresses but image names and metadata are separate per namespace.
+
+It is important to note that namespaces, as implemented, is an administrative construct that is not meant to be used as a security feature.
+It is trivial for clients to switch namespaces.
+
+## Who specifies the namespace?
+
+The client specifies the namespace via the `context`.
+There is a `github.com/containerd/containerd/v2/namespaces` package that allows a user to get and set the namespace on a context.
+
+```go
+// set a namespace
+ctx := namespaces.WithNamespace(context.Background(), "my-namespace")
+
+// get the namespace
+ns, ok := namespaces.Namespace(ctx)
+```
+
+Because the client calls containerd's gRPC API to interact with the daemon, all API calls require a context with a namespace set.
+
+> Note that a namespace cannot be named `"version"` ([#6944](https://github.com/containerd/containerd/issues/6944)).
+
+## How low level is the implementation?
+
+Namespaces are passed through the containerd API to the underlying plugins providing functionality.
+Plugins must be written to take namespaces into account.
+Filesystem paths, IDs, and other system level resources must be namespaced for a plugin to work properly.
+
+## How does multi-tenancy work?
+
+Simply create a new `context` and set your application's namespace on the `context`.
+Make sure to use a unique namespace for applications that does not conflict with existing namespaces. The namespaces
+API, or the `ctr namespaces` client command, can be used to query/list and create new namespaces.
+
+```go
+ctx := context.Background()
+
+var (
+	docker = namespaces.WithNamespace(ctx, "docker")
+	vmware = namespaces.WithNamespace(ctx, "vmware")
+	ecs = namespaces.WithNamespace(ctx, "aws-ecs")
+	cri = namespaces.WithNamespace(ctx, "cri")
+)
+```
+
+## Namespace Labels
+
+Namespaces can have a list of labels associated with the namespace. This can be useful for associating metadata with a particular namespace.
+Labels can also be used to configure the defaults for containerd, for example:
+
+```bash
+> sudo ctr namespaces label k8s.io containerd.io/defaults/snapshotter=btrfs
+> sudo ctr namespaces label k8s.io containerd.io/defaults/runtime=testRuntime
+```
+
+This will set the default snapshotter as `btrfs` and runtime as `testRuntime`.
+Note that currently only these two labels are used to configure the defaults and labels of `default` namespace are not considered for the same.
+
+## Inspecting Namespaces
+
+If we need to inspect containers, images, or other resources in various namespaces the `ctr` tool allows you to do this.
+Simply set the `--namespace,-n` flag on `ctr` to change the namespace. If you do not provide a namespace, `ctr` client commands
+will all use the default namespace, which is simply named "`default`".
+
+```bash
+> sudo ctr -n docker tasks
+> sudo ctr -n cri tasks
+```
+
+You can also use the `CONTAINERD_NAMESPACE` environment variable to specify the default namespace to use for
+any of the `ctr` client commands.
+
+
+#
+# Module providing the `Pool` class for managing a process pool
+#
+# multiprocessing/pool.py
+#
+# Copyright (c) 2006-2008, R Oudkerk
+# Licensed to PSF under a Contributor Agreement.
+#
+
+__all__ = ['Pool', 'ThreadPool']
+
+#
+# Imports
+#
+
+import collections
+import itertools
+import os
+import queue
+import threading
+import time
+import traceback
+import types
+import warnings
+
+# If threading is available then ThreadPool should be provided.  Therefore
+# we avoid top-level imports which are liable to fail on some systems.
+from . import util
+from . import get_context, TimeoutError
+from .connection import wait
+
+#
+# Constants representing the state of a pool
+#
+
+INIT = "INIT"
+RUN = "RUN"
+CLOSE = "CLOSE"
+TERMINATE = "TERMINATE"
+
+#
+# Miscellaneous
+#
+
+job_counter = itertools.count()
+
+def mapstar(args):
+    return list(map(*args))
+
+def starmapstar(args):
+    return list(itertools.starmap(args[0], args[1]))
+
+#
+# Hack to embed stringification of remote traceback in local traceback
+#
+
+class RemoteTraceback(Exception):
+    def __init__(self, tb):
+        self.tb = tb
+    def __str__(self):
+        return self.tb
+
+class ExceptionWithTraceback:
+    def __init__(self, exc, tb):
+        tb = traceback.format_exception(type(exc), exc, tb)
+        tb = ''.join(tb)
+        self.exc = exc
+        self.tb = '\n"""\n%s"""' % tb
+    def __reduce__(self):
+        return rebuild_exc, (self.exc, self.tb)
+
+def rebuild_exc(exc, tb):
+    exc.__cause__ = RemoteTraceback(tb)
+    return exc
+
+#
+# Code run by worker processes
+#
+
+class MaybeEncodingError(Exception):
+    """Wraps possible unpickleable errors, so they can be
+    safely sent through the socket."""
+
+    def __init__(self, exc, value):
+        self.exc = repr(exc)
+        self.value = repr(value)
+        super(MaybeEncodingError, self).__init__(self.exc, self.value)
+
+    def __str__(self):
+        return "Error sending result: '%s'. Reason: '%s'" % (self.value,
+                                                             self.exc)
+
+    def __repr__(self):
+        return "<%s: %s>" % (self.__class__.__name__, self)
+
+
+def worker(inqueue, outqueue, initializer=None, initargs=(), maxtasks=None,
+           wrap_exception=False):
+    if (maxtasks is not None) and not (isinstance(maxtasks, int)
+                                       and maxtasks >= 1):
+        raise AssertionError("Maxtasks {!r} is not valid".format(maxtasks))
+    put = outqueue.put
+    get = inqueue.get
+    if hasattr(inqueue, '_writer'):
+        inqueue._writer.close()
+        outqueue._reader.close()
+
+    if initializer is not None:
+        initializer(*initargs)
+
+    completed = 0
+    while maxtasks is None or (maxtasks and completed < maxtasks):
+        try:
+            task = get()
+        except (EOFError, OSError):
+            util.debug('worker got EOFError or OSError -- exiting')
+            break
+
+        if task is None:
+            util.debug('worker got sentinel -- exiting')
+            break
+
+        job, i, func, args, kwds = task
+        try:
+            result = (True, func(*args, **kwds))
+        except Exception as e:
+            if wrap_exception and func is not _helper_reraises_exception:
+                e = ExceptionWithTraceback(e, e.__traceback__)
+            result = (False, e)
+        try:
+            put((job, i, result))
+        except Exception as e:
+            wrapped = MaybeEncodingError(e, result[1])
+            util.debug("Possible encoding error while sending result: %s" % (
+                wrapped))
+            put((job, i, (False, wrapped)))
+
+        task = job = result = func = args = kwds = None
+        completed += 1
+    util.debug('worker exiting after %d tasks' % completed)
+
+def _helper_reraises_exception(ex):
+    'Pickle-able helper function for use by _guarded_task_generation.'
+    raise ex
+
+#
+# Class representing a process pool
+#
+
+class _PoolCache(dict):
+    """
+    Class that implements a cache for the Pool class that will notify
+    the pool management threads every time the cache is emptied. The
+    notification is done by the use of a queue that is provided when
+    instantiating the cache.
+    """
+    def __init__(self, /, *args, notifier=None, **kwds):
+        self.notifier = notifier
+        super().__init__(*args, **kwds)
+
+    def __delitem__(self, item):
+        super().__delitem__(item)
+
+        # Notify that the cache is empty. This is important because the
+        # pool keeps maintaining workers until the cache gets drained. This
+        # eliminates a race condition in which a task is finished after the
+        # the pool's _handle_workers method has enter another iteration of the
+        # loop. In this situation, the only event that can wake up the pool
+        # is the cache to be emptied (no more tasks available).
+        if not self:
+            self.notifier.put(None)
+
+class Pool(object):
+    '''
+    Class which supports an async version of applying functions to arguments.
+    '''
+    _wrap_exception = True
+
+    @staticmethod
+    def Process(ctx, *args, **kwds):
+        return ctx.Process(*args, **kwds)
+
+    def __init__(self, processes=None, initializer=None, initargs=(),
+                 maxtasksperchild=None, context=None):
+        # Attributes initialized early to make sure that they exist in
+        # __del__() if __init__() raises an exception
+        self._pool = []
+        self._state = INIT
+
+        self._ctx = context or get_context()
+        self._setup_queues()
+        self._taskqueue = queue.SimpleQueue()
+        # The _change_notifier queue exist to wake up self._handle_workers()
+        # when the cache (self._cache) is empty or when there is a change in
+        # the _state variable of the thread that runs _handle_workers.
+        self._change_notifier = self._ctx.SimpleQueue()
+        self._cache = _PoolCache(notifier=self._change_notifier)
+        self._maxtasksperchild = maxtasksperchild
+        self._initializer = initializer
+        self._initargs = initargs
+
+        if processes is None:
+            processes = os.process_cpu_count() or 1
+        if processes < 1:
+            raise ValueError("Number of processes must be at least 1")
+        if maxtasksperchild is not None:
+            if not isinstance(maxtasksperchild, int) or maxtasksperchild <= 0:
+                raise ValueError("maxtasksperchild must be a positive int or None")
+
+        if initializer is not None and not callable(initializer):
+            raise TypeError('initializer must be a callable')
+
+        self._processes = processes
+        try:
+            self._repopulate_pool()
+        except Exception:
+            for p in self._pool:
+                if p.exitcode is None:
+                    p.terminate()
+            for p in self._pool:
+                p.join()
+            raise
+
+        sentinels = self._get_sentinels()
+
+        self._worker_handler = threading.Thread(
+            target=Pool._handle_workers,
+            args=(self._cache, self._taskqueue, self._ctx, self.Process,
+                  self._processes, self._pool, self._inqueue, self._outqueue,
+                  self._initializer, self._initargs, self._maxtasksperchild,
+                  self._wrap_exception, sentinels, self._change_notifier)
+            )
+        self._worker_handler.daemon = True
+        self._worker_handler._state = RUN
+        self._worker_handler.start()
+
+
+        self._task_handler = threading.Thread(
+            target=Pool._handle_tasks,
+            args=(self._taskqueue, self._quick_put, self._outqueue,
+                  self._pool, self._cache)
+            )
+        self._task_handler.daemon = True
+        self._task_handler._state = RUN
+        self._task_handler.start()
+
+        self._result_handler = threading.Thread(
+            target=Pool._handle_results,
+            args=(self._outqueue, self._quick_get, self._cache)
+            )
+        self._result_handler.daemon = True
+        self._result_handler._state = RUN
+        self._result_handler.start()
+
+        self._terminate = util.Finalize(
+            self, self._terminate_pool,
+            args=(self._taskqueue, self._inqueue, self._outqueue, self._pool,
+                  self._change_notifier, self._worker_handler, self._task_handler,
+                  self._result_handler, self._cache),
+            exitpriority=15
+            )
+        self._state = RUN
+
+    # Copy globals as function locals to make sure that they are available
+    # during Python shutdown when the Pool is destroyed.
+    def __del__(self, _warn=warnings.warn, RUN=RUN):
+        if self._state == RUN:
+            _warn(f"unclosed running multiprocessing pool {self!r}",
+                  ResourceWarning, source=self)
+            if getattr(self, '_change_notifier', None) is not None:
+                self._change_notifier.put(None)
+
+    def __repr__(self):
+        cls = self.__class__
+        return (f'<{cls.__module__}.{cls.__qualname__} '
+                f'state={self._state} '
+                f'pool_size={len(self._pool)}>')
+
+    def _get_sentinels(self):
+        task_queue_sentin
+
+XWININFO(1)			      General Commands Manual				XWININFO(1)
+
+NAME
+       xwininfo - window information utility for X
+
+SYNOPSIS
+       xwininfo	 [-help]  [-id	wdid]  [-root]	[-name	wdname] [-int] [-children] [-tree] [-stats]
+       [-bits] [-events] [-size] [-wm] [-shape]	 [-frame]  [-all]  [-english]  [-metric]  [-display
+       host:dpy] [-version]
+
+DESCRIPTION
+       Xwininfo is a utility for displaying information about windows.	Various information is dis‐
+       played  depending  on  which  options are selected.  If no options are chosen, -stats is as‐
+       sumed.
+
+       The user has the option of selecting the target window with the mouse (by clicking any mouse
+       button in the desired window) or by specifying its window id on the command  line  with	the
+       -id  option.   Or instead of specifying the window by its id number, the -name option may be
+       used to specify which window is desired by name.	 There is also a special  -root	 option	 to
+       quickly obtain information on the screen's root window.
+
+OPTIONS
+       -help   Print out the `Usage:' command syntax summary.
+
+       -id wdid
+	       This  option  allows  the  user	to specify a target window wdid on the command line
+	       rather than using the mouse to select the target window.	 This is very useful in de‐
+	       bugging X applications where the target window is not mapped to the screen or  where
+	       the use of the mouse might be impossible or interfere with the application.
+
+       -name wdname
+	       This  option  allows  the user to specify that the window named wdname is the target
+	       window on the command line rather than using the mouse to select the target window.
+
+       -root   This option specifies that X's root window is the target window.	 This is useful	 in
+	       situations where the root window is completely obscured.
+
+       -int    This  option  specifies that all X window ids should be displayed as integer values.
+	       The default is to display them as hexadecimal values.
+
+       -children
+	       This option causes the root, parent, and children windows' ids and names of the	se‐
+	       lected window to be displayed.
+
+       -tree   This option is like -children but displays all children recursively.
+
+       -stats  This  option causes the display of various attributes pertaining to the location and
+	       appearance of the selected window.  Information displayed includes the  location	 of
+	       the window, its width and height, its depth, border width, visual id and class, col‐
+	       ormap id if any, map state, backing-store hint, and location of the corners.
+
+       -bits   This option causes the display of various attributes pertaining to the selected win‐
+	       dow's  raw  bits and how the selected window is to be stored.  Displayed information
+	       includes the selected window's bit  gravity,  window  gravity,  backing-store  hint,
+	       backing-planes  value,  backing	pixel, and whether or not the window has save-under
+	       set.
+
+       -events This option causes the selected window's event masks  to	 be  displayed.	  Both	the
+	       event mask of events wanted by some client and the event mask of events not to prop‐
+	       agate are displayed.
+
+       -size   This  option  causes  the selected window's sizing hints to be displayed.  Displayed
+	       information includes: for both the normal size hints and the zoom  size	hints,	the
+	       user  supplied  location if any; the program supplied location if any; the user sup‐
+	       plied size if any; the program supplied size if any; the minimum size  if  any;	the
+	       maximum	size  if any; the resize increments if any; and the minimum and maximum as‐
+	       pect ratios if any.
+
+       -wm     This option causes the selected window's window manager hints to be displayed.	In‐
+	       formation  displayed  may include whether or not the application accepts input, what
+	       the window's icon window # and name is, where the window's icon should go, and  what
+	       the window's initial state should be.
+
+       -shape  This  option causes the selected window's window and border shape extents to be dis‐
+	       played.
+
+       -frame  This option causes window manager frames to be considered  when	manually  selecting
+	       windows.
+
+       -metric This  option  causes  all individual height, width, and x and y positions to be dis‐
+	       played in millimeters as well as number of pixels, based on what the  server  thinks
+	       the resolution is. Geometry specifications that are in +x+y form are not changed.
+
+       -english
+	       This  option  causes  all individual height, width, and x and y positions to be dis‐
+	       played in inches (and feet, yards, and miles if necessary) as well as number of pix‐
+	       els. -metric and -english may both be enabled at the same time.
+
+       -all    This option is a quick way to ask for all information possible.
+
+       -d, -display host:dpy
+	       This option allows you to specify the server to connect to; see X(7).
+
+       -version
+	       This option indicates that xwininfo should print its version information and exit.
+
+EXAMPLE
+       The following is a sample summary taken with no options specified:
+
+       xwininfo: Window id: 0x60000f "xterm"
+
+	 Absolute upper-left X: 2
+	 Absolute upper-left Y: 85
+	 Relative upper-left X:	 0
+	 Relative upper-left Y:	 25
+	 Width: 579
+	 Height: 316
+	 Depth: 8
+	 Visual: 0x1e
+	 Visual Class: PseudoColor
+	 Border width: 0
+	 Class: InputOutput
+	 Colormap: 0x27 (installed)
+	 Bit Gravity State: NorthWestGravity
+	 Window Gravity State: NorthWestGravity
+	 Backing Store State: NotUseful
+	 Save Under State: no
+	 Map State: IsViewable
+	 Override Redirect State: no
+	 Corners:  +2+85  -699+85  -699-623  +2-623
+	 -geometry 80x24+0+58
+
+ENVIRONMENT
+       DISPLAY To get the default host and display number.
+
+SEE ALSO
+       X(7), xprop(1), xdpyinfo(1), xdriinfo(1), xvinfo(1), glxinfo(1)
+
+BUGS
+       Using -stats -bits shows some redundant information.
+
+       The -geometry string displayed must make assumptions about the window's border width and the
+       behavior of the application and the window manager.  As a result, the location given is	not
+       always correct.
+
+AUTHOR
+       Mark Lillibridge, MIT Project Athena
+
+X Version 11				   xwininfo 1.1.6				XWININFO(1)
+
+
+Zsh for Debian
+==============
+
+You may find more uptodate information about Debian's zsh packages at
+https://wiki.debian.org/Zsh
+
+ -- Axel Beckert <abe@debian.org>, Wed,  5 Sep 2018 02:51:49 +0200
+
+This version of zsh has been compiled with support for maildir
+folders in MAIL and MAILPATH.
+
+ -- Clint Adams <schizo@debian.org>
+
+
+Using bash completion scripts with zsh
+--------------------------------------
+
+See http://zshwiki.org/home/convert/bash for instructions and example
+code on how to use bash completion scripts with zsh.
+
+ -- Axel Beckert <abe@debian.org>, Tue, 26 May 2015 14:46:31 +0200
+
+
+How to use the zsh-dbgsym package
+---------------------------------
+
+To install the zsh-dbgsym package you first need to add the APT
+repository for debug packages. Since this APT repo is rather huge, but
+seldomly needed, it's usually not available on your average Debian
+mirror. As root or with sudo edit the file /etc/apt/sources.list (or
+add a new file /etc/apt/sources.list.d/dbgpkg.list) with the following
+contents:
+
+  deb http://debug.mirrors.debian.org/debian-debug/ <your-release>-debug <your-archive>
+
+and replace <your-release> and <your-archive> with the according
+values for your installation. E.g. on Debian Buster it probably looks
+like this:
+
+  deb http://debug.mirrors.debian.org/debian-debug/ buster-debug main
+
+After having edited the file, run "apt update" with root
+permissions (e.g. with sudo).
+
+See https://wiki.debian.org/AutomaticDebugPackages and
+https://michael-prokop.at/blog/2017/05/26/the-newinstretch-game-dbgsym-packages-in-debianstretch/
+for details.
+
+Afterwards execute in the first terminal:
+
+  sudo apt install zsh-dbgsym
+  apt source zsh
+  cd zsh-*
+
+In the second terminal invoke 'zsh -f' (or drop the '-f' if you
+don't want to start with a clean Zsh session). Execute all the
+relevant steps right *before* you can trigger the problem you
+want to inspect using gdb.
+
+Return to the first terminal where you're standing in Zsh's
+source directory.  Identify the process id of the Zsh instance
+you want to debug ("ps aux | grep '[z]sh'") and use it for $PID.
+Then execute:
+
+  gdb $(find . -type d -printf '-d %p ') attach $PID
+
+Now you can use the usual gdb commands like step / continue / ...
+to debug the Zsh process at source level.
+
+ -- Michael Prokop <mika@debian.org> and Axel Beckert <abe@debian.org>
+
+
+Load-path for functions from other packages
+-------------------------------------------
+
+In response to #620452, the zsh-binary from Debian's zsh package started to
+provide two entries to $fpath (the search path for loadable functions) for
+other packages to drop function files into:
+
+  - /usr/share/zsh/vendor-completions for functions that add functionality to
+    zsh's function based completion system (compsys)
+
+  - /usr/share/zsh/vendor-functions for all other functions
+
+If you maintain another Debian package that wants to add functions to zsh's
+function load-path, please use the those conventions when installing function
+files.
+
+ -- Frank Terbeck <ft@bewatermyfriend.org>, Wed, 21 May 2014 13:15:58 +0200
+
+
+Patch series management functionality
+-------------------------------------
+
+vcs_info is a zsh contributed function for showing information from version
+control systems (git, hg, svn, ...) at the prompt.
+
+Maintainers of Debian packagers may find it useful to enable vcs_info's patch
+series functionality when managing their packages' patch series.  See
+/usr/share/doc/zsh/examples/Misc/vcs_info-examples for examples and the
+vcs_info section in the manual[1] for reference.
+
+[1] zshcontrib(1), or one of the other formats provided by the zsh-doc package.
+
+
+# This file is generated by mkstringprep.py. DO NOT EDIT.
+"""Library that exposes various tables found in the StringPrep RFC 3454.
+
+There are two kinds of tables: sets, for which a member test is provided,
+and mappings, for which a mapping function is provided.
+"""
+
+from unicodedata import ucd_3_2_0 as unicodedata
+
+assert unicodedata.unidata_version == '3.2.0'
+
+def in_table_a1(code):
+    if unicodedata.category(code) != 'Cn': return False
+    c = ord(code)
+    if 0xFDD0 <= c < 0xFDF0: return False
+    return (c & 0xFFFF) not in (0xFFFE, 0xFFFF)
+
+
+b1_set = set([173, 847, 6150, 6155, 6156, 6157, 8203, 8204, 8205, 8288, 65279] + list(range(65024,65040)))
+def in_table_b1(code):
+    return ord(code) in b1_set
+
+
+b3_exceptions = {
+0xb5:'\u03bc', 0xdf:'ss', 0x130:'i\u0307', 0x149:'\u02bcn',
+0x17f:'s', 0x1f0:'j\u030c', 0x345:'\u03b9', 0x37a:' \u03b9',
+0x390:'\u03b9\u0308\u0301', 0x3b0:'\u03c5\u0308\u0301', 0x3c2:'\u03c3', 0x3d0:'\u03b2',
+0x3d1:'\u03b8', 0x3d2:'\u03c5', 0x3d3:'\u03cd', 0x3d4:'\u03cb',
+0x3d5:'\u03c6', 0x3d6:'\u03c0', 0x3f0:'\u03ba', 0x3f1:'\u03c1',
+0x3f2:'\u03c3', 0x3f5:'\u03b5', 0x587:'\u0565\u0582', 0x1e96:'h\u0331',
+0x1e97:'t\u0308', 0x1e98:'w\u030a', 0x1e99:'y\u030a', 0x1e9a:'a\u02be',
+0x1e9b:'\u1e61', 0x1f50:'\u03c5\u0313', 0x1f52:'\u03c5\u0313\u0300', 0x1f54:'\u03c5\u0313\u0301',
+0x1f56:'\u03c5\u0313\u0342', 0x1f80:'\u1f00\u03b9', 0x1f81:'\u1f01\u03b9', 0x1f82:'\u1f02\u03b9',
+0x1f83:'\u1f03\u03b9', 0x1f84:'\u1f04\u03b9', 0x1f85:'\u1f05\u03b9', 0x1f86:'\u1f06\u03b9',
+0x1f87:'\u1f07\u03b9', 0x1f88:'\u1f00\u03b9', 0x1f89:'\u1f01\u03b9', 0x1f8a:'\u1f02\u03b9',
+0x1f8b:'\u1f03\u03b9', 0x1f8c:'\u1f04\u03b9', 0x1f8d:'\u1f05\u03b9', 0x1f8e:'\u1f06\u03b9',
+0x1f8f:'\u1f07\u03b9', 0x1f90:'\u1f20\u03b9', 0x1f91:'\u1f21\u03b9', 0x1f92:'\u1f22\u03b9',
+0x1f93:'\u1f23\u03b9', 0x1f94:'\u1f24\u03b9', 0x1f95:'\u1f25\u03b9', 0x1f96:'\u1f26\u03b9',
+0x1f97:'\u1f27\u03b9', 0x1f98:'\u1f20\u03b9', 0x1f99:'\u1f21\u03b9', 0x1f9a:'\u1f22\u03b9',
+0x1f9b:'\u1f23\u03b9', 0x1f9c:'\u1f24\u03b9', 0x1f9d:'\u1f25\u03b9', 0x1f9e:'\u1f26\u03b9',
+0x1f9f:'\u1f27\u03b9', 0x1fa0:'\u1f60\u03b9', 0x1fa1:'\u1f61\u03b9', 0x1fa2:'\u1f62\u03b9',
+0x1fa3:'\u1f63\u03b9', 0x1fa4:'\u1f64\u03b9', 0x1fa5:'\u1f65\u03b9', 0x1fa6:'\u1f66\u03b9',
+0x1fa7:'\u1f67\u03b9', 0x1fa8:'\u1f60\u03b9', 0x1fa9:'\u1f61\u03b9', 0x1faa:'\u1f62\u03b9',
+0x1fab:'\u1f63\u03b9', 0x1fac:'\u1f64\u03b9', 0x1fad:'\u1f65\u03b9', 0x1fae:'\u1f66\u03b9',
+0x1faf:'\u1f67\u03b9', 0x1fb2:'\u1f70\u03b9', 0x1fb3:'\u03b1\u03b9', 0x1fb4:'\u03ac\u03b9',
+0x1fb6:'\u03b1\u0342', 0x1fb7:'\u03b1\u0342\u03b9', 0x1fbc:'\u03b1\u03b9', 0x1fbe:'\u03b9',
+0x1fc2:'\u1f74\u03b9', 0x1fc3:'\u03b7\u03b9', 0x1fc4:'\u03ae\u03b9', 0x1fc6:'\u03b7\u0342',
+0x1fc7:'\u03b7\u0342\u03b9', 0x1fcc:'\u03b7\u03b9', 0x1fd2:'\u03b9\u0308\u0300', 0x1fd3:'\u03b9\u0308\u0301',
+0x1fd6:'\u03b9\u0342', 0x1fd7:'\u03b9\u0308\u0342', 0x1fe2:'\u03c5\u0308\u0300', 0x1fe3:'\u03c5\u0308\u0301',
+0x1fe4:'\u03c1\u0313', 0x1fe6:'\u03c5\u0342', 0x1fe7:'\u03c5\u0308\u0342', 0x1ff2:'\u1f7c\u03b9',
+0x1ff3:'\u03c9\u03b9', 0x1ff4:'\u03ce\u03b9', 0x1ff6:'\u03c9\u0342', 0x1ff7:'\u03c9\u0342\u03b9',
+0x1ffc:'\u03c9\u03b9', 0x20a8:'rs', 0x2102:'c', 0x2103:'\xb0c',
+0x2107:'\u025b', 0x2109:'\xb0f', 0x210b:'h', 0x210c:'h',
+0x210d:'h', 0x2110:'i', 0x2111:'i', 0x2112:'l',
+0x2115:'n', 0x2116:'no', 0x2119:'p', 0x211a:'q',
+0x211b:'r', 0x211c:'r', 0x211d:'r', 0x2120:'sm',
+0x2121:'tel', 0x2122:'tm', 0x2124:'z', 0x2128:'z',
+0x212c:'b', 0x212d:'c', 0x2130:'e', 0x2131:'f',
+0x2133:'m', 0x213e:'\u03b3', 0x213f:'\u03c0', 0x2145:'d',
+0x3371:'hpa', 0x3373:'au', 0x3375:'ov', 0x3380:'pa',
+0x3381:'na', 0x3382:'\u03bca', 0x3383:'ma', 0x3384:'ka',
+0x3385:'kb', 0x3386:'mb', 0x3387:'gb', 0x338a:'pf',
+0x338b:'nf', 0x338c:'\u03bcf', 0x3390:'hz', 0x3391:'khz',
+0x3392:'mhz', 0x3393:'ghz', 0x3394:'thz', 0x33a9:'pa',
+0x33aa:'kpa', 0x33ab:'mpa', 0x33ac:'gpa', 0x33b4:'pv',
+0x33b5:'nv', 0x33b6:'\u03bcv', 0x33b7:'mv', 0x33b8:'kv',
+0x33b9:'mv', 0x33ba:'pw', 0x33bb:'nw', 0x33bc:'\u03bcw',
+0x33bd:'mw', 0x33be:'kw', 0x33bf:'mw', 0x33c0:'k\u03c9',
+0x33c1:'m\u03c9', 0x33c3:'bq', 0x33c6:'c\u2215kg', 0x33c7:'co.',
+0x33c8:'db', 0x33c9:'gy', 0x33cb:'hp', 0x33cd:'kk',
+0x33ce:'km', 0x33d7:'ph', 0x33d9:'ppm', 0x33da:'pr',
+0x33dc:'sv', 0x33dd:'wb', 0xfb00:'ff', 0xfb01:'fi',
+0xfb02:'fl', 0xfb03:'ffi', 0xfb04:'ffl', 0xfb05:'st',
+0xfb06:'st', 0xfb13:'\u0574\u0576', 0xfb14:'\u0574\u0565', 0xfb15:'\u0574\u056b',
+0xfb16:'\u057e\u0576', 0xfb17:'\u0574\u056d', 0x1d400:'a', 0x1d401:'b',
+0x1d402:'c', 0x1d403:'d', 0x1d404:'e', 0x1d405:'f',
+0x1d406:'g', 0x1d407:'h', 0x1d408:'i', 0x1d409:'j',
+0x1d40a:'k', 0x1d40b:'l', 0x1d40c:'m', 0x1d40d:'n',
+0x1d40e:'o', 0x1d40f:'p', 0x1d410:'q', 0x1d411:'r',
+0x1d412:'s', 0x1d413:'t', 0x1d414:'u', 0x1d415:'v',
+0x1d416:'w', 0x1d417:'x', 0x1d418:'y', 0x1d419:'z',
+0x1d434:'a', 0x1d435:'b', 0x1d436:'c', 0x1d437:'d',
+0x1d438:'e', 0x1d439:'f', 0x1d43a:'g', 0x1d43b:'h',
+0x1d43c:'i', 0x1d43d:'j', 0x1d43e:'k', 0x1d43f:'l',
+0x1d440:'m', 0x1d441:'n', 0x1d442:'o', 0x1d443:'p',
+0x1d444:'q', 0x1d445:'r', 0x1d446:'s', 0x1d447:'t',
+0x1d448:'u', 0x1d449:'v', 0x1d44a:'w', 0x1d44b:'x',
+0x1d44c:'y', 0x1d44d:'z', 0x1d468:'a', 0x1d469:'b',
+0x1d46a:'c', 0x1d46b:'d', 0x1d46c:'e', 0x1d46d:'f',
+0x1d46e:'g', 0x1d46f:'h', 0x1d470:'i', 0x1d471:'j',
+0x1d472:'k', 0x1d473:'l', 0x1d474:'m', 0x1d475:'n',
+0x1d476:'o', 0x1d477:'p', 0x1d478:'q', 0x1d479:'r',
+0x1d47a:'s', 0x1d47b:'t', 0x1d47c:'u', 0x1d47d:'v',
+0x1d47e:'w', 0x1d47f:'x', 0x1d480:'y', 0x1d481:'z',
+0x1d49c:'a', 0x1d49e:'c', 0x1d49f:'d', 0x1d4a2:'g',
+0x1d4a5:'j', 0x1d4a6:'k', 0x1d4a9:'n', 0x1d4aa:'o',
+0x1d4ab:'p', 0x1d4ac:'q', 0x1d4ae:'s', 0x1d4af:'t',
+0x1d4b0:'u', 0x1d4b1:'v', 0x1d4b2:'w', 0x1d4b3:'x',
+0x1d4b4:'y', 0x1d4b5:'z', 0x1d4d0:'a', 0x1d4d1:'b',
+0x1d4d2:'c', 0x1d4d3:'d', 0x1d4d4:'e', 0x1d4d5:'f',
+0x1d4d6:'g', 0x1d4d7:'h', 0x1d4d8:'i', 0x1d4d9:'j',
+0x1d4da:'k', 0x1d4db:'l', 0x1d4dc:'m', 0x1d4dd:'n',
+0x1d4de:'o', 0x1d4df:'p', 0x1d4e0:'q', 0x1d4e1:'r',
+0x1d4e2:'s', 0x1d4e3:'t', 0x1d4e4:'u', 0x1d4e5:'v',
+0x1d4e6:'w', 0x1d4e7:'x', 0x1d4e8:'y', 0x1d4e9:'z',
+0x1d504:'a', 0x1d505:'b', 0x1d507:'d', 0x1d508:'e',
+0x1d509:'f', 0x1d50a:'g', 0x1d50d:'j', 0x1d50e:'k',
+0x1d50f:'l', 0x1d510:'m', 0x1d511:'n', 0x1d512:'o',
+0x1d513:'p', 0x1d514:'q', 0x1d516:'s', 0x1d517:'t',
+0x1d518:'u', 0x1d519:'v', 0x1d51a:'w', 0x1d51b:'x',
+0x1d51c:'y', 0x1d538:'a', 0x1d539:'b', 0x1d53b:'d',
+0x1d53c:'e', 0x1d53d:'f', 0x1d53e:'g', 0x1d540:'i',
+0x1d541:'j', 0x1d542:'k', 0x1d543:'l', 0x1d544:'m',
+0x1d546:'o', 0x1d54a:'s', 0x1d54b:'t', 0x1d54c:'u',
+0x1d54d:'v', 0x1d54e:'w', 0x1d54f:'x', 0x1d550:'y',
+0x1d56c:'a', 0x1d56d:'b', 0x1d56e:'c', 0x1d56f:'d',
+0x1d570:'e', 0x1d571:'f', 0x1d572:'g', 0x1d573:'h',
+0x1d574:'i', 0x1d575:'j', 0x1d576:'k', 0x1d577:'l',
+0x1d578:'m', 0x1d579:'n', 0x1d57a:'o', 0x1d57b:'p',
+0x1d57c:'q', 0x1d57d:'r', 0x1d57e:'s', 0x1d57f:'t',
+0x1d580:'u', 0x1d581:'v', 0x1d582:'w', 0x1d583:'x',
+0x1d584:'y', 0x1d585:'z', 0x1d5a0:'a', 0x1d5a1:'b',
+0x1d5a2:'c', 0x1d5a3:'d', 0x1d5a4:'e', 0x1d5a5:'f',
+0x1d5a6:'g', 0x1d5a7:'h', 0x1d5a8:'i', 0x1d5a9:'j',
+0x1d5aa:'k', 0x1d5ab:'l', 0x1d5ac:'m', 0x1d5ad:'n',
+0x1d5ae:'o', 0x1d5af:'p', 0x1d5b0:'q', 0x1d5b1:'r',
+0x1d5b2:'s', 0x1d5b3:'t', 0x1d5b4:'u', 0x1d5b5:'v',
+0x1d5b6:'w', 0x1d5b7:'x', 0x1d5b8:'y', 0x1d5b9:'z',
+0x1d5d4:'a', 0x1d5d5:'b', 0x1d5d6:'c', 0x1d5d7:'d',
+0x1d5d8:'e', 0x1d5d9:'f', 0x1d5da:'g', 0x1d5db:'h',
+0x1d5dc:'i', 0x1d5dd:'j', 0x1d5de:'k', 0x1d5df:'l',
+0x1d5e0:'m', 0x1d5e1:'n', 0x1d5e2:'o', 0x1d5e3:'p',
+0x1d5e4:'q', 0x1d5e5:'r', 0x1d5e6:'s', 0x1d5e7:'t',
+0x1d5e8:'u', 0x1d5e9:'v', 0x1d5ea:'w', 0x1d5eb:'x',
+0x1d5ec:'y', 0x1d5ed:'z', 0x1d608:'a', 0x1d609:'b',
+0x1d60a:'c', 0x1d60b:'d', 0x1d60c:'e', 0x1d60d:'f',
+0x1d60e:'g', 0x1d60f:'h', 0x1d610:'i', 0x1d611:'j',
+0x1d612:'k', 0x1d613:'l', 0x1d614:'m', 0x1d615:'n',
+0x1d616:'o', 0x1d617:'p', 0x1d618:'q', 0x1d619:'r',
+0x1d61a:'s', 0x1d61b:'t', 0x1d61c:'u', 0x1d61d:'v',
+0x1d61e:'w', 0x1d61f:'x', 0x1d620:'y', 0x1d621:'z',
+0x1d63c:'a', 0x1d63d:'b', 0x1d63e:'c', 0x1d63f:'d',
+0x1d640:'e', 0x1d641:'f', 0x1d642:'g', 0x1d643:'h',
+0x1d644:'i', 0x1d645:'j', 0x1d646:'k', 0x1d647:'l',
+0x1d648:'m', 0x1d649:'n', 0x1d64a:'o', 0x1d64b:'p',
+0x1d64c:'q', 0x1d64d:'r', 0x1d64e:'s', 0x1d64f:'t',
+0x1d650:'u', 0x1d651:'v', 0x1d652:'w', 0x1d653:'x',
+0x1d654:'y', 0x1d655:'z', 0x1d670:'a', 0x1d671:'b',
+0x1d672:'c', 0x1d673:'d', 0x1d674:'e', 0x1d675:'f',
+0x1d676:'g', 0x1d677:'h', 0x1d678:'i', 0x1d679:'j',
+0x1d67a:'k', 0x1d67b:'l', 0x1d67c:'m', 0x1d67d:'n',
+0x1d67e:'o', 0x1d67f:'p', 0x1d680:'q', 0x1d681:'r',
+0x1d682:'s', 0x1d683:'t', 0x1d684:'u', 0x1d685:'v',
+0x1d686:'w', 0x1d687:'x', 0x1d688:'y', 0x1d689:'z',
+0x1d6a8:'\u03b1', 0x1d6a9:'\u03b2', 0x1d6aa:'\u03b3', 0x1d6ab:'\u03b4',
+0x1d6ac:'\u03b5', 0x1d6ad:'\u03b6', 0x1d6ae:'\u03b7', 0x1d6af:'\u03b8',
+0x1d6b0:'\u03b9', 0x1d6b1:'\u03ba', 0x1d6b2:'\u03bb', 0x1d6b3:'\u03bc',
+0x1d6b4:'\u03bd', 0x1d6b5:'\u03be', 0x1d6b6:'\u03bf', 0x1d6b7:'\u03c0',
+0x1d6b8:'\u03c1', 0x1d6b9:'\u03b8', 0x1d6ba:'\u03c3', 0x1d6bb:'\u03c4',
+0x1d6bc:'\u03c5', 0x1d6bd:'\u03c6', 0x1d6be:'\u03c7', 0x1d6bf:
+
+ZSHZLE(1)			      General Commands Manual				  ZSHZLE(1)
+
+NAME
+       zshzle - zsh command line editor
+
+DESCRIPTION
+       If  the ZLE option is set (which it is by default in interactive shells) and the shell input
+       is attached to the terminal, the user is able to edit command lines.
+
+       There are two display modes.  The first, multiline mode, is the default.	 It only  works	 if
+       the TERM parameter is set to a valid terminal type that can move the cursor up.	The second,
+       single line mode, is used if TERM is invalid or incapable of moving the cursor up, or if the
+       SINGLE_LINE_ZLE	option is set.	This mode is similar to ksh, and uses no termcap sequences.
+       If TERM is "emacs", the ZLE option will be unset by default.
+
+       The parameters BAUD, COLUMNS, and LINES are also used by the  line  editor.  See	 Parameters
+       Used By The Shell in zshparam(1).
+
+       The  parameter zle_highlight is also used by the line editor; see Character Highlighting be‐
+       low.  Highlighting of special characters and the region between the cursor and the mark	(as
+       set  with  set-mark-command  in	Emacs mode, or by visual-mode in Vi mode) is enabled by de‐
+       fault; consult this reference for more information.  Irascible conservatives  will  wish	 to
+       know that all highlighting may be disabled by the following setting:
+
+	      zle_highlight=(none)
+
+       In many places, references are made to the numeric argument.  This can by default be entered
+       in  emacs  mode	by  holding the alt key and typing a number, or pressing escape before each
+       digit, and in vi command mode by typing the number before entering a command.  Generally the
+       numeric argument causes the next command entered to be  repeated	 the  specified	 number	 of
+       times,  unless  otherwise noted below; this is implemented by the digit-argument widget. See
+       also the Arguments subsection of the Widgets section for some other ways the  numeric  argu‐
+       ment can be modified.
+
+KEYMAPS
+       A  keymap  in  ZLE  contains  a set of bindings between key sequences and ZLE commands.	The
+       empty key sequence cannot be bound.
+
+       There can be any number of keymaps at any time, and each keymap has one or more	names.	 If
+       all  of	a  keymap's  names  are	 deleted, it disappears.  bindkey can be used to manipulate
+       keymap names.
+
+       Initially, there are eight keymaps:
+
+       emacs  EMACS emulation
+       viins  vi emulation - insert mode
+       vicmd  vi emulation - command mode
+       viopp  vi emulation - operator pending
+       visual vi emulation - selection active
+       isearch
+	      incremental search mode
+       command
+	      read a command name
+       .safe  fallback keymap
+
+       The `.safe' keymap is special.  It can never be altered, and the name can never be  removed.
+       However, it can be linked to other names, which can be removed.	In the future other special
+       keymaps	may  be	 added;	 users	should	avoid  using names beginning with `.' for their own
+       keymaps.
+
+       In addition to these names, either `emacs' or `viins' is also linked to the name `main'.	 If
+       one of the VISUAL or EDITOR environment variables contain the string  `vi'  when	 the  shell
+       starts  up  then	 it will be `viins', otherwise it will be `emacs'.  bindkey's -e and -v op‐
+       tions provide a convenient way to override this default choice.
+
+       When the editor starts up, it will select the `main' keymap.  If that keymap doesn't  exist,
+       it will use `.safe' instead.
+
+       In  the	`.safe'	 keymap, each single key is bound to self-insert, except for ^J (line feed)
+       and ^M (return) which are bound to accept-line.	This is deliberately not pleasant  to  use;
+       if you are using it, it means you deleted the main keymap, and you should put it back.
+
+   Reading Commands
+       When  ZLE  is  reading  a command from the terminal, it may read a sequence that is bound to
+       some command and is also a prefix of a longer bound string.  In this case ZLE  will  wait  a
+       certain time to see if more characters are typed, and if not (or they don't match any longer
+       string)	it  will execute the binding.  This timeout is defined by the KEYTIMEOUT parameter;
+       its default is 0.4 sec.	There is no timeout if the prefix string is not itself bound  to  a
+       command.
+
+       The  key	 timeout  is  also applied when ZLE is reading the bytes from a multibyte character
+       string when it is in the appropriate mode.  (This requires that the shell was compiled  with
+       multibyte  mode	enabled;  typically also the locale has characters with the UTF-8 encoding,
+       although any multibyte encoding known to the operating system is supported.)  If the  second
+       or  a  subsequent  byte	is  not read within the timeout period, the shell acts as if ? were
+       typed and resets the input state.
+
+       As well as ZLE commands, key sequences can be bound to other strings, by using `bindkey -s'.
+       When such a sequence is read, the replacement string is pushed back as input, and  the  com‐
+       mand reading process starts again using these fake keystrokes.  This input can itself invoke
+       further	replacement  strings,  but  in order to detect loops the process will be stopped if
+       there are twenty such replacements without a real command being read.
+
+       A key sequence typed by the user can be turned into a command name for use  in  user-defined
+       widgets	with  the  read-command	 widget, described in the subsection `Miscellaneous' of the
+       section `Standard Widgets' below.
+
+   Local Keymaps
+       While for normal editing a single keymap is used exclusively, in many modes a  local  keymap
+       allows for some keys to be customised. For example, in an incremental search mode, a binding
+       in  the	isearch keymap will override a binding in the main keymap but all keys that are not
+       overridden can still be used.
+
+       If a key sequence is defined in a local keymap, it will hide a key sequence  in	the  global
+       keymap  that  is a prefix of that sequence. An example of this occurs with the binding of iw
+       in viopp as this hides the binding of i in vicmd. However, a longer sequence in	the  global
+       keymap  that shares the same prefix can still apply so for example the binding of ^Xa in the
+       global keymap will be unaffected by the binding of ^Xb in the local keymap.
+
+ZLE BUILTINS
+       The ZLE module contains three related builtin  commands.	 The  bindkey  command	manipulates
+       keymaps	and  key bindings; the vared command invokes ZLE on the value of a shell parameter;
+       and the zle command manipulates editing widgets and allows command line access to  ZLE  com‐
+       mands from within shell functions.
+
+       bindkey [ options ] -l [ -L ] [ keymap ... ]
+       bindkey [ options ] -d
+       bindkey [ options ] -D keymap ...
+       bindkey [ options ] -A old-keymap new-keymap
+       bindkey [ options ] -N new-keymap [ old-keymap ]
+       bindkey [ options ] -m
+       bindkey [ options ] -r in-string ...
+       bindkey [ options ] -s in-string out-string ...
+       bindkey [ options ] in-string command ...
+       bindkey [ options ] [ in-string ]
+	      bindkey's options can be divided into three categories: keymap selection for the cur‐
+	      rent command, operation selection, and others.  The keymap selection options are:
+
+	      -e     Selects  keymap  `emacs'  for  any operations by the current command, and also
+		     links `emacs' to `main' so that it is selected by default the  next  time	the
+		     editor starts.
+
+	      -v     Selects  keymap  `viins'  for  any operations by the current command, and also
+		     links `viins' to `main' so that it is selected by default the  next  time	the
+		     editor starts.
+
+	      -a     Selects keymap `vicmd' for any operations by the current command.
+
+	      -M keym
+
+im-config for Debian                     Osamu Aoki <osamu@debian.org>
+                                                          (2026-03-18)
+
+This is updated note on the im-config package. The im-config package
+only configures desktop environments (DEs) running on the X11 server.
+
+== Quick introduction ==
+
+If you want to disable im-config and manually set up IM without
+any interference from im-config, set im-config command to "none". 
+
+If you are on Wayland (with or without xwayland) based DEs, this does
+nothing and can be safely removed ignoring recommendation of Debian
+package dependency system.
+
+If you are on recent GNOME derivative DEs used with its default IM, this
+does nothing and can be safely removed ignoring recommendation of Debian
+package dependency system.
+
+The target of this im-config package is people who need to type
+non-latin1 characters (Indic, Chinese, Arabic, Japanese, Korean,
+Vetonamese, Thai, ...) using the input method.
+
+Please note that the installation of input method (IM) framework
+packages and input method engine (IME) packages only offers mechanism to
+convert keyboard inputs to the desired character code.
+
+There are a few popular general purpose IMs and IMEs:
+
+* iBus -- Default IM for GNOME Desktop (Yes, I use this and recommended)
+  * Japanese IME: ibus-mozc
+  * Korean IME:   ibus-hangul 
+  * Thai IME:     ibus-libthai
+  * Chinese IME:  ibus-chewing, ibus-libpinyin, ibus-pinyin, ...
+  * Others IME:   ibus-m17n               (indic, arabic,...)
+  * See https://wiki.debian.org/I18n/ibus
+* Fcitx5 -- Good IM alternative (popular with Chinese users)
+  * Chinese IME:  fcitx5-chinese-addons ...
+  * See https://wiki.debian.org/I18n/Fcitx5
+
+Installing any IME packages sets up a functional IM system using Debian
+paclkage dependency system. 
+
+IMEs need to be enabled by using configuration tool:
+
+* `ibus-setup` (from a command line or GUI menu.)
+* GNOME Settings (from "Add Input Source")
+
+You should consult the im-config(8) manpage for the details of this
+command behavior.
+
+Please also read
+
+* https://wiki.debian.org/Keyboard
+* https://www.debian.org/doc/manuals/debian-reference/ch08.en.html#_the_keyboard_input
+
+== DE identification ==
+
+Due to some historical complications and backward compatibility support
+needs, this im-config uses IM_CONFIG_CURRENT_DESKTOP generated mainly
+from XDG_CURRENT_DESKTOP in /usr/share/im-config/initializer to detect
+DE. XDG_CURRENT_DESKTOP defined in the "Desktop Entry Specification"
+since its version 1.2. XDG_SESSION_DESKTOP is not used since it is
+non-standard and DESKTOP_SESSION is used for backward-compatibility.
+See
+https://specifications.freedesktop.org/menu/latest/onlyshowin-registry.html
+
+I see following XDG_CURRENT_DESKTOP values in the source code of session
+packages but actual DE identification should use verbose logging
+outputs.
+
+    * budgie-session       GNOME
+    * cinnamon-session              (cinnamon or X-Cinnamon)
+    * gnome-flashback      GNOME-Flashback:GNOME
+    * gnome-session        GNOME
+    * lxqt-session         LXQt
+    * lxsession            LXDE     (this code mentions Lubuntu migration, and has example with qt/platform=lxqt)
+    * mate-session-manager MATE
+    * plasma-workspace     KDE
+    * xfce4-session        XFCE
+
+== Verbose execution ==
+
+Verbose logging to systemd is possible by uncommenting as
+`IM_CONFIG_VERBOSE="true"` in /etc/default/im-config.
+
+See "journalctl -b --user -t im-config"    (reportbug runs this)
+
+Please use verbose log for reporting bug.
+
+=============================================================================
+
+== Note on DEs on Wayland with integration of IM ==
+
+For modern DEs such as GNOME (Wayland) or Plasma/KDE (Wayland), they
+integrate input method configuration.  So, im-config can be safely
+removed and let the DE configure input method.
+
+* GNOME 50 on (Wayland) -- integrated without xwayland.
+  * Install one of the followings:
+    * ibus framework: ibus-<your_input_method_engine_name> package
+
+* KDE Plasma DE (Wayland) -- integrated without xwayland
+  * Install one of the followings:
+    * ibus framework: ibus-<your_input_method_engin_name> package
+    * fcitx5 framework: fcitx5-<your_input_method_engin_name> package
+  * Select an input method framework as the virtual keyboard
+
+== Note on DEs on Wayland without integration of IM ==
+
+If your DE uses Wayland (possibly with xwayland) without integration of
+input method, this package does nothing and you need to manually setup
+input method.  For ibus and fcitx5, see upstream resources:
+
+* https://github.com/ibus/ibus/wiki/WaylandDesktop for ibus
+* https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland for fcitx5
+
+Please note both ibus and fcitx5 Debian packages install autostart
+script under /etc/xdg/Xwayland-session.d to support keyboard input for
+classic X and xwayland applications.
+
+Since Wayland DEs are run as a user process, both of these methods use
+environment configuration files under the user's home directory
+
+== NOTE: History of native input method support for Wayland ==
+
+Native input method support for Wayland is the moving target and
+still evolving.  See:
+
+* Wayland and input methods
+    https://dorotac.eu/posts/input_method/ (2020)
+* State of input method
+    https://dorotac.eu/posts/input_broken/ (2024)
+* Wayland input method project post-mortem
+    https://dorotac.eu/posts/im-finished/ (2026)
+
+== Why im-config doesn't configure IM on Wayland from im-config ==
+
+The configuration of IM involves 2 phases.  For ibus, this involves
+something like:
+
+* Phase 1: Set up IM environment variables.
+  * `GTK_IM_MODULE=ibus`
+  * `QT_IM_MODULE=ibus`
+  * `QT_IM_MODULES=wayland,ibus`
+  * `XMODIFIES=@im=ibus`
+* Phase 2: Start the needed daemon processes andpanel programs
+  * `ibus start --type wayland`
+
+For the 1st phase, unfortunately, conditionally setting system-wide
+environment variable is non-trivial.  Files in /etc/environment.d/ can
+set system-wide environment variable but they can't use conditional
+script.  Not-all DEs (includin
+
+
+
+WHAT IS XCLIP?
+==============
+
+xclip is a command line utility that is designed to run on any system with an
+X11 implementation. It provides an interface to X selections ("the clipboard")
+from the command line. It can read data from standard in or a file and place it
+in an X selection for pasting into other X applications. xclip can also print
+an X selection to standard out, which can then be redirected to a file or
+another program.
+
+USING XCLIP
+===========
+
+Here are some ideas for things you can do with xclip:
+
+	Copy your uptime into the selection for pasting:
+	uptime | xclip
+
+	Copy your password file for pasting:
+	xclip /etc/passwd
+
+	Save some text you have Edit | Copied in a web browser:
+	xclip -o -sel clip > webpage.txt
+
+	Open a URL selected in an email client
+	mozilla `xclip -o`
+
+	Copy XA_PRIMARY to XA_CLIPBOARD
+	xclip -o | xclip -sel clip
+
+	In command mode in vim, select some lines of text, then press shift-:
+	for an ex prompt, and use this command to copy the selected lines of
+	text to the primary X selection:
+	!xclip -f
+
+
+USING XCLIP FOR MOVING FILES
+============================
+
+The programs xclip-copyfile, xclip-pastefile, and xclip-cutfile can be
+used for copying and moving files between different directories and
+even machines, assuming that you have a working X11 connection. Here
+are some examples:
+
+# Copying a file to a remote host
+[maggie.lkpg.cendio.se ~]$ echo "A file created on ${HOSTNAME}" > file1
+[maggie.lkpg.cendio.se ~]$ xclip-copyfile file1
+[sofie.homeip.net ~/doc]$ xclip-pastefile
+file1
+[sofie.homeip.net ~/doc]$ cat file1
+A file created on maggie.lkpg.cendio.se
+
+
+# Copying an entire tree structure
+[sofie.homeip.net ~]$ xclip-copyfile doc
+[maggie.lkpg.cendio.se ~/tmp]$ xclip-pastefile
+doc/
+doc/letter-mom-april.txt
+doc/file1
+doc/letter-dad-march.txt
+
+
+# Copying files with preserved path information
+[maggie.lkpg.cendio.se ~]$ xclip-copyfile -p /etc/sysconfig/grub
+tar: Removing leading `/' from member names
+[sofie.homeip.net ~/tmp]$ xclip-pastefile
+etc/sysconfig/grub
+[sofie.homeip.net ~/tmp]$ ls etc/sysconfig/grub
+etc/sysconfig/grub
+
+
+# Moving files
+[sofie.homeip.net ~]$ ls letter-brother-may.txt
+letter-brother-may.txt
+[sofie.homeip.net ~]$ xclip-cutfile letter-brother-may.txt
+[sofie.homeip.net ~]$ ls letter-brother-may.txt
+ls: cannot access letter-brother-may.txt: No such file or directory
+[sofie.homeip.net ~]$ cd doc
+[sofie.homeip.net ~/doc]$ xclip-pastefile
+letter-brother-may.txt
+
+
+FEATURES
+========
+
+* Reads data piped to standard in or files given as arguments
+* Prints contents of selection to standard out
+* Accesses the XA_PRIMARY, XA_SECONDARY or XA_CLIPBOARD selection
+* Accesses the cut-buffers
+* Supports the INCR mechanism for large transfers
+* Connects to the X display in $DISPLAY, or specified with -display host:0 
+* Waits for selection requests in the background
+
+SELECTIONS
+==========
+
+For a good overview of what selections are about, have a look at 
+<https://specifications.freedesktop.org/clipboards-spec/clipboards-latest.txt>. Short version:
+
+* XA_PRIMARY contains the last text you highlighted
+* Middle click pastes XA_PRIMARY
+* XA_CLIPBOARD contains text explicitly copied with Edit | Copy, Ctrl-C etc.
+* Edit | Paste pastes XA_CLIPBOARD
+* xclip uses XA_PRIMARY unless you specify otherwise with -selection 
+
+CAN I HELP?
+===========
+
+Glad you asked! At this stage, I'm pretty happy with the features and
+implementation, so if you have anything at all that should be done, I want to
+hear about it. Doesn't matter how small, compiler warnings, segfaults, spelling
+mistakes, whatever, I want to get it sorted out. xclip is not a big project,
+I'd like to get all these things sorted out and then declare it "complete".
+
+LICENSE
+=======
+
+GNU GPL, see the COPYING file for details.
+
+CONTACT
+=======
+
+Web:
+https://github.com/astrand/xclip
+
+Email:
+astrand@lysator.liu.se
+
+Please email me about problems, experiences, patches, fixes, etc. 

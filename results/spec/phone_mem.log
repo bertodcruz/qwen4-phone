@@ -1,0 +1,32 @@
+== before t1 | freq7 2400000 | swappiness 1 | MemAvailable 1530 MB SwapFree 3633 MB
+VmLck:	 0 kB RssAnon:	 930644 kB RssFile:	 75120 kB VmSwap:	 0 kB 
+prompt 446 tokens prefill 37.93s (11.76 tok/s, batch 16) incl. MTP catch-up | majflt 706 pswpin 3773 MemAvailable 53 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 52.00s = 2.46 tok/s | 127 passes, 1.01 tok/pass| majflt 85702 (669.5/tok) pswpin 126769 (990.4/tok) avail 251 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 19.64s = 6.52 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/104, 58.5 ms per draft call | majflt 56169 (438.8/tok) pswpin 59466 (464.6/tok) avail 426 MB
+== before t3 | freq7 1766400 | swappiness 1 | MemAvailable 1647 MB SwapFree 3514 MB
+VmLck:	 0 kB RssAnon:	 1174176 kB RssFile:	 71524 kB VmSwap:	 0 kB 
+prompt 45 tokens prefill 3.00s (14.98 tok/s, batch 16) incl. MTP catch-up | majflt 45 pswpin 1 MemAvailable 727 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 33.19s = 3.86 tok/s | 127 passes, 1.01 tok/pass| majflt 83 (0.6/tok) pswpin 58 (0.5/tok) avail 475 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 20.81s = 6.15 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/163, 30.9 ms per draft call | majflt 48 (0.4/tok) pswpin 55 (0.4/tok) avail 453 MB
+== pletight t1 | freq7 1766400 | swappiness 1 | MemAvailable 1650 MB SwapFree 3523 MB
+VmLck:	 0 kB RssAnon:	 936244 kB RssFile:	 74316 kB VmSwap:	 0 kB 
+prompt 446 tokens prefill 32.84s (13.58 tok/s, batch 16) incl. MTP catch-up | majflt 173 pswpin 892 MemAvailable 676 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.30s = 5.27 tok/s | 127 passes, 1.01 tok/pass| majflt 15 (0.1/tok) pswpin 614 (4.8/tok) avail 437 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 13.97s = 9.16 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/104, 36.7 ms per draft call | majflt 6 (0.0/tok) pswpin 0 (0.0/tok) avail 417 MB
+== pletight t3 | freq7 1766400 | swappiness 1 | MemAvailable 1632 MB SwapFree 3528 MB
+VmLck:	 0 kB RssAnon:	 1175168 kB RssFile:	 69200 kB VmSwap:	 0 kB 
+prompt 45 tokens prefill 3.11s (14.45 tok/s, batch 16) incl. MTP catch-up | majflt 44 pswpin 1 MemAvailable 708 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.96s = 5.57 tok/s | 127 passes, 1.01 tok/pass| majflt 83 (0.6/tok) pswpin 6 (0.0/tok) avail 459 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 21.68s = 5.90 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/163, 32.2 ms per draft call | majflt 48 (0.4/tok) pswpin 1 (0.0/tok) avail 436 MB
+== pletight+mlock t1 | freq7 1766400 | swappiness 1 | MemAvailable 1621 MB SwapFree 3553 MB
+VmLck:	 0 kB RssAnon:	 935288 kB RssFile:	 73192 kB VmSwap:	 0 kB 
+mlocked 1.32 GB anonymous
+prompt 446 tokens prefill 38.61s (11.55 tok/s, batch 16) incl. MTP catch-up | majflt 166 pswpin 0 MemAvailable 339 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.89s = 5.14 tok/s | 127 passes, 1.01 tok/pass| majflt 15 (0.1/tok) pswpin 44 (0.3/tok) avail 184 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 16.76s = 7.64 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/104, 38.1 ms per draft call | majflt 6 (0.0/tok) pswpin 15 (0.1/tok) avail 183 MB
+== pletight+mlock t3 | freq7 1766400 | swappiness 1 | MemAvailable 1633 MB SwapFree 3553 MB
+VmLck:	 1292356 kB RssAnon:	 1447900 kB RssFile:	 68908 kB VmSwap:	 0 kB 
+mlocked 1.32 GB anonymous
+prompt 45 tokens prefill 3.20s (14.07 tok/s, batch 16) incl. MTP catch-up | majflt 44 pswpin 22 MemAvailable 351 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.71s = 5.64 tok/s | 127 passes, 1.01 tok/pass| majflt 83 (0.6/tok) pswpin 0 (0.0/tok) avail 192 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 20.07s = 6.38 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/163, 30.4 ms per draft call | majflt 48 (0.4/tok) pswpin 0 (0.0/tok) avail 186 MB

@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-sleep.dir/link.d "CMakeFiles/test-sleep.dir/test-sleep.cpp.o" -o ../bin/test-sleep  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

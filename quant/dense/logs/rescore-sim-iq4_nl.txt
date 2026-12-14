@@ -1,0 +1,5 @@
+tokens 10200
+rescore top-0  : KL(Q8 head || rescored) = 0.009921   top-1 agreement 94.755%
+rescore top-16 : KL(Q8 head || rescored) = 0.001140   top-1 agreement 100.000%
+rescore top-32 : KL(Q8 head || rescored) = 0.000695   top-1 agreement 100.000%
+rescore top-64 : KL(Q8 head || rescored) = 0.000436   top-1 agreement 100.000%

@@ -1,0 +1,9 @@
+arena: need 9.07 GB, hugetlb 1G pages 8 GB, normal 0.55 GB
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 13; arena used 8.57 GB huge + 0.38 GB normal; load 11.0s
+N= 1: 164.1 ms per forward, 164.1 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 29.7/276MB lin_proj 49.3/555MB gdn+conv 8.4/0MB attn_proj 12.0/149MB attn 0.8/0MB router 5.8/63MB moe_gate_up 21.7/256MB moe_down 13.5/128MB ple 1.1/12MB head 21.7/278MB
+N= 2: 196.7 ms per forward, 98.3 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 32.6/276MB lin_proj 50.7/555MB gdn+conv 12.6/0MB attn_proj 12.5/149MB attn 1.3/0MB router 6.6/63MB moe_gate_up 34.4/379MB moe_down 22.4/190MB ple 1.3/12MB head 22.2/278MB
+N= 3: 232.2 ms per forward, 77.4 ms per token, 16.4 distinct experts/layer | embed 0.1/0MB hc_mix 36.3/276MB lin_proj 52.5/555MB gdn+conv 17.9/0MB attn_proj 13.1/149MB attn 1.7/0MB router 7.4/63MB moe_gate_up 46.2/476MB moe_down 32.7/238MB ple 1.6/12MB head 22.7/278MB
+N= 4: 277.0 ms per forward, 69.3 ms per token, 20.2 distinct experts/layer | embed 0.1/0MB hc_mix 44.0/276MB lin_proj 56.9/555MB gdn+conv 22.6/0MB attn_proj 14.3/149MB attn 2.1/0MB router 8.6/63MB moe_gate_up 58.5/576MB moe_down 43.7/288MB ple 1.8/12MB head 24.3/278MB
+N= 8: 489.3 ms per forward, 61.2 ms per token, 31.4 distinct experts/layer | embed 0.1/0MB hc_mix 72.3/276MB lin_proj 94.4/555MB gdn+conv 48.7/0MB attn_proj 25.4/149MB attn 4.5/0MB router 15.0/63MB moe_gate_up 106.7/869MB moe_down 75.6/434MB ple 3.4/12MB head 43.1/278MB
+N=16: 936.6 ms per forward, 58.5 ms per token, 47.7 distinct experts/layer | embed 0.2/0MB hc_mix 141.5/276MB lin_proj 181.9/555MB gdn+conv 104.6/0MB attn_proj 48.6/149MB attn 8.2/0MB router 28.6/63MB moe_gate_up 192.9/1296MB moe_down 138.8/648MB ple 6.8/12MB head 84.2/278MB
+data: P 45 0 2.80 data: D 2 0.24 1 1 0 

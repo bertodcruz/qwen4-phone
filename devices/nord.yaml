@@ -1,0 +1,26 @@
+# written by probe/probe.sh on 2026-12-13. Edit only the 'notes' list by hand.
+id: nord
+model: AC2001
+soc: SM7250
+android: 17
+adb_serial: <your-serial>
+wifi_ip: <phone-ip>
+tailscale_ip: none
+root: yes
+ram_kb: 11617624
+hugepages: {total: 8, size_kb: 1048576}
+data_free_gb: 135
+storage_read_mbs: 827
+isa: armv8.2-a+dotprod+fp16
+cpu_parts: [0x805, 0x805, 0x805, 0x805, 0x805, 0x805, 0x804, 0x804]
+cores:   # id max_khz
+  - [0, 1804800]
+  - [1, 1804800]
+  - [2, 1804800]
+  - [3, 1804800]
+  - [4, 1804800]
+  - [5, 1804800]
+  - [6, 2208000]
+  - [7, 2400000]
+skin_sensor: /sys/class/thermal/thermal_zone93
+notes: []

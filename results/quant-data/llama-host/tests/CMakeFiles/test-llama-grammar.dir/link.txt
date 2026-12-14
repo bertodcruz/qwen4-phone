@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/test-llama-grammar.dir/link.d "CMakeFiles/test-llama-grammar.dir/test-llama-grammar.cpp.o" -o ../bin/test-llama-grammar  -Wl,-rpath,/data/nord/quant/llama-host/bin: ../bin/libllama.so.1.1.1 ../bin/libggml.so.1.2.0 ../bin/libggml-cpu.so.1.2.0 ../bin/libggml-base.so.1.2.0

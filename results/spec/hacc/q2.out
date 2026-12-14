@@ -1,0 +1,56 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (3.4s)
+  loaded 20 layers (6.7s)
+  loaded 30 layers (9.7s)
+  loaded 40 layers (12.1s)
+model: 40 layers, embd 2048, experts 8/256, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 12.1s
+loaded in 12.5s, 12 threads
+mtp: loaded nord-mtp2-q8d.gguf, 256 experts, draft vocab 32768
+== $GATE_DIR/rl/code1.tok
+prompt 251 tokens prefill 36.77s (6.83 tok/s, batch 16) incl. MTP catch-up | majflt 140 pswpin 919 MemAvailable 94191 MB
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 26.54s = 4.82 tok/s | 28 passes, 4.57 tok/pass | drafted 114 accepted 100 (88%) | mtp: 28 drafts, accepted 99/114, 57.8 ms per draft call | majflt 70 (0.5/tok) pswpin 1603 (12.5/tok) avail 93924 MB | cold experts 38.04/tok | Nhist 2:4 3:1 4:8 5:5 6:2 7:2 8:6 dsteps 114 | accepted by depth: 26/28 23/24 19/23 12/15 8/10 6/8 5/6
+    tokens: 71093 12305 198 464 2857 198 464 2556 198 1445 18904 1120 5586 11 28173 11 1697 1358 727 2706 5164 5406 25 592 8 1411 28173 16793 11 5586 5491 198 262 4071 5697 264 4566 6343 999 321 9307 424 13 271 262 17167 25 198 285 1752 25 2793 8678 1752 310 279 4566 2124 999 13 271 262 5019 25 198 285 561 15215 6343 430 264 10675 13 271 262 58276 25 198 285 14953 25 1368 279 2124 1503 524 6435 264 328 591 1 1328 13 198 262 4071 198 262 440 1724 5406 8 430 281 25 198 285 795 283 2857 4942 925 8 198 262 413 328 591 1 524 303 795 25 198 285 4673 14953 437
+[tree B=15 D=7 W=1 k=2 pmin=0.80 ng=0x0] 128 tok in 29.72s = 4.31 tok/s | 27 passes, 4.74 tok/pass | 6.0 rows/pass, 4.22 MTP calls/pass | accepted 100 (ngram 0, mtp 100) | tok/pass hist: 1:1 2:3 3:3 4:8 5:4 6:2 7:1 8:5
+    identical to first config: NO (first diff 55), speedup 0.89x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 29.13s = 4.39 tok/s | 28 passes, 4.57 tok/pass | 5.7 rows/pass, 3.86 MTP calls/pass | accepted 99 (ngram 0, mtp 99) | tok/pass hist: 1:1 2:5 3:3 4:7 5:4 6:2 7:1 8:5
+    identical to first config: NO (first diff 55), speedup 0.91x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 28.42s = 4.50 tok/s | 28 passes, 4.57 tok/pass | 5.5 rows/pass, 3.86 MTP calls/pass | accepted 99 (ngram 0, mtp 99) | tok/pass hist: 1:1 2:5 3:3 4:7 5:4 6:2 7:1 8:5
+    identical to first config: NO (first diff 55), speedup 0.93x
+[tree B=15 D=7 W=1 k=2 pmin=0.95 ng=0x0] 128 tok in 28.79s = 4.45 tok/s | 31 passes, 4.13 tok/pass | 5.1 rows/pass, 3.39 MTP calls/pass | accepted 96 (ngram 0, mtp 96) | tok/pass hist: 1:2 2:10 3:2 4:5 5:4 6:2 7:1 8:5
+    identical to first config: NO (first diff 55), speedup 0.92x
+== $GATE_DIR/rl/c3.txt
+prompt 41 tokens prefill 6.01s (6.82 tok/s, batch 16) incl. MTP catch-up | majflt 28 pswpin 51 MemAvailable 93715 MB
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 30.66s = 4.17 tok/s | 46 passes, 2.78 tok/pass | drafted 120 accepted 82 (68%) | mtp: 46 drafts, accepted 81/120, 33.5 ms per draft call | majflt 96 (0.8/tok) pswpin 544 (4.2/tok) avail 93657 MB | cold experts 26.70/tok | Nhist 2:18 3:9 4:6 5:7 6:2 8:4 dsteps 120 | accepted by depth: 33/46 20/28 10/19 9/13 4/6 4/4 1/4
+    tokens: 71093 3427 198 4703 198 262 5813 816 11 198 262 27611 91373 482 9943 504 3354 3625 8 5574 2182 11 198 262 29732 32862 8 5574 12585 198 29109 9861 198 40106 7466 5813 816 11 27611 91373 482 9943 504 3354 3625 8 198 13023 7466 12585 15616 198 55189 220 18 26 198 71093 271 332 21003 64700 271 12 1510 6876 91373 482 9943 504 3354 3625 44646 40718 1754 1906 1083 1141 12786 2182 318 3997 57778 18890 553 1368 488 2224 383 25498 11 958 1510 6876 14526 68556 3625 11 7434 56 10746 76 837 63 4370 26 383 7622 8162 11 958 1510 45003 63 466 1510 33033 63 310 279 1118 314 279 2182 13 198 12 1510
+[tree B=15 D=7 W=1 k=2 pmin=0.80 ng=0x0] 128 tok in 37.93s = 3.37 tok/s | 46 passes, 2.78 tok/pass | 4.5 rows/pass, 2.59 MTP calls/pass | accepted 81 (ngram 0, mtp 81) | tok/pass hist: 1:12 2:15 3:7 4:2 5:7 6:1 7:1 8:1
+    identical to first config: NO (first diff 119), speedup 0.81x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 34.58s = 3.70 tok/s | 46 passes, 2.78 tok/pass | 4.2 rows/pass, 2.28 MTP calls/pass | accepted 81 (ngram 0, mtp 81) | tok/pass hist: 1:12 2:12 3:9 4:5 5:6 6:1 8:1
+    identical to first config: NO (first diff 119), speedup 0.89x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 32.93s = 3.89 tok/s | 47 passes, 2.72 tok/pass | 3.9 rows/pass, 2.26 MTP calls/pass | accepted 80 (ngram 0, mtp 80) | tok/pass hist: 1:12 2:14 3:9 4:4 5:6 6:1 8:1
+    identical to first config: NO (first diff 119), speedup 0.93x
+[tree B=15 D=7 W=1 k=2 pmin=0.95 ng=0x0] 128 tok in 32.73s = 3.91 tok/s | 47 passes, 2.72 tok/pass | 3.8 rows/pass, 2.15 MTP calls/pass | accepted 80 (ngram 0, mtp 80) | tok/pass hist: 1:11 2:15 3:8 4:6 5:6 8:1
+    identical to first config: NO (first diff 119), speedup 0.94x
+== $GATE_DIR/rl/c8.txt
+prompt 31 tokens prefill 4.55s (6.82 tok/s, batch 16) incl. MTP catch-up | majflt 13 pswpin 108 MemAvailable 93616 MB
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 33.41s = 3.83 tok/s | 57 passes, 2.25 tok/pass | drafted 124 accepted 70 (56%) | mtp: 57 drafts, accepted 70/124, 27.7 ms per draft call | majflt 136 (1.1/tok) pswpin 295 (2.3/tok) avail 93503 MB | cold experts 29.02/tok | Nhist 2:27 3:14 4:6 5:3 6:5 8:2 dsteps 124 | accepted by depth: 41/57 15/30 7/16 5/10 2/7 0/2 0/2
+    tokens: 48218 321 40986 513 1330 6007 7318 30742 303 27123 11 321 781 8418 2086 9602 11313 383 279 3638 13 5514 579 264 29006 314 836 11461 321 1204 781 2493 381 1429 303 264 37446 1746 25 271 13962 25804 318 88061 7533 23796 8 198 12 2972 4378 33924 92217 25804 61416 264 3511 1881 1330 7370 1518 795 628 381 3106 13 1061 24546 421 2107 10744 513 5354 310 18459 13 198 12 2972 6528 2087 92217 25804 34475 9403 314 26168 303 279 1906 781 998 3106 13 1368 264 9849 369 5384 11 25804 668 90650 424 2980 424 369 3816 12083 13 198 12 2972 18308 2444 321 52231 2444 92217 25804 27930 279 4238 314 795 17822 310 5471
+[tree B=15 D=7 W=1 k=2 pmin=0.80 ng=0x0] 128 tok in 39.63s = 3.23 tok/s | 51 passes, 2.51 tok/pass | 4.3 rows/pass, 2.29 MTP calls/pass | accepted 76 (ngram 0, mtp 76) | tok/pass hist: 1:9 2:24 3:10 4:2 5:4 6:2
+    identical to first config: NO (first diff 64), speedup 0.84x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 35.65s = 3.59 tok/s | 50 passes, 2.56 tok/pass | 3.9 rows/pass, 1.96 MTP calls/pass | accepted 77 (ngram 0, mtp 77) | tok/pass hist: 1:6 2:26 3:11 4:2 5:3 6:1 7:1
+    identical to first config: NO (first diff 64), speedup 0.94x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 33.14s = 3.86 tok/s | 50 passes, 2.56 tok/pass | 3.7 rows/pass, 2.00 MTP calls/pass | accepted 77 (ngram 0, mtp 77) | tok/pass hist: 1:5 2:29 3:9 4:1 5:4 6:1 7:1
+    identical to first config: NO (first diff 64), speedup 1.01x
+[tree B=15 D=7 W=1 k=2 pmin=0.95 ng=0x0] 128 tok in 32.91s = 3.89 tok/s | 58 passes, 2.21 tok/pass | 3.1 rows/pass, 1.55 MTP calls/pass | accepted 69 (ngram 0, mtp 69) | tok/pass hist: 1:8 2:38 3:7 4:3 5:2
+    identical to first config: NO (first diff 64), speedup 1.02x
+== $GATE_DIR/t3.tok
+prompt 45 tokens prefill 6.62s (6.80 tok/s, batch 16) incl. MTP catch-up | majflt 20 pswpin 1160 MemAvailable 93319 MB
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 33.45s = 3.83 tok/s | 61 passes, 2.10 tok/pass | drafted 121 accepted 66 (55%) | mtp: 61 drafts, accepted 66/121, 25.1 ms per draft call | majflt 112 (0.9/tok) pswpin 1053 (8.2/tok) avail 93150 MB | cold experts 51.33/tok | Nhist 2:30 3:16 4:7 5:5 6:1 7:1 8:1 dsteps 121 | accepted by depth: 38/61 16/31 8/15 3/8 1/3 0/2 0/1
+    tokens: 45884 25439 506 220 19 15 369 264 10794 5614 1892 321 488 2224 5732 494 264 6235 2234 13 55321 3428 3827 10281 1056 781 1660 1521 488 4300 24559 11 5215 17310 11 321 638 62807 2022 310 279 1817 13 5514 579 1092 279 1118 1007 85565 5686 1040 321 1204 310 1870 23271 4936 13 271 550 3437 310 1660 303 1007 799 271 332 57183 220 16 4006 18 25 561 15787 9956 159029 1394 3172 381 6618 310 1301 1330 10972 3720 23540 318 9855 863 364 1245 1375 11 20869 364 2047 681 63208 2107 5888 11 321 4599 6557 41795 20182 13 1061 369 279 35250 14084 1892 678 7853 369 6618 310 635 1330 2433 506 2957 421 2579
+[tree B=15 D=7 W=1 k=2 pmin=0.80 ng=0x0] 128 tok in 44.04s = 2.91 tok/s | 63 passes, 2.03 tok/pass | 3.9 rows/pass, 1.90 MTP calls/pass | accepted 64 (ngram 0, mtp 64) | tok/pass hist: 1:20 2:29 3:11 4:1 6:2
+    identical to first config: NO (first diff 10), speedup 0.76x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 41.53s = 3.08 tok/s | 64 passes, 2.00 tok/pass | 3.6 rows/pass, 1.70 MTP calls/pass | accepted 63 (ngram 0, mtp 63) | tok/pass hist: 1:19 2:35 3:8 6:1 8:1
+    identical to first config: NO (first diff 10), speedup 0.81x
+[tree B=15 D=7 W=1 k=2 pmin=0.90 ng=0x0] 128 tok in 38.30s = 3.34 tok/s | 65 passes, 1.97 tok/pass | 3.3 rows/pass, 1.68 MTP calls/pass | accepted 62 (ngram 0, mtp 62) | tok/pass hist: 1:21 2:34 3:8 6:1 8:1
+    identical to first config: NO (first diff 10), speedup 0.87x
+[tree B=15 D=7 W=1 k=2 pmin=0.95 ng=0x0] 128 tok in 36.93s = 3.47 tok/s | 66 passes, 1.94 tok/pass | 3.1 rows/pass, 1.41 MTP calls/pass | accepted 61 (ngram 0, mtp 61) | tok/pass hist: 1:21 2:36 3:7 6:1 7:1
+    identical to first config: NO (first diff 10), speedup 0.91x

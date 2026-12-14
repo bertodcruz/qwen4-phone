@@ -1,0 +1,27 @@
+### sh sw.sh kx8 1x4 2x4 4x2 2x2 1x8
+quiet after 0s, load 9.12 8.94 9.42, hugepages free 0
+kx8 R1 G4
+R=1 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    9796 us/pass (wall  10042)  weights  1.66 GB/s    26.5 GOP/s  per-token 1224.5 us  relerr 6.7e-02
+kx8 R2 G4
+R=2 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    4848 us/pass (wall   5070)  weights  3.35 GB/s    53.6 GOP/s  per-token  606.0 us  relerr 6.7e-02
+kx8 R4 G2
+R=4 G= 2 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    4936 us/pass (wall   5186)  weights  3.29 GB/s    52.7 GOP/s  per-token  617.0 us  relerr 6.7e-02
+kx8 R2 G2
+R=2 G= 2 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    6627 us/pass (wall   6868)  weights  2.45 GB/s    39.2 GOP/s  per-token  828.4 us  relerr 6.7e-02
+kx8 R1 G8
+R=1 G= 8 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    5395 us/pass (wall   5628)  weights  3.01 GB/s    48.2 GOP/s  per-token  674.4 us  relerr 6.7e-02
+### sh sw.sh kxa 1x4 2x4 4x2 2x2 1x8 4x4
+quiet after 0s, load 9.35 8.99 9.44, hugepages free 0
+kxa R1 G4
+R=1 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048   13475 us/pass (wall  13714)  weights  1.21 GB/s    19.3 GOP/s  per-token 1684.4 us  relerr 6.7e-02
+kxa R2 G4
+R=2 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    8236 us/pass (wall   8477)  weights  1.97 GB/s    31.6 GOP/s  per-token 1029.4 us  relerr 6.7e-02
+kxa R4 G2
+R=4 G= 2 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    7763 us/pass (wall   8019)  weights  2.09 GB/s    33.5 GOP/s  per-token  970.4 us  relerr 6.7e-02
+kxa R2 G2
+R=2 G= 2 WG=128 i8  dot=1 N= 8 M=  7936 K=2048   10833 us/pass (wall  11086)  weights  1.50 GB/s    24.0 GOP/s  per-token 1354.1 us  relerr 6.7e-02
+kxa R1 G8
+R=1 G= 8 WG=128 i8  dot=1 N= 8 M=  7936 K=2048   10274 us/pass (wall  10485)  weights  1.58 GB/s    25.3 GOP/s  per-token 1284.3 us  relerr 6.7e-02
+kxa R4 G4
+R=4 G= 4 WG=128 i8  dot=1 N= 8 M=  7936 K=2048    6291 us/pass (wall   6511)  weights  2.58 GB/s    41.3 GOP/s  per-token  786.3 us  relerr 6.7e-02
+ALLDONE

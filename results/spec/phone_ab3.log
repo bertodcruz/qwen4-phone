@@ -1,0 +1,14 @@
+### L r1 code1 | skin 38879 mWakefulness=Dozing
+[K=0 mtp=0 pth=0.00] 128 tok in 47.44s = 2.70 tok/s | 127 passes, 1.01 tok/pass| majflt 120 (0.9/tok) pswpin 0 (0.0/tok) avail 448 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=7 pth=0.80] 128 tok in 35.27s = 3.63 tok/s | 31 passes, 4.13 tok/pass| mtp: 31 drafts, accepted 96/114, 80.7 ms per draft call| cold experts 28.15/tok
+    identical to first config: NO (first diff 55), speedup 1.34x
+### L r1 t1 | skin 37429 mWakefulness=Dozing
+[K=0 mtp=0 pth=0.00] 128 tok in 27.01s = 4.74 tok/s | 127 passes, 1.01 tok/pass| majflt 125 (1.0/tok) pswpin 2199 (17.2/tok) avail 429 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=7 pth=0.80] 128 tok in 28.37s = 4.51 tok/s | 23 passes, 5.57 tok/pass| mtp: 23 drafts, accepted 104/126, 100.4 ms per draft call| cold experts 45.70/tok
+    identical to first config: YES (first diff -1), speedup 0.95x
+### L r1 t3 | skin 39061 mWakefulness=Dozing
+[K=0 mtp=0 pth=0.00] 128 tok in 45.44s = 2.82 tok/s | 127 passes, 1.01 tok/pass| majflt 96 (0.8/tok) pswpin 0 (0.0/tok) avail 457 MB| Nhist 1:127 dsteps 0
+[K=0 mtp=7 pth=0.80] 128 tok in 43.06s = 2.97 tok/s | 62 passes, 2.06 tok/pass| mtp: 62 drafts, accepted 65/109, 33.0 ms per draft call| cold experts 49.20/tok
+    identical to first config: NO (first diff 10), speedup 1.06x
+### H r1 code1 | skin 36909 mWakefulness=Dozing
+Terminated 

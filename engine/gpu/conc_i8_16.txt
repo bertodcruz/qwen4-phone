@@ -1,0 +1,51 @@
+== CPU alone
+Q4R set8 12.2 GB/s
+== GPU alone
+R=4 G= 4 WG=128 i8  dot=1 N=16 M= 31488 K=2048   16517 us/pass (wall  16735)  weights  3.90 GB/s   124.9 GOP/s  per-token 1032.3 us  relerr 2.0e-09
+== both
+CPU_START 6075.76
+Q4R set8 9.1 GB/s
+Q4R set8 9.1 GB/s
+CPU_END 6079.99
+T 6074.632 3.91 GB/s 16476 us/pass
+T 6074.766 3.90 GB/s 16546 us/pass
+T 6074.901 3.88 GB/s 16610 us/pass
+T 6075.035 3.89 GB/s 16586 us/pass
+T 6075.170 3.89 GB/s 16597 us/pass
+T 6075.305 3.88 GB/s 16609 us/pass
+T 6075.440 3.89 GB/s 16590 us/pass
+T 6075.575 3.88 GB/s 16621 us/pass
+T 6075.710 3.89 GB/s 16579 us/pass
+T 6075.847 3.80 GB/s 16957 us/pass
+T 6075.991 3.63 GB/s 17789 us/pass
+T 6076.132 3.69 GB/s 17461 us/pass
+T 6076.273 3.68 GB/s 17525 us/pass
+T 6076.423 3.45 GB/s 18713 us/pass
+T 6076.586 3.19 GB/s 20222 us/pass
+T 6076.749 3.20 GB/s 20158 us/pass
+T 6076.911 3.20 GB/s 20147 us/pass
+T 6077.072 3.22 GB/s 20007 us/pass
+T 6077.234 3.22 GB/s 20049 us/pass
+T 6077.394 3.25 GB/s 19870 us/pass
+T 6077.556 3.22 GB/s 20047 us/pass
+T 6077.716 3.23 GB/s 19951 us/pass
+T 6077.864 3.54 GB/s 18226 us/pass
+T 6078.008 3.66 GB/s 17641 us/pass
+T 6078.148 3.71 GB/s 17401 us/pass
+T 6078.289 3.70 GB/s 17437 us/pass
+T 6078.433 3.59 GB/s 17977 us/pass
+T 6078.590 3.32 GB/s 19434 us/pass
+T 6078.751 3.24 GB/s 19873 us/pass
+T 6078.912 3.25 GB/s 19869 us/pass
+T 6079.079 3.23 GB/s 19942 us/pass
+T 6079.240 3.26 GB/s 19809 us/pass
+T 6079.401 3.25 GB/s 19839 us/pass
+T 6079.560 3.25 GB/s 19820 us/pass
+T 6079.720 3.26 GB/s 19792 us/pass
+T 6079.871 3.44 GB/s 18766 us/pass
+T 6080.005 3.88 GB/s 16623 us/pass
+T 6080.137 3.91 GB/s 16502 us/pass
+T 6080.271 3.88 GB/s 16631 us/pass
+T 6080.409 3.79 GB/s 16999 us/pass
+T 6080.547 3.79 GB/s 17024 us/pass
+R=4 G= 4 WG=128 i8  dot=1 N=16 M= 31488 K=2048   18237 us/pass (wall  18436)  weights  3.54 GB/s   113.2 GOP/s  per-token 1139.8 us  relerr 2.0e-09

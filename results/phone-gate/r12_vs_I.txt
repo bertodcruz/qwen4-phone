@@ -1,0 +1,54 @@
+### r12 r1 | bat 67% skin 39004
+  code1 12.47 tok/s 3.94 tok/pass
+  g1 10.60 tok/s 2.76 tok/pass
+  pause: skin 42340 > 42C
+  g3 11.92 tok/s 3.10 tok/pass
+  g5 11.01 tok/s 2.67 tok/pass
+  pause: skin 42494 > 42C
+  g7 12.06 tok/s 3.57 tok/pass
+  g13 11.42 tok/s 3.08 tok/pass
+  pause: skin 42359 > 42C
+  t1 12.83 tok/s 4.65 tok/pass
+  t3 8.83 tok/s 1.88 tok/pass
+### I r1 | bat 67% skin 39024
+  code1 10.76 tok/s 3.51 tok/pass
+  g1 10.60 tok/s 3.08 tok/pass
+  pause: skin 42913 > 42C
+  g3 9.92 tok/s 2.54 tok/pass
+  g5 11.20 tok/s 2.94 tok/pass
+  g7 10.57 tok/s 3.16 tok/pass
+  pause: skin 43109 > 42C
+  g13 10.35 tok/s 2.84 tok/pass
+  t1 10.44 tok/s 3.82 tok/pass
+  pause: skin 43452 > 42C
+  t3 9.37 tok/s 2.21 tok/pass
+### r12 r2 | bat 67% skin 39034
+  code1 12.50 tok/s 3.94 tok/pass
+  g1 10.59 tok/s 2.76 tok/pass
+  pause: skin 42389 > 42C
+  g3 11.93 tok/s 3.10 tok/pass
+  g5 10.92 tok/s 2.67 tok/pass
+  pause: skin 42359 > 42C
+  g7 12.11 tok/s 3.57 tok/pass
+  g13 11.67 tok/s 3.08 tok/pass
+  pause: skin 42381 > 42C
+  t1 12.85 tok/s 4.65 tok/pass
+  t3 8.85 tok/s 1.88 tok/pass
+### I r2 | bat 67% skin 39021
+  code1 10.72 tok/s 3.51 tok/pass
+  g1 10.61 tok/s 3.08 tok/pass
+  pause: skin 42913 > 42C
+  g3 9.94 tok/s 2.54 tok/pass
+  g5 11.19 tok/s 2.94 tok/pass
+  g7 10.57 tok/s 3.16 tok/pass
+  pause: skin 43056 > 42C
+  g13 10.41 tok/s 2.84 tok/pass
+  t1 10.47 tok/s 3.82 tok/pass
+  pause: skin 43468 > 42C
+  t3 9.37 tok/s 2.21 tok/pass
+### bat 67% skin 41212
+r12 r1: code mean 11.58 tok/s (3.19 tok/pass) | t1 12.83 | t3 8.83
+r12 r2: code mean 11.62 tok/s (3.19 tok/pass) | t1 12.85 | t3 8.85
+I r1: code mean 10.57 tok/s (3.01 tok/pass) | t1 10.44 | t3 9.37
+I r2: code mean 10.57 tok/s (3.01 tok/pass) | t1 10.47 | t3 9.37
+left r12 live

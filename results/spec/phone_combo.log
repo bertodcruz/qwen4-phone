@@ -1,0 +1,8 @@
+### mix2 N-curve | skin 38548 max7 2400000 max6 2208000
+N= 1: 159.1 ms per forward, 159.1 ms per token, 8.0 distinct
+N= 2: 196.2 ms per forward, 98.1 ms per token, 12.7 distinct
+N= 4: 282.3 ms per forward, 70.6 ms per token, 20.1 distinct
+N= 8: 499.3 ms per forward, 62.4 ms per token, 31.2 distinct
+N=16: 991.7 ms per forward, 62.0 ms per token, 47.4 distinct
+### mix2 t1 | skin 40816 max7 2400000 max6 2208000
+adb: device '<serial>' not found

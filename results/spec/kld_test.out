@@ -1,0 +1,8 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (41.2s)
+  loaded 20 layers (97.6s)
+  loaded 30 layers (137.4s)
+  loaded 40 layers (167.9s)
+model: 40 layers, embd 2048, experts 8/256, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 167.9s
+loaded in 168.2s, 12 threads
+chunk   1  PPL 3.2333  KLD 0.48158  same top 83.14%  (421 s)

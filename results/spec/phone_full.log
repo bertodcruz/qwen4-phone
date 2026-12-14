@@ -1,0 +1,32 @@
+### N-curve, dense qkv Q4S
+start freq7 2400000 max7 2400000 max6 2208000 skin 40258
+N= 1: 173.6 ms per forward, 173.6 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 37.1/364MB lin_proj 49.7/559MB gdn+conv 8.9/0MB attn_proj 12.3/153MB attn 0.8/0MB router 5.8/63MB moe_gate_up 22.0/257MB moe_down 13.5/129MB ple 1.1/12MB head 22.1/286MB
+N= 2: 206.7 ms per forward, 103.4 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 39.6/364MB lin_proj 50.9/559MB gdn+conv 13.6/0MB attn_proj 12.8/153MB attn 1.3/0MB router 6.7/63MB moe_gate_up 34.8/379MB moe_down 22.6/190MB ple 1.4/12MB head 22.9/286MB
+N= 4: 293.3 ms per forward, 73.3 ms per token, 20.1 distinct experts/layer | embed 0.1/0MB hc_mix 51.2/364MB lin_proj 56.0/559MB gdn+conv 24.7/0MB attn_proj 14.3/153MB attn 2.2/0MB router 8.4/63MB moe_gate_up 59.3/575MB moe_down 50.5/288MB ple 1.8/12MB head 24.8/286MB
+N= 8: 507.8 ms per forward, 63.5 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 80.5/364MB lin_proj 88.4/559MB gdn+conv 51.7/0MB attn_proj 26.2/153MB attn 4.3/0MB router 19.4/63MB moe_gate_up 111.9/868MB moe_down 78.2/434MB ple 3.3/12MB head 43.7/286MB
+N=16: 975.3 ms per forward, 61.0 ms per token, 47.4 distinct experts/layer | embed 0.2/0MB hc_mix 156.7/364MB lin_proj 164.3/559MB gdn+conv 127.6/0MB attn_proj 50.5/153MB attn 8.3/0MB router 37.3/63MB moe_gate_up 190.3/1290MB moe_down 145.0/645MB ple 6.6/12MB head 88.3/286MB
+end freq7 2400000 max7 2400000 max6 2208000 skin 42626
+== pletight t1 | skin 42634 max7 2400000 max6 2208000 | freq7 2400000 | swappiness 1 | MemAvailable 1551 MB SwapFree 3651 MB
+VmLck:	 0 kB RssAnon:	 931636 kB RssFile:	 70056 kB VmSwap:	 0 kB 
+   end skin 43539 max7 2400000 max6 2208000
+prompt 446 tokens prefill 30.43s (14.66 tok/s, batch 16) incl. MTP catch-up | majflt 166 pswpin 2 MemAvailable 610 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.16s = 5.53 tok/s | 127 passes, 1.01 tok/pass| majflt 15 (0.1/tok) pswpin 6 (0.0/tok) avail 372 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 12.44s = 10.29 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/104, 36.7 ms per draft call | majflt 6 (0.0/tok) pswpin 0 (0.0/tok) avail 353 MB
+== pletight t3 | skin 43547 max7 2400000 max6 2208000 | freq7 2400000 | swappiness 1 | MemAvailable 1570 MB SwapFree 3632 MB
+VmLck:	 0 kB RssAnon:	 1175412 kB RssFile:	 69576 kB VmSwap:	 0 kB 
+   end skin 43905 max7 2400000 max6 2208000
+prompt 45 tokens prefill 2.71s (16.58 tok/s, batch 16) incl. MTP catch-up | majflt 45 pswpin 0 MemAvailable 644 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 22.53s = 5.68 tok/s | 127 passes, 1.01 tok/pass| majflt 83 (0.6/tok) pswpin 110 (0.9/tok) avail 399 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 18.43s = 6.95 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/163, 30.6 ms per draft call | majflt 48 (0.4/tok) pswpin 116 (0.9/tok) avail 366 MB
+== before t1 | skin 43905 max7 2400000 max6 2208000 | freq7 2400000 | swappiness 1 | MemAvailable 1555 MB SwapFree 3631 MB
+VmLck:	 0 kB RssAnon:	 938788 kB RssFile:	 87052 kB VmSwap:	 0 kB 
+   end skin 44203 max7 2400000 max6 2208000
+prompt 446 tokens prefill 27.66s (16.13 tok/s, batch 16) incl. MTP catch-up | majflt 166 pswpin 0 MemAvailable 610 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.75s = 5.39 tok/s | 127 passes, 1.01 tok/pass| majflt 15 (0.1/tok) pswpin 0 (0.0/tok) avail 372 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 12.91s = 9.91 tok/s | 35 passes, 3.66 tok/pass| mtp: 35 drafts, accepted 92/104, 39.2 ms per draft call | majflt 6 (0.0/tok) pswpin 0 (0.0/tok) avail 353 MB
+== before t3 | skin 44203 max7 2400000 max6 2208000 | freq7 2400000 | swappiness 1 | MemAvailable 1559 MB SwapFree 3627 MB
+VmLck:	 0 kB RssAnon:	 1175016 kB RssFile:	 74096 kB VmSwap:	 0 kB 
+   end skin 44426 max7 2400000 max6 2208000
+prompt 45 tokens prefill 2.72s (16.56 tok/s, batch 16) incl. MTP catch-up | majflt 44 pswpin 1 MemAvailable 640 MB
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 23.04s = 5.55 tok/s | 127 passes, 1.01 tok/pass| majflt 83 (0.6/tok) pswpin 2 (0.0/tok) avail 389 MB
+[K=0 mtp=3 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 19.20s = 6.67 tok/s | 55 passes, 2.33 tok/pass| mtp: 55 drafts, accepted 72/163, 31.8 ms per draft call | majflt 48 (0.4/tok) pswpin 0 (0.0/tok) avail 364 MB

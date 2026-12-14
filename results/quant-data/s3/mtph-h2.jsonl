@@ -1,0 +1,33 @@
+{"event": "start", "build_s": 45, "trainable": 51483136, "n_train": 2121, "n_val": 96, "gpu_gib": 17.2, "args": {"out": "/data/nord/quant/s3/mtph-h2", "steps": 300, "lr": 3e-05, "bsz": 6, "val_every": 50, "len": 512, "decay": 0.8, "head": "/data/nord/nord-mtp2-q8d.gguf", "eval_only": false, "train_router": false, "target": "greedy"}}
+{"event": "val", "step": 0, "p09": 2.0431, "p08": 2.1786, "k3": 1.7016, "p09_code": 2.894, "p08_code": 3.0631, "k3_code": 2.09, "p09_chat": 1.3891, "p08_chat": 1.4976, "k3_chat": 1.4081, "sec": 174}
+{"event": "step", "step": 10, "loss": 3.513, "n": 9106, "sec": 268}
+{"event": "start", "build_s": 94, "trainable": 51483136, "n_train": 2121, "n_val": 96, "gpu_gib": 17.2, "args": {"out": "/data/nord/quant/s3/mtph-h2", "steps": 300, "lr": 3e-05, "bsz": 6, "val_every": 50, "len": 512, "decay": 0.8, "head": "/data/nord/nord-mtp2-q8d.gguf", "eval_only": false, "train_router": false, "pth": 0.9, "floor": 0.05, "target": "greedy"}}
+{"event": "val", "step": 0, "p09": 2.0457, "p08": 2.1798, "k3": 1.6993, "p09_code": 2.8984, "p08_code": 3.0637, "k3_code": 2.0884, "p09_chat": 1.3889, "p08_chat": 1.4988, "k3_chat": 1.4046, "sec": 324}
+{"event": "step", "step": 10, "loss": 3.4564, "n": 9103, "sec": 496}
+{"event": "step", "step": 20, "loss": 3.6222, "n": 7295, "sec": 663}
+{"event": "step", "step": 30, "loss": 5.148, "n": 6125, "sec": 815}
+{"event": "step", "step": 40, "loss": 2.5753, "n": 5619, "sec": 971}
+{"event": "step", "step": 50, "loss": 3.569, "n": 6209, "sec": 1123}
+{"event": "val", "step": 50, "p09": 2.1313, "p08": 2.2775, "k3": 1.7508, "p09_code": 3.0058, "p08_code": 3.1855, "k3_code": 2.1334, "p09_chat": 1.4704, "p08_chat": 1.5869, "k3_chat": 1.4648, "sec": 1309}
+{"event": "step", "step": 60, "loss": 3.3135, "n": 10549, "sec": 1456}
+{"event": "step", "step": 70, "loss": 1.5763, "n": 8511, "sec": 1591}
+{"event": "step", "step": 80, "loss": 4.0474, "n": 8352, "sec": 1737}
+{"event": "step", "step": 90, "loss": 3.452, "n": 6987, "sec": 1883}
+{"event": "step", "step": 100, "loss": 4.3434, "n": 7598, "sec": 2030}
+{"event": "val", "step": 100, "p09": 2.1889, "p08": 2.3242, "k3": 1.7542, "p09_code": 3.0842, "p08_code": 3.2472, "k3_code": 2.1353, "p09_chat": 1.5052, "p08_chat": 1.6137, "k3_chat": 1.4665, "sec": 2207}
+{"event": "step", "step": 110, "loss": 3.3379, "n": 8579, "sec": 2351}
+{"event": "step", "step": 120, "loss": 3.0116, "n": 7608, "sec": 2497}
+{"event": "step", "step": 130, "loss": 3.6166, "n": 4549, "sec": 2641}
+{"event": "step", "step": 140, "loss": 2.6972, "n": 9070, "sec": 2790}
+{"event": "step", "step": 150, "loss": 2.8715, "n": 7575, "sec": 2931}
+{"event": "val", "step": 150, "p09": 2.1846, "p08": 2.3181, "k3": 1.7536, "p09_code": 3.0868, "p08_code": 3.2472, "k3_code": 2.1359, "p09_chat": 1.4997, "p08_chat": 1.6063, "k3_chat": 1.4661, "sec": 3129}
+{"event": "step", "step": 160, "loss": 3.6835, "n": 7586, "sec": 3286}
+{"event": "step", "step": 170, "loss": 3.1438, "n": 11160, "sec": 3433}
+{"event": "step", "step": 180, "loss": 2.2886, "n": 8893, "sec": 3581}
+{"event": "step", "step": 190, "loss": 5.0591, "n": 7105, "sec": 3721}
+{"event": "step", "step": 200, "loss": 3.9784, "n": 7908, "sec": 3856}
+{"event": "val", "step": 200, "p09": 2.1803, "p08": 2.3166, "k3": 1.7537, "p09_code": 3.0667, "p08_code": 3.2306, "k3_code": 2.1325, "p09_chat": 1.4976, "p08_chat": 1.6139, "k3_chat": 1.4666, "sec": 4028}
+{"event": "step", "step": 210, "loss": 3.8565, "n": 8504, "sec": 4169}
+{"event": "step", "step": 220, "loss": 3.4066, "n": 7020, "sec": 4313}
+{"event": "step", "step": 230, "loss": 3.929, "n": 6108, "sec": 4457}
+{"event": "step", "step": 240, "loss": 3.8781, "n": 6389, "sec": 4597}

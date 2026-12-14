@@ -1,0 +1,17 @@
+data: S loading the model (resident engine)
+data: P 45 0 3.85
+data: D 4 0.72 2 5 2
+MemAvailable:     880764 kB
+HugePages_Free:        0
+0:1:1:0:0 t3 P 45 38 0.51 D 128 18.69 74 74 53 
+   -> 6.85 tok/s, 1.73 tok/pass, accepted 53/74
+0:3:1:0:0 t3 P 45 38 0.53 D 128 19.47 53 158 74 
+   -> 6.57 tok/s, 2.42 tok/pass, accepted 74/158
+0:7:1:0:0.6 t3 P 45 38 0.51 D 128 20.39 54 156 73 
+   -> 6.28 tok/s, 2.37 tok/pass, accepted 73/156
+0:1:1:0:0 t1 P 446 0 32.95 D 128 18.23 72 72 55 
+   -> 7.02 tok/s, 1.78 tok/pass, accepted 55/72
+0:3:1:0:0 t1 P 446 439 0.60 D 128 20.77 49 147 78 
+   -> 6.16 tok/s, 2.61 tok/pass, accepted 78/147
+0:7:1:0:0.6 t1 P 446 439 0.54 D 128 22.93 40 151 87 
+   -> 5.58 tok/s, 3.20 tok/pass, accepted 87/151

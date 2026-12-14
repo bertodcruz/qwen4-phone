@@ -1,0 +1,13 @@
+arena: need 9.07 GB, hugetlb 1G pages 8 GB, normal 0.55 GB
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 13; arena used 8.53 GB huge + 0.38 GB normal; load 11.3s
+N= 1: 160.1 ms per forward, 160.1 ms per token, 8.0 distinct experts/layer | embed 0.0/0MB hc_mix 28.9/276MB lin_proj 48.8/555MB gdn+conv 8.8/0MB attn_proj 11.9/149MB attn 0.8/0MB router 2.2/17MB moe_gate_up 22.2/256MB moe_down 13.5/128MB ple 1.1/12MB head 21.6/278MB
+N= 2: 193.0 ms per forward, 96.5 ms per token, 12.7 distinct experts/layer | embed 0.0/0MB hc_mix 32.1/276MB lin_proj 50.5/555MB gdn+conv 13.1/0MB attn_proj 12.5/149MB attn 1.3/0MB router 2.8/17MB moe_gate_up 34.6/378MB moe_down 22.3/189MB ple 1.4/12MB head 22.2/278MB
+N= 3: 229.2 ms per forward, 76.4 ms per token, 16.3 distinct experts/layer | embed 0.1/0MB hc_mix 36.2/276MB lin_proj 52.5/555MB gdn+conv 18.9/0MB attn_proj 13.1/149MB attn 1.8/0MB router 3.5/17MB moe_gate_up 46.4/474MB moe_down 32.2/237MB ple 1.6/12MB head 22.8/278MB
+N= 4: 269.5 ms per forward, 67.4 ms per token, 20.2 distinct experts/layer | embed 0.1/0MB hc_mix 43.5/276MB lin_proj 55.5/555MB gdn+conv 23.9/0MB attn_proj 14.0/149MB attn 2.2/0MB router 4.1/17MB moe_gate_up 58.5/574MB moe_down 41.5/287MB ple 1.8/12MB head 24.2/278MB
+N= 8: 457.0 ms per forward, 57.1 ms per token, 31.3 distinct experts/layer | embed 0.1/0MB hc_mix 69.2/276MB lin_proj 80.3/555MB gdn+conv 51.5/0MB attn_proj 21.5/149MB attn 4.2/0MB router 13.6/17MB moe_gate_up 103.3/866MB moe_down 74.0/433MB ple 3.3/12MB head 35.9/278MB
+N=16: 878.8 ms per forward, 54.9 ms per token, 47.5 distinct experts/layer | embed 0.2/0MB hc_mix 137.1/276MB lin_proj 151.0/555MB gdn+conv 127.9/0MB attn_proj 40.4/149MB attn 8.3/0MB router 13.7/17MB moe_gate_up 188.3/1290MB moe_down 135.3/645MB ple 6.6/12MB head 69.6/278MB
+data: P 45 0 2.81 data: D 2 0.24 1 1 0 
+arena: need 9.07 GB, hugetlb 1G pages 8 GB, normal 0.55 GB
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 13; arena used 8.53 GB huge + 0.38 GB normal; load 11.4s
+Terminated 
+data: P 45 0 2.90 data: D 2 0.24 1 1 0 

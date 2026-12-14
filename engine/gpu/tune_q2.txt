@@ -1,0 +1,39 @@
+R=1 G= 1 WG=128 q2  dot=1 N= 1 M= 25088 K=2048    3310 us/pass (wall   3393)  weights  4.85 GB/s    31.0 GOP/s  per-token 3309.9 us  relerr 4.5e-08
+R=2 G= 1 WG=128 q2  dot=1 N= 1 M= 25088 K=2048    2186 us/pass (wall   2256)  weights  7.35 GB/s    47.0 GOP/s  per-token 2185.8 us  relerr 4.5e-08
+R=4 G= 1 WG=128 q2  dot=1 N= 1 M= 25088 K=2048    2114 us/pass (wall   2179)  weights  7.59 GB/s    48.6 GOP/s  per-token 2114.2 us  relerr 4.5e-08
+R=8 G= 1 WG=128 q2  dot=1 N= 1 M= 25088 K=2048    2924 us/pass (wall   3022)  weights  5.49 GB/s    35.1 GOP/s  per-token 2924.5 us  relerr 4.5e-08
+R=1 G= 1 WG=128 q2  dot=1 N= 4 M= 25088 K=2048   21570 us/pass (wall  21652)  weights  0.74 GB/s    19.1 GOP/s  per-token 5392.6 us  relerr 8.0e-08
+R=2 G= 1 WG=128 q2  dot=1 N= 4 M= 25088 K=2048   11207 us/pass (wall  11294)  weights  1.43 GB/s    36.7 GOP/s  per-token 2801.8 us  relerr 8.0e-08
+R=4 G= 1 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    8129 us/pass (wall   8212)  weights  1.98 GB/s    50.6 GOP/s  per-token 2032.2 us  relerr 8.0e-08
+R=8 G= 1 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    8891 us/pass (wall   8978)  weights  1.81 GB/s    46.2 GOP/s  per-token 2222.6 us  relerr 8.0e-08
+R=2 G= 2 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    6862 us/pass (wall   6960)  weights  2.34 GB/s    59.9 GOP/s  per-token 1715.6 us  relerr 8.0e-08
+R=4 G= 2 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    5819 us/pass (wall   5893)  weights  2.76 GB/s    70.6 GOP/s  per-token 1454.9 us  relerr 8.0e-08
+R=8 G= 2 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    7943 us/pass (wall   8018)  weights  2.02 GB/s    51.7 GOP/s  per-token 1985.8 us  relerr 8.0e-08
+R=1 G= 4 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    8445 us/pass (wall   8520)  weights  1.90 GB/s    48.7 GOP/s  per-token 2111.2 us  relerr 8.0e-08
+R=2 G= 4 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    5792 us/pass (wall   5879)  weights  2.77 GB/s    71.0 GOP/s  per-token 1448.1 us  relerr 8.0e-08
+R=4 G= 4 WG=128 q2  dot=1 N= 4 M= 25088 K=2048    7646 us/pass (wall   7782)  weights  2.10 GB/s    53.8 GOP/s  per-token 1911.4 us  relerr 8.0e-08
+R=1 G= 1 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   67889 us/pass (wall  68031)  weights  0.24 GB/s    12.1 GOP/s  per-token 8486.1 us  relerr 9.1e-08
+R=2 G= 1 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   33488 us/pass (wall  33609)  weights  0.48 GB/s    24.5 GOP/s  per-token 4186.0 us  relerr 9.1e-08
+R=4 G= 1 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   22020 us/pass (wall  22147)  weights  0.73 GB/s    37.3 GOP/s  per-token 2752.6 us  relerr 9.1e-08
+R=8 G= 1 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   19368 us/pass (wall  19503)  weights  0.83 GB/s    42.4 GOP/s  per-token 2421.0 us  relerr 9.1e-08
+R=2 G= 2 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   16784 us/pass (wall  16868)  weights  0.96 GB/s    49.0 GOP/s  per-token 2098.0 us  relerr 9.1e-08
+R=4 G= 2 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   12357 us/pass (wall  12465)  weights  1.30 GB/s    66.5 GOP/s  per-token 1544.6 us  relerr 9.1e-08
+R=8 G= 2 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   16066 us/pass (wall  16138)  weights  1.00 GB/s    51.2 GOP/s  per-token 2008.3 us  relerr 9.1e-08
+R=1 G= 4 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   25260 us/pass (wall  25348)  weights  0.64 GB/s    32.5 GOP/s  per-token 3157.5 us  relerr 9.1e-08
+R=2 G= 4 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   15858 us/pass (wall  15918)  weights  1.01 GB/s    51.8 GOP/s  per-token 1982.2 us  relerr 9.1e-08
+R=4 G= 4 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   16680 us/pass (wall  16768)  weights  0.96 GB/s    49.3 GOP/s  per-token 2085.0 us  relerr 9.1e-08
+R=1 G= 8 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   27437 us/pass (wall  27528)  weights  0.59 GB/s    30.0 GOP/s  per-token 3429.6 us  relerr 9.1e-08
+R=2 G= 8 WG=128 q2  dot=1 N= 8 M= 25088 K=2048   18062 us/pass (wall  18164)  weights  0.89 GB/s    45.5 GOP/s  per-token 2257.7 us  relerr 9.1e-08
+R=1 G= 1 WG=128 q2  dot=1 N=16 M= 25088 K=2048  145101 us/pass (wall 145216)  weights  0.11 GB/s    11.3 GOP/s  per-token 9068.8 us  relerr 1.0e-07
+R=2 G= 1 WG=128 q2  dot=1 N=16 M= 25088 K=2048   84625 us/pass (wall  84718)  weights  0.19 GB/s    19.4 GOP/s  per-token 5289.0 us  relerr 1.0e-07
+R=4 G= 1 WG=128 q2  dot=1 N=16 M= 25088 K=2048   59645 us/pass (wall  59740)  weights  0.27 GB/s    27.6 GOP/s  per-token 3727.8 us  relerr 1.0e-07
+R=8 G= 1 WG=128 q2  dot=1 N=16 M= 25088 K=2048   45780 us/pass (wall  45855)  weights  0.35 GB/s    35.9 GOP/s  per-token 2861.2 us  relerr 1.0e-07
+R=2 G= 2 WG=128 q2  dot=1 N=16 M= 25088 K=2048   58695 us/pass (wall  58809)  weights  0.27 GB/s    28.0 GOP/s  per-token 3668.4 us  relerr 1.0e-07
+R=4 G= 2 WG=128 q2  dot=1 N=16 M= 25088 K=2048   36452 us/pass (wall  36560)  weights  0.44 GB/s    45.1 GOP/s  per-token 2278.3 us  relerr 1.0e-07
+R=8 G= 2 WG=128 q2  dot=1 N=16 M= 25088 K=2048   38828 us/pass (wall  38953)  weights  0.41 GB/s    42.3 GOP/s  per-token 2426.7 us  relerr 1.0e-07
+R=1 G= 4 WG=128 q2  dot=1 N=16 M= 25088 K=2048   80597 us/pass (wall  80707)  weights  0.20 GB/s    20.4 GOP/s  per-token 5037.3 us  relerr 1.0e-07
+R=2 G= 4 WG=128 q2  dot=1 N=16 M= 25088 K=2048   44664 us/pass (wall  44764)  weights  0.36 GB/s    36.8 GOP/s  per-token 2791.5 us  relerr 1.0e-07
+R=4 G= 4 WG=128 q2  dot=1 N=16 M= 25088 K=2048   38754 us/pass (wall  38851)  weights  0.41 GB/s    42.4 GOP/s  per-token 2422.1 us  relerr 1.0e-07
+R=1 G= 8 WG=128 q2  dot=1 N=16 M= 25088 K=2048   74102 us/pass (wall  74213)  weights  0.22 GB/s    22.2 GOP/s  per-token 4631.3 us  relerr 1.0e-07
+R=2 G= 8 WG=128 q2  dot=1 N=16 M= 25088 K=2048   45299 us/pass (wall  45407)  weights  0.35 GB/s    36.3 GOP/s  per-token 2831.2 us  relerr 1.0e-07
+R=1 G=16 WG=128 q2  dot=1 N=16 M= 25088 K=2048  146694 us/pass (wall 146783)  weights  0.11 GB/s    11.2 GOP/s  per-token 9168.4 us  relerr 1.0e-07

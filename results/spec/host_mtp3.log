@@ -1,0 +1,15 @@
+arena: need 8.00 GB, hugetlb 1G pages 0 GB, normal 8.07 GB
+  loaded 10 layers (12.3s)
+  loaded 20 layers (17.7s)
+  loaded 30 layers (21.3s)
+  loaded 40 layers (27.7s)
+model: 40 layers, embd 2048, experts 8/192, vocab 248320, hc 4, ple layer 1; experts IQ2_XXS/IQ2_XS, out fmt 3; arena used 0.00 GB huge + 8.00 GB normal; load 27.7s
+loaded in 27.7s, 16 threads
+mtp: loaded /data/nord/nord-mtp-q4.gguf, 256 experts, draft vocab 32768
+[plain] prompt 45 tok 3.58s (12.59 tok/s) | generated 64 tok in 11.00s = 5.82 tok/s | passes 63, 1.02 tok/pass, drafted 0 accepted 0 (0%)
+  mtp: 0 chains, drafted 0 accepted 0 (0%), 0.0 ms per chain
+tokens: 45884 279 25439 506 220 19 15 369 264 2172 4374 1892 12236 3428 4936 10281 1056 781 1660 1521 781 4300 5077 11 24559 11 321 5215 17310 310 279 1817 13 271 8160 579 1092 310 85565 1660 303 678 1118 1007 25 271 332 57183 220 16 4006 18 25 95109 332 198 2523 3172 3827 1332 279 6679 513 11
+[spec] prompt 45 tok 3.51s (12.82 tok/s) | generated 64 tok in 14.05s = 4.55 tok/s | passes 32, 2.00 tok/pass, drafted 95 accepted 31 (33%)
+  mtp: 32 chains, drafted 95 accepted 31 (33%), 19.1 ms per chain
+greedy identical to plain: YES (first diff -1), speedup 0.78x
+tokens: 45884 279 25439 506 220 19 15 369 264 2172 4374 1892 12236 3428 4936 10281 1056 781 1660 1521 781 4300 5077 11 24559 11 321 5215 17310 310 279 1817 13 271 8160 579 1092 310 85565 1660 303 678 1118 1007 25 271 332 57183 220 16 4006 18 25 95109 332 198 2523 3172 3827 1332 279 6679 513 11

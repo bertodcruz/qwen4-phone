@@ -1,0 +1,15 @@
+### code code1.txt | skin 43656 max7 2400000 MemAvailable 1193 MB
+prompt 251 tokens prefill 15.26s (16.45 tok/s, batch 16) incl. MTP catch-up
+[K=0 mtp=0 ngmin=1 pskip=0.00 pth=0.00] 128 tok in 24.61s = 5.20 tok/s | 127 passes, 1.01 tok/pass| majflt 55 (0.4/tok) pswpin 2 (0.0/tok) avail 500 MB | cold experts 50.98/tok | Nhist 1:127 dsteps 0
+[K=0 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 13.01s = 9.84 tok/s | 29 passes, 4.41 tok/pass| mtp: 29 drafts, accepted 98/113, 46.1 ms per draft call| cold experts 41.09/tok | Nhist 2:8 3:4 4:3 5:2 6:1 7:2 8:9 dsteps 113
+    identical to first config: YES (first diff -1), speedup 1.89x
+[K=4 mtp=7 ngmin=2 pskip=0.00 pth=0.80] 128 tok in 14.06s = 9.10 tok/s | 36 passes, 3.56 tok/pass| mtp: 21 drafts, accepted 47/67, 39.8 ms per draft call| cold experts 47.65/tok | Nhist 2:8 3:4 4:3 5:14 6:2 7:1 8:4 dsteps 67
+    identical to first config: YES (first diff -1), speedup 1.75x
+[K=7 mtp=7 ngmin=2 pskip=0.00 pth=0.80] 128 tok in 14.13s = 9.06 tok/s | 32 passes, 4.00 tok/pass| mtp: 21 drafts, accepted 47/62, 37.4 ms per draft call| cold experts 47.55/tok | Nhist 2:9 3:4 4:2 5:1 6:2 7:1 8:13 dsteps 62
+    identical to first config: YES (first diff -1), speedup 1.74x
+[K=15 mtp=7 ngmin=2 pskip=0.00 pth=0.80] 128 tok in 15.90s = 8.05 tok/s | 29 passes, 4.41 tok/pass| mtp: 21 drafts, accepted 47/62, 38.5 ms per draft call| cold experts 52.20/tok | Nhist 2:9 3:4 4:2 5:1 6:2 7:1 8:4 16:6 dsteps 62
+    identical to first config: YES (first diff -1), speedup 1.55x
+[K=15 mtp=7 ngmin=3 pskip=0.00 pth=0.80] 128 tok in 13.08s = 9.79 tok/s | 27 passes, 4.74 tok/pass| mtp: 24 drafts, accepted 62/77, 41.2 ms per draft call| cold experts 39.91/tok | Nhist 2:9 3:3 4:4 5:1 6:1 7:1 8:5 16:3 dsteps 77
+    identical to first config: YES (first diff -1), speedup 1.88x
+[K=15 mtp=7 ngmin=1 pskip=0.00 pth=0.80] 128 tok in 21.13s = 6.06 tok/s | 32 passes, 4.00 tok/pass| mtp: 16 drafts, accepted 39/51, 44.1 ms per draft call| cold experts 79.24/tok | Nhist 2:3 3:4 4:6 5:3 7:1 8:3 13:1 16:11 dsteps 51
+    identical to first config: YES (first diff -1), speedup 1.16x
