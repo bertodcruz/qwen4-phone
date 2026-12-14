@@ -133,8 +133,13 @@ The answers matched at every hot count: holding fewer experts in RAM saves memor
 It costs speed on this phone's UFS 2.1 flash: 7.0 tok/s at 192 falls to 2.6 tok/s at 16. Engine memory falls from
 9.2 GB to 3.2 GB. The phone's default stays at 192; low-RAM mode is opt-in with `--nvq-hot`.
 
-The hot set at 16 needs only 0.54 GB but takes two 1 GB huge pages. Using 2 MB pages would save about 1 GB more. That is
-next on the engine list.
+Those rows round the hot set up to whole 1 GB pages. Since PR #18 the engine takes only whole pages and puts the rest
+in normal memory. Same phone, same answers (5 of 5 vs the old 192):
+
+| Experts in RAM per layer | Engine memory | Engine RSS | 1 GB huge pages in use | Code tok/s (2 runs) |
+|---|---|---|---|---|
+| 192 (default) | **8.2 GB** (was 9.2) | 1.24 GB | 7 | 8.09 / 7.74 |
+| 16 | **2.3 GB** (was 3.2) | 1.34 GB | 1 | 1.96 / 2.02 |
 
 ## How it was run
 
