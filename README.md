@@ -30,6 +30,12 @@ from a phone in a drawer to an AI you can talk to from anywhere:
 You end up with your own chat page at `http://<your-phone>:8080`, plus an OpenAI-compatible address at
 `http://<your-phone>:8080/v1`, so any app that speaks the OpenAI API can run on your phone instead.
 
+What it handles:
+- **Photos.** Send a picture the OpenAI way and it answers about it. On the Nord a photo takes about 17 seconds to read,
+  and a full answer comes back in about 33 seconds. See [engine/vision](engine/vision/README.md).
+- **Tool calls.** Pass OpenAI `tools` and it calls them, so apps can let it read a web page or search.
+- **Long chats.** 32K tokens of context.
+
 You'll need:
 - An Android phone from about 2019 on, with 10 GB of RAM or more and about 30 GB free. 12 GB of RAM gets you the Nord numbers above.
 - Root. You'll unlock the bootloader and root the phone (the agent walks you through it), because the engine pins
@@ -43,6 +49,7 @@ The model files come ready-made, and how we built them is in [PIPELINE.md](docs/
 | Folder | What it does |
 |---|---|
 | `engine/nord` | The engine: a small C program that runs the model on the phone's CPU, with speculative decoding built in |
+| `engine/vision` | Photos: the helper that runs Qwen4's vision tower on the phone, and how fast it is |
 | `quant` | How the model gets small enough to fit: 2-bit experts, tuned against the full model so quality holds up |
 | `phone` | The scripts that run on the phone: chat server, start and stop, file push |
 | `engine/gate` | The speed test we ship by: same prompts, two runs, and it stops if the phone gets hot |
