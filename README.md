@@ -1,5 +1,7 @@
 # Turn the old phone in your drawer into your own private AI
 
+![Qwen4-35B-A3B on a 2020 OnePlus Nord](docs/img/hero.jpg)
+
 Run Qwen4-35B, a 35-billion-parameter model, on an Android phone you already own, and use it from your laptop or anywhere else.
 No subscription and no per-token bill.
 
@@ -7,6 +9,12 @@ No subscription and no per-token bill.
 All of it runs on the phone's own chip, with no GPU and no cloud.
 
 ## Is 2-bit lobotomized? The benchmarks
+
+![Benchmarks vs full Qwen4 Q8](docs/img/bench.jpg)
+
+![Repetition loops](docs/img/loops.jpg)
+
+![Speed vs quality by expert count](docs/img/speedq.jpg)
 
 Same prompts, greedy decoding, against the full Qwen4-35B-A3B Q8_0:
 
@@ -29,6 +37,8 @@ You don't set any of it up by hand. Open your coding agent in this repo, plug in
 > This is my phone. Get Qwen4 running on it.
 
 ## What your agent does for you
+
+![Set it up with one sentence](docs/img/setup.jpg)
 
 Any coding agent that can run a shell works, like Claude Code or Codex. It follows [AGENTS.md](AGENTS.md) and takes you
 from a phone in a drawer to an AI you can talk to from anywhere:
@@ -79,6 +89,12 @@ The model files come ready-made, and how we built them is in [PIPELINE.md](docs/
 
 ## How it gets this fast
 
+![How a 35B model fits on a phone](docs/img/fits.jpg)
+
+![3 to 4 words every pass](docs/img/speed.jpg)
+
+![Where each token's time goes](docs/img/time.jpg)
+
 Qwen4-35B-A3B only uses a few billion parameters for each word it writes, so a phone can keep up if the right parts
 are in memory when they're needed.
 - **Small experts.** Each of the 256 experts per layer is squeezed to about 2 bits and tuned so its answers stay close to the full model.
@@ -87,3 +103,11 @@ are in memory when they're needed.
 - **Guessing ahead.** A small head guesses the next several words and the big model checks them all in one pass, so
   each pass usually gives you three or four words instead of one.
 - **Shipped only when it wins.** Every change has to be faster on the phone and match the full model on held-out text before it goes live.
+
+## How we got here
+
+![From 3.8 to 11.9 tokens a second](docs/img/climb.jpg)
+
+![What we tried and ruled out](docs/img/ruled.jpg)
+
+The full log is in [HISTORY.md](docs/HISTORY.md).
