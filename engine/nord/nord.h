@@ -167,6 +167,7 @@ int  forward(Model *m, State *s, const int *tokens, int N, float *logits, bool a
 void spec_commit(const Model *m, State *st, int a);
 void state_copy(const Model *m, State *d, const State *s, int is_mtp);
 size_t nord_lock_anon(void);
+void state_copy_nokv(const Model *m, State *d, const State *s);   // all but the KV rows
 void state_copy_prefix(const Model *m, State *d, const State *s, int is_mtp);   // different max_ctx ok, copies n_past rows
 int  model_load_mtp(Model *m, const char *path, const char *vocab_path);
 State *mtp_state_new(const Model *m, int max_ctx);

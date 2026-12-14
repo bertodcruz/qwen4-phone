@@ -28,7 +28,7 @@
 #include <unistd.h>
 
 #define MODEL_ID "qwen4-35b-a3b-nord"
-#define N_CTX 32768
+static int n_ctx = 32768;   // tokens per conversation: -c/--ctx N, start with the --ctx the engine runs with (chat.sh passes CTX from engine.args)
 static const char *dir = "/data/local/tmp/chat";
 static pid_t res_pid = 0; static int res_in = -1; static FILE *res_out = NULL;
 static pthread_mutex_t eng_mu = PTHREAD_MUTEX_INITIALIZER;
@@ -590,16 +590,16 @@ static int oai_status(void *u, const char *s) { (void)u; (void)s; return 0; }   
 static void chat_completions(int fd, const char *body) {
     const char *p = body; J *req = jparse(&p);
     J *msgs = jget(req, "messages"), *st = jget(req, "stream"), *mx = jget(req, "max_tokens"), *mx2 = jget(req, "max_completion_tokens");
-    int stream = st && st->type == 1 && st->num, max = mx && mx->type == 2 ? (int)mx->num : mx2 && mx2->type == 2 ? (int)mx2->num : N_CTX;
+    int stream = st && st->type == 1 && st->num, max = mx && mx->type == 2 ? (int)mx->num : mx2 && mx2->type == 2 ? (int)mx2->num : n_ctx;
     if (!msgs || msgs->type != 4) { respond(fd, 400, "application/json", "{\"error\":{\"message\":\"messages required\"}}"); jfree(req); return; }
     if (pthread_mutex_trylock(&eng_mu)) { respond(fd, 503, "application/json", "{\"error\":{\"message\":\"nord is busy with another reply\"}}"); jfree(req); return; }
     int cap = strlen(body) + 4096 + MAXIMG * 4096; int *ids = malloc(4 * cap); Img img[MAXIMG]; int nimg = 0; char ierr[400] = "";
     double ti = now(); int n = build_prompt(msgs, jget(req, "tools"), ids, cap, img, &nimg, ierr, sizeof ierr); double img_s = now() - ti; int img_tok = 0;
     for (int k = 0; k < nimg; k++) img_tok += img[k].nx * img[k].ny;
     if (n < 0) { pthread_mutex_unlock(&eng_mu); char e[700], m[500]; jesc(m, sizeof m, (unsigned char *)ierr, strlen(ierr)); snprintf(e, sizeof e, "{\"error\":{\"message\":\"%s\",\"type\":\"invalid_request_error\"}}", m); respond(fd, 400, "application/json", e); free(ids); jfree(req); return; }
-    if (n + max > N_CTX) max = N_CTX - n;
+    if (n + max > n_ctx) max = n_ctx - n;
     { char lp[512]; snprintf(lp, sizeof lp, "%s/last_request.json", dir); FILE *lf = fopen(lp, "w"); if (lf) { fputs(body, lf); fclose(lf); } }
-    if (max < 1) { pthread_mutex_unlock(&eng_mu); respond(fd, 400, "application/json", "{\"error\":{\"message\":\"conversation is longer than the 32768-token context\"}}"); free(ids); jfree(req); return; }
+    if (max < 1) { pthread_mutex_unlock(&eng_mu); char e[160]; snprintf(e, sizeof e, "{\"error\":{\"message\":\"conversation is longer than the %d-token context\"}}", n_ctx); respond(fd, 400, "application/json", e); free(ids); jfree(req); return; }
     Oai o = { .fd = fd, .stream = stream, .acap = 1024, .created = time(NULL), .t0 = now() }; o.all = malloc(o.acap); o.all[0] = 0; o.gen = malloc(4 * (max + 64));
     Run r = { .fd = fd, .on_toks = oai_toks, .on_status = oai_status, .u = &o };
     if (stream) wstr(fd, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n");
@@ -650,7 +650,7 @@ static int dbg_prefill(void *u, int np, int reused, double s) { char b[128]; snp
 static void chat_ids(int fd, int max, const char *body) {
     wstr(fd, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n");
     int cap = strlen(body) / 2 + 16, *ids = malloc(4 * cap), n = parse_ids(body, ids, cap);
-    if (n + max > N_CTX) max = N_CTX - n; if (max < 1) max = 1;
+    if (n + max > n_ctx) max = n_ctx - n; if (max < 1) max = 1;
     // B = busy (retry later), E = error, X = end
     if (pthread_mutex_trylock(&eng_mu)) { event(fd, "B busy with another reply"); event(fd, "X 3"); free(ids); return; }
     Run r = { .fd = fd, .on_toks = dbg_toks, .on_status = dbg_status, .on_prefill = dbg_prefill, .u = &fd };
@@ -691,11 +691,11 @@ static void *handle(void *arg) {
     size_t pl = strlen(path); while (pl > 1 && path[pl - 1] == '/') path[--pl] = 0;
     fprintf(stderr, "%s %s\n", meth, full);
     if (!strcmp(meth, "GET") && (!strcmp(path, "/v1/models") || !strcmp(path, "/models")))
-        respond(c, 200, "application/json", "{\"object\":\"list\",\"data\":[{\"id\":\"" MODEL_ID "\",\"object\":\"model\",\"created\":0,\"owned_by\":\"nord\",\"name\":\"Qwen4 35B-A3B (nord, on-device)\","
-                "\"context_length\":" "32768" ",\"architecture\":{\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"text\"]},\"supported_parameters\":[\"max_tokens\",\"tools\",\"tool_choice\"]}]}");
+    { char j[700]; snprintf(j, sizeof j, "{\"object\":\"list\",\"data\":[{\"id\":\"" MODEL_ID "\",\"object\":\"model\",\"created\":0,\"owned_by\":\"nord\",\"name\":\"Qwen4 35B-A3B (nord, on-device)\","
+                "\"context_length\":%d,\"architecture\":{\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"text\"]},\"supported_parameters\":[\"max_tokens\",\"tools\",\"tool_choice\"]}]}", n_ctx); respond(c, 200, "application/json", j); }
     else if (!strcmp(meth, "GET") && !strcmp(path, "/props"))
-        respond(c, 200, "application/json", "{\"model_path\":\"nord-v0-e192.gguf\",\"modalities\":{\"vision\":true,\"audio\":false},\"chat_template_caps\":{\"supports_tools\":true,\"supports_preserve_reasoning\":false},"
-                "\"default_generation_settings\":{\"n_ctx\":32768,\"params\":{\"reasoning_format\":\"none\"}},\"chat_template\":\"\",\"total_slots\":1,\"build_info\":\"nord\"}");
+    { char j[700]; snprintf(j, sizeof j, "{\"model_path\":\"nord-v0-e192.gguf\",\"modalities\":{\"vision\":true,\"audio\":false},\"chat_template_caps\":{\"supports_tools\":true,\"supports_preserve_reasoning\":false},"
+                "\"default_generation_settings\":{\"n_ctx\":%d,\"params\":{\"reasoning_format\":\"none\"}},\"chat_template\":\"\",\"total_slots\":1,\"build_info\":\"nord\"}", n_ctx); respond(c, 200, "application/json", j); }
     else if (!strcmp(meth, "GET") && (!strcmp(path, "/health") || !strcmp(path, "/v1/health"))) respond(c, 200, "application/json", "{\"status\":\"ok\"}");
     else if (!strcmp(meth, "POST") && (!strcmp(path, "/v1/chat/completions") || !strcmp(path, "/chat/completions"))) chat_completions(c, body);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/")) send_file(c, "index.html", "text/html; charset=utf-8", 0);
@@ -705,7 +705,7 @@ static void *handle(void *arg) {
     else if (!strcmp(meth, "GET") && !strcmp(path, "/photo")) send_file(c, "last-photo", "image/jpeg", 0);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/tok.js")) send_file(c, "tok.js", "application/javascript", 0);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/vocab.json")) send_file(c, "vocab.json.gz", "application/json", 1);
-    else if (!strcmp(meth, "POST") && !strcmp(path, "/chat")) { char *q = qs ? strstr(full, "max=") : NULL; int max = q ? atoi(q + 4) : N_CTX; if (max < 1) max = N_CTX; chat_ids(c, max, body); }
+    else if (!strcmp(meth, "POST") && !strcmp(path, "/chat")) { char *q = qs ? strstr(full, "max=") : NULL; int max = q ? atoi(q + 4) : n_ctx; if (max < 1) max = n_ctx; chat_ids(c, max, body); }
     else if (!strcmp(meth, "POST") && !strcmp(path, "/unload")) { pthread_mutex_lock(&eng_mu); res_kill(); pthread_mutex_unlock(&eng_mu); respond(c, 200, "text/plain", "ok"); }
     else respond(c, 404, "application/json", "{\"error\":{\"message\":\"not found\"}}");
     close(c); free(req); return NULL;
@@ -719,7 +719,7 @@ static void *listener(void *arg) {
     }
     return NULL;
 }
-// nordchat [-p 8080[,1234...]] [-H 127.0.0.1|0.0.0.0] [-d DIR] [--encode TEXT]
+// nordchat [-p 8080[,1234...]] [-H 127.0.0.1|0.0.0.0] [-d DIR] [-c|--ctx N] [--encode TEXT]
 // Port 1234 is where Off Grid AI's "Scan network" looks for LM Studio-style servers (GET /v1/models), so listening
 // there on 0.0.0.0 makes the phone show up in the app's LAN scan.
 int main(int argc, char **argv) {
@@ -728,6 +728,7 @@ int main(int argc, char **argv) {
         if (!strcmp(argv[i], "-p")) ports = argv[++i];
         else if (!strcmp(argv[i], "-H")) host = argv[++i];
         else if (!strcmp(argv[i], "-d")) dir = argv[++i];
+        else if ((!strcmp(argv[i], "-c") || !strcmp(argv[i], "--ctx")) && i + 1 < argc) { n_ctx = atoi(argv[++i]); if (n_ctx < 512) { fprintf(stderr, "--ctx %d: need at least 512\n", n_ctx); return 1; } }
         else if (!strcmp(argv[i], "--encode")) test = argv[++i];   // tokenizer check: print ids for a text
     }
     signal(SIGPIPE, SIG_IGN);
@@ -740,7 +741,7 @@ int main(int argc, char **argv) {
         struct sockaddr_in a = { 0 }; a.sin_family = AF_INET; a.sin_port = htons(port);
         if (inet_pton(AF_INET, host, &a.sin_addr) != 1) { fprintf(stderr, "bad host %s\n", host); return 1; }
         if (bind(s, (struct sockaddr *)&a, sizeof a) || listen(s, 16)) { perror("bind"); return 1; }
-        fprintf(stderr, "nordchat on %s:%d, dir %s\n", host, port, dir);
+        fprintf(stderr, "nordchat on %s:%d, dir %s, context %d tokens\n", host, port, dir, n_ctx);
         pthread_t th; pthread_create(&th, NULL, listener, (void *)(intptr_t)s); nl++;
     }
     if (!nl) return 1;

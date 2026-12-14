@@ -8,7 +8,10 @@ start)
   if [ "$2" = lan ]; then OPTS="-H 0.0.0.0 -p 8080,1234"; else OPTS="-p 8080"; fi
   echo $$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null   # leave adbd's cgroup: survive adbd restarts (adb tcpip/usb, replug)
   export NORDVIS_CPUS=${NORDVIS_CPUS:-6-7} NORDVIS_THREADS=${NORDVIS_THREADS:-2} NORD_IMG_TOKENS=${NORD_IMG_TOKENS:-144}   # pictures: vision tower on the two big cores (the engine is idle while it runs), 144 tokens a picture
-  setsid $D/nordchat $OPTS -d $D > $D/server.log 2>&1 < /dev/null &
+  # context in tokens: the CTX line of engine.args (phone/mkargs.py), else its --ctx, else 32768; engine.sh uses the same value
+  CTX=$(sed -n 's/^CTX=\([0-9][0-9]*\).*/\1/p' $D/engine.args 2>/dev/null | tail -1)
+  [ -z "$CTX" ] && CTX=$(grep -o -- '--ctx [0-9][0-9]*' $D/engine.args 2>/dev/null | tail -1 | cut -d' ' -f2)
+  setsid $D/nordchat $OPTS --ctx ${CTX:-32768} -d $D > $D/server.log 2>&1 < /dev/null &
   echo $! > $D/server.pid; echo "nordchat pid $!" ;;
 stop)
   # only engines nordchat started (their parent is the nordchat process); never anyone else's runs

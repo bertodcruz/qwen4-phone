@@ -40,7 +40,11 @@ phone/push.sh devices/<phone>.yaml ~/qwen4-pack
 adb shell su -c 'sh /data/local/tmp/nord/tune.sh'
 ```
 push.sh copies the pack (it resumes if the cable drops), writes `engine.args` for this phone with `phone/mkargs.py`
-and shows it. Check the two lines at the top: how many experts stay in RAM and which cores run the engine.
+and shows it. Check the lines at the top: how many experts stay in RAM, which cores run the engine, and the context
+(`CTX=`, in tokens). mkargs keeps the experts the phone needs for its speed and gives the rest of the RAM to context.
+If they want more context than that, run `CTX=65536 phone/push.sh devices/<phone>.yaml ~/qwen4-pack` (or
+`phone/mkargs.py devices/<phone>.yaml --ctx 65536`): fewer experts stay in RAM, so answers get a little slower.
+nordchat and the engine both take the context from that `CTX=` line.
 tune.sh sets the CPU governor to performance and turns swap off. It's safe to run again after every reboot.
 
 ## 5. Start it
