@@ -11,5 +11,6 @@ ARGS="-m $D/nord-v0-e192.gguf --nvq-rank $D/quant/nvq-rank-chat.bin --nvq-hot 19
 for f in $N2 $N3; do
   KLDBASE=$D/quant/ho60-q8-logits.bin KLDN=$KN ./nord-host $ARGS --experts $f 2>&1 | grep -iE "kld|ppl|same|arena|error|NVQ" | tee $O/$(basename $f).txt
 done
-if diff <(grep -iE "kld|ppl|same" $O/$(basename $N2).txt) <(grep -iE "kld|ppl|same" $O/$(basename $N3).txt); then
+for f in $N2 $N3; do grep -q KLDSUMMARY $O/$(basename $f).txt || { echo "no KLDSUMMARY for $f"; exit 1; }; done
+if diff <(grep KLDSUMMARY $O/$(basename $N2).txt) <(grep KLDSUMMARY $O/$(basename $N3).txt); then
   echo "IDENTICAL"; else echo "DIFFERENT"; exit 1; fi
