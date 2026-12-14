@@ -24,3 +24,17 @@ Rule: use the smallest k in 4..8 whose share of the top-8 router weight reaches 
 | k8 | 8.00 | 0.156 | 89.3% |
 
 Quality follows the average expert count: a fixed k at the same average gives the same KL. Dropped.
+
+## Hadamard rotation before NVQ2 (14 Dec): worse
+
+Block Hadamard on each expert matrix's input dimension, then the production NVQ2 encoder. MoE block output error on 16k
+held-out tokens, real routing (lower is better):
+
+| layer | none | block 64 | block 128 | full |
+|---|---|---|---|---|
+| 5 | 0.1317 | 0.1352 | 0.1356 | 0.1355 |
+| 20 | 0.1475 | 0.1551 | 0.1552 | 0.1561 |
+| 35 | 0.1680 | 0.1765 | 0.1771 | 0.1771 |
+
+Rotation adds 3-5% error. NVQ2's learned 2-D codebooks with per-64 scales and activation-weighted fitting already
+handle outliers; rotation smears the per-channel weighting. Dropped. `quant/s3/hstudy.py`.
