@@ -3,8 +3,26 @@
 Run Qwen4-35B, a 35-billion-parameter model, on an Android phone you already own, and use it from your laptop or anywhere else.
 No subscription and no per-token bill.
 
-**On a 2020 OnePlus Nord it writes about 12 tokens a second on code**, and it picks the same answer as the full model
-87% of the time on text it never saw in tuning. All of that runs on the phone's own chip, with no GPU and no cloud.
+**On a 2020 OnePlus Nord it writes 10.7-11.3 tokens a second on code at 4 experts, or 7.7-8.7 at the full 8.**
+All of it runs on the phone's own chip, with no GPU and no cloud.
+
+## Is 2-bit lobotomized? The benchmarks
+
+Same prompts, greedy decoding, against the full Qwen4-35B-A3B Q8_0:
+
+| | GSM8K | HumanEval | MBPP | IFEval (strict) | Code tok/s on the Nord |
+|---|---|---|---|---|---|
+| Full Q8_0, 8 experts | 97.2 | 92.7 | 86.0 | 80.0 | PC only |
+| **Phone build, 8 experts** | **93.0** | **88.4** | **79.8** | **76.7** | **7.7-8.7** |
+| Phone build, 4 experts | 80.6 | 76.8 | 70.0 | 50.8 | 10.7-11.3 |
+| Full Q8_0, 4 experts | 83.2 | 81.7 | 74.7 | 55.6 | PC only |
+
+- At 8 experts the 2-bit phone build is within 3-6 points of the full model.
+- Repetition loops across 1,462 answers: full Q8_0 0, phone build at 8 experts 7, at 4 experts 87.
+- 4 experts is the fast mode, and it is what costs quality: the full model at 4 experts drops almost as much.
+- Pick the mode with `NORD_TOPK` (4 or 8) in `engine.args` on the phone.
+
+Every question, answer and score is in [bench/results](bench/results), with the method in [BENCHMARKS.md](docs/BENCHMARKS.md).
 
 You don't set any of it up by hand. Open your coding agent in this repo, plug in your phone and say:
 
@@ -34,7 +52,7 @@ What it handles:
 - **Photos.** Send a picture the OpenAI way and it answers about it. On the Nord a photo takes about 17 seconds to read,
   and a full answer comes back in about 33 seconds. See [engine/vision](engine/vision/README.md).
 - **Tool calls.** Pass OpenAI `tools` and it calls them, so apps can let it read a web page or search.
-- **Long chats.** 32K tokens of context.
+- **Long chats.** 32K tokens of context. A 28,559-token prompt on the Nord gives the same answer as the full model.
 
 You'll need:
 - An Android phone from about 2019 on, with 10 GB of RAM or more and about 30 GB free. 12 GB of RAM gets you the Nord numbers above.
@@ -56,6 +74,7 @@ The model files come ready-made, and how we built them is in [PIPELINE.md](docs/
 | `calib` | Text we test quality on |
 | `docs` | How every model file was made ([PIPELINE.md](docs/PIPELINE.md)) and what we tried along the way ([HISTORY.md](docs/HISTORY.md)) |
 | `devices` | One profile per phone. Your agent adds yours |
+| `bench` | The benchmark harness and every per-question result |
 | `results` | Logs from every run, so you can check our numbers |
 
 ## How it gets this fast

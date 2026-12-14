@@ -1,0 +1,103 @@
+# Benchmarks: is the 2-bit phone build lobotomized?
+
+Short answer: **no. The 2-bit weights hold up. Running only 4 experts per token is what costs quality.** At the model's normal
+8 experts, the phone's 2-bit weights score within 3–6 points of the full Q8_0 model on maths, code and instruction following.
+The phone currently runs 4 experts per token for speed (`NORD_TOPK=4`), and that setting costs 16–29 points. The full Q8_0
+model loses almost as much at 4 experts (11–24 points). So the drop comes from the expert count, not the 2-bit squeeze.
+
+## Results
+
+Score, then the change vs the full model at 8 experts in brackets, with a paired 95% interval (same questions for every model).
+Bold marks the reference column.
+
+<!-- table:start -->
+| Benchmark | n | Full Q8_0, 8 experts (reference) | Phone build, 4 experts (live) | Phone build, 8 experts | Full Q8_0, 4 experts (control) |
+|---|---|---|---|---|---|
+| GSM8K (maths, exact match) | 500 | **97.2** | 80.6 (-16.6 ± 3.5) | 93.0 (-4.2 ± 2.2) | 83.2 (-14.0 ± 3.2) |
+| HumanEval (code, pass@1) | 164 | **92.7** | 76.8 (-15.9 ± 6.6) | 88.4 (-4.3 ± 4.3) | 81.7 (-11.0 ± 5.9) |
+| MBPP sanitized (code, pass@1) | 257 | **86.0** | 70.0 (-16.0 ± 5.2) | 79.8 (-6.2 ± 4.0) | 74.7 (-11.3 ± 4.4) |
+| IFEval (instructions, prompt-level strict) | 541 | **80.0** | 50.8 (-29.2 ± 4.7) | 76.7 (-3.3 ± 3.6) | 55.6 (-24.4 ± 4.4) |
+
+- GSM8K: 500 of 1,319 test, shuffled seed 1234
+- HumanEval: all 164
+- MBPP sanitized: all 257 test
+- IFEval: all 541
+<!-- table:end -->
+
+Columns:
+- **Full Q8_0, 8 experts**: `Qwen4-35B-A3B-Q8_0.gguf` as shipped. This is the reference.
+- **Phone build, 4 experts (live)**: the exact weights the Nord runs: v3hi NVQ2 2-bit experts, the 256-expert router, the
+  IQ4_NL hc and qkv_gate dense layers (`router-e256`, `d4-hc`, `d-qkv-iq4`), with 4 routed experts per token as on the phone.
+- **Phone build, 8 experts**: same weights at the model's default 8 experts.
+- **Full Q8_0, 4 experts (control)**: the full model with the same 4-expert setting. This separates "fewer experts" from "2-bit".
+
+## Held-out next-token agreement (already measured)
+
+Same models on `calib/heldout/ho60.txt` (76 chunks × 512 tokens, text not used for tuning), vs Q8_0 logits at 8 experts:
+
+| Model | Same top token | Mean KLD | Perplexity | Log |
+|---|---|---|---|---|
+| Full Q8_0, 8 experts | 100% (reference) | 0 | 2.165 | — |
+| Phone build, 4 experts (live) | 87.42% | 0.320 | 2.457 | `quant/logs/kldho-r9-top4.log` |
+| Phone build, 8 experts | 90.46% | 0.196 | 2.177 | `quant/logs/kldho-r9v3hi.log` |
+| Desktop IQ3_XXS-Q8, 8 experts | 92.97% | 0.110 | 2.216 | `quant/logs/kldho-gguf-IQ3_XXS-Q8.log` |
+| Desktop IQ2_S-Q8, 8 experts | 90.70% | 0.178 | 2.304 | `quant/logs/kldho-gguf-IQ2_S-Q8.log` |
+
+## What it shows
+
+At 8 experts the 2-bit phone weights stay close to the full model on every benchmark: GSM8K 93.0 vs 97.2, HumanEval
+88.4 vs 92.7, MBPP 79.8 vs 86.0, IFEval 76.7 vs 80.0. Held-out perplexity is 2.177 vs 2.165, so that build is not
+lobotomized. The live phone setting of 4 experts per token is a different matter. It loses 16 points on GSM8K, HumanEval
+and MBPP and 29 on IFEval, mostly through arithmetic slips ("12 × 35 = 440") and, on IFEval, repetition loops under greedy
+decoding (98 of 541 answers hit the length cap, vs 21 for the full model). The full Q8_0 model at 4 experts shows the
+same pattern (−14, −11, −11, −24), so the cost belongs to the 4-expert speed setting, not to the 2-bit compression. On the phone,
+8 experts costs about 22% of the speed (table below).
+
+## Repetition loops
+
+Every answer above (IFEval, GSM8K, HumanEval, MBPP: 1,462 per model, greedy) checked for a repetition loop, meaning the
+same text repeating at the end of an answer that ran into the length cap:
+
+| Model | Hit the length cap | Repetition loops |
+|---|---|---|
+| Full Q8_0, 8 experts | 27 | 0 |
+| Phone build, 8 experts | 25 | 7 |
+| Phone build, 4 experts | 208 | 87 |
+| Full Q8_0, 4 experts | 108 | 13 |
+
+The loops come from the 4-expert setting. At 8 experts the phone build is close to the full model.
+
+## Speed on the phone by expert count
+
+OnePlus Nord (2020, Snapdragon 765G, 12 GB), the live chat server, two code prompts, two runs each, 200-token answers:
+
+| Experts per token | Code tok/s |
+|---|---|
+| 4 | 10.7–11.3 |
+| 6 | 9.3–9.7 |
+| 8 | 7.7–8.7 |
+
+Going from 4 to 8 experts costs about 22% of the speed, because most of each step is the shared layers, not the experts.
+Set it with `NORD_TOPK` in `engine.args` on the phone.
+
+## How it was run
+
+- Harness: `bench/run.py` (written for this, no external eval framework), driving `llama-server` b12973 over its OpenAI
+  chat endpoint. Raw per-question prompts, outputs and verdicts are in `bench/results/<model>/<task>.jsonl`.
+- Same chat template (the model's own, `--jinja`), thinking off (`enable_thinking: false`), greedy (temperature 0, top-k 1),
+  seed 1234, 8 parallel slots, all layers on the GPU (NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition, CUDA). Same prompts and same question subset for every model.
+- GSM8K: 500 test questions (shuffled, seed 1234), step-by-step, final line "The answer is N", exact match on the number.
+- HumanEval: all 164, pass@1, prompt + completion + official tests. MBPP: sanitized test split, all 257, pass@1 against
+  the listed asserts. Code runs in a bubblewrap sandbox (no network, read-only system, 15 s, 2 GB).
+- IFEval: all 541 prompts, scored with the standard instruction checks (lm-evaluation-harness `ifeval` code, seeded);
+  the table shows prompt-level strict accuracy. Loose and instruction-level scores are in `bench/results/<model>/ifeval_score.json`.
+- Subsets: `bench/data/*.jsonl`, built by `bench/prep.py` from the public Hugging Face datasets.
+
+## Caveats
+
+- The phone build is scored through a llama.cpp stand-in (`fq-r9c.gguf`): the phone's exact expert and
+  dense values written into Q8_0/F32 slots. Weights match the phone; the arithmetic is llama.cpp CUDA, not the phone's C engine.
+  The same stand-in on CPU gives 85.7% same-top at 4 experts vs 87.4% on GPU, so the backend alone moves results a little.
+- The phone's MTP drafting and flash-backed experts don't change outputs (exact speculative decoding), so they aren't modelled.
+- Greedy decoding with batched slots is not bit-exact between runs. Single questions can flip; the totals are stable to about ±1 point.
+- n is a few hundred per set, so differences under about 3 points are within noise (see the ± intervals).
