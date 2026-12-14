@@ -272,7 +272,7 @@ typedef struct { int fd; int (*on_toks)(void *, const int *, int); int (*on_stat
                  int ngen, passes, drafted, accepted, n_reused; double prefill_s, decode_s, load_s; char err[256]; } Run;
 static int parse_ids(const char *s, int *out, int max) { int n = 0; char *e; while (*s && n < max) { long v = strtol(s, &e, 10); if (e == s) { s++; continue; } out[n++] = v; s = e; } return n; }
 static int engine_run(Run *r, const int *ids, int n, int max, const Img *img, int nimg) {
-    char line[65536]; int gone = 0;
+    char line[65536]; int gone = 0, told = 0;
     if (has_serve()) {
         if (res_pid <= 0 || waitpid(res_pid, NULL, WNOHANG) != 0) {
             res_kill(); r->on_status(r->u, "loading the model (resident engine)");
@@ -294,7 +294,8 @@ static int engine_run(Run *r, const int *ids, int n, int max, const Img *img, in
             if (line[0] == 'P' && line[1] == ' ') { int np = n; sscanf(line + 2, "%d %d %lf", &np, &r->n_reused, &r->prefill_s); if (r->on_prefill && !gone && r->on_prefill(r->u, np, r->n_reused, r->prefill_s)) gone = 1; { char wb[96]; snprintf(wb, sizeof wb, "P %d %d %.2f", np, r->n_reused, r->prefill_s); wcast(wb); } }
             else if (line[0] == 'T' && line[1] == ' ') { int k = parse_ids(line + 2, t, 4096); r->ngen += k; r->passes++; wcast_ids('T', t, k); if (!gone && r->on_toks(r->u, t, k)) gone = 1; }   // keep draining
             else if (line[0] == 'E' && line[1] == ' ') snprintf(r->err, sizeof r->err, "%s", line + 2);
-            else if (line[0] == 'D' && line[1] == ' ') { int ng; sscanf(line + 2, "%d %lf %d %d %d", &ng, &r->decode_s, &r->passes, &r->drafted, &r->accepted); { char wb[128]; snprintf(wb, sizeof wb, "D %d %.2f %d", r->ngen, r->decode_s, r->passes); wcast(wb); } break; }
+            if (gone && !told) { told = 1; wall(res_in, "X\n", 2); }   // client left: tell the engine to stop this reply
+            if (line[0] == 'D' && line[1] == ' ') { int ng; sscanf(line + 2, "%d %lf %d %d %d", &ng, &r->decode_s, &r->passes, &r->drafted, &r->accepted); { char wb[128]; snprintf(wb, sizeof wb, "D %d %.2f %d", r->ngen, r->decode_s, r->passes); wcast(wb); } break; }
         }
         if (feof(res_out)) { res_kill(); snprintf(r->err, sizeof r->err, "engine exited"); return -1; }
         if (!r->ngen && r->err[0]) return -1;
@@ -567,6 +568,7 @@ static int oai_chunk(Oai *o, const char *delta_json, const char *finish, const c
 static int oai_toks(void *u, const int *t, int k) {
     Oai *o = u; unsigned char buf[16384]; int n = 0;
     if (!o->tfirst) o->tfirst = now();
+    { char c; if (recv(o->fd, &c, 1, MSG_PEEK | MSG_DONTWAIT) == 0) return 1; }   // client closed the connection: stop
     for (int i = 0; i < k; i++) {
         o->gen[o->ngen++] = t[i];
         if (t[i] == IM_END || t[i] == 248044) continue;

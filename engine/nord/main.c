@@ -3,6 +3,7 @@
 //   nord -m MODEL --bench NGEN [--ref R]   greedy decode NGEN tokens after the ref prompt (or token 760), tok/s + per-op profile
 // options: -t THREADS, --cpus 7,6,0,1,2,3,4,5, --ctx N, --batch N (tokens per forward for the prompt)
 #define _GNU_SOURCE
+#include <poll.h>
 #include "nord.h"
 #include "draft.h"
 #include <math.h>
@@ -330,6 +331,8 @@ int main(int argc, char **argv) {
             if (getenv("NORD_SERVE_LOG")) fprintf(stderr, "serve: prompt %d reused %d (%s) prefill %.2fs (snapshots %.3fs), then MTP catch-up %.2fs\n", n, keep, how, tpre, tsnap, now_sec() - tx);
             double tg = tx;   // decode time includes the MTP catch-up (it would otherwise run at the first draft)
             while (ngot < max && tok != stop) {
+                { struct pollfd pf = { 0, POLLIN, 0 }; char cl[16];   // X from the server = the client left: stop this reply now
+                  if (poll(&pf, 1, 0) > 0 && (!fgets(cl, sizeof cl, stdin) || cl[0] == 'X')) break; }
                 int draft[NORD_MAXT], nd = 0;
                 if (K > 0) nd = dn->draft(dn, ctxt, len, K, draft);
                 if (!nd && dm && mk > 0) nd = dm->draft(dm, ctxt, len, mk, draft);
