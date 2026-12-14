@@ -28,7 +28,7 @@
 #include <unistd.h>
 
 #define MODEL_ID "qwen4-35b-a3b-nord"
-#define N_CTX 4096
+#define N_CTX 32768
 static const char *dir = "/data/local/tmp/chat";
 static pid_t res_pid = 0; static int res_in = -1; static FILE *res_out = NULL;
 static pthread_mutex_t eng_mu = PTHREAD_MUTEX_INITIALIZER;
@@ -238,6 +238,7 @@ static void send_file(int fd, const char *name, const char *type, int gz) {
 }
 
 // ---------------------------------------------------------------- engine
+typedef struct { int start, nx, ny; unsigned long long key; char path[512]; double enc_s; int cached; } Img;   // a picture in the prompt (see images below)
 static int has_serve(void) {   // resident mode only if asked for (DIR/serve) and the binary knows --serve
     char p[512]; snprintf(p, sizeof p, "%s/serve", dir); if (access(p, F_OK)) return 0;
     const char *nb = getenv("NORD_BIN"); FILE *f = fopen(nb ? nb : "/data/local/tmp/nord/nord", "rb"); if (!f) return 0;
@@ -270,7 +271,7 @@ static const char *shell(void) { return access("/system/bin/sh", X_OK) ? "/bin/s
 typedef struct { int fd; int (*on_toks)(void *, const int *, int); int (*on_status)(void *, const char *); int (*on_prefill)(void *, int, int, double); void *u;
                  int ngen, passes, drafted, accepted, n_reused; double prefill_s, decode_s, load_s; char err[256]; } Run;
 static int parse_ids(const char *s, int *out, int max) { int n = 0; char *e; while (*s && n < max) { long v = strtol(s, &e, 10); if (e == s) { s++; continue; } out[n++] = v; s = e; } return n; }
-static int engine_run(Run *r, const int *ids, int n, int max) {
+static int engine_run(Run *r, const int *ids, int n, int max, const Img *img, int nimg) {
     char line[65536]; int gone = 0;
     if (has_serve()) {
         if (res_pid <= 0 || waitpid(res_pid, NULL, WNOHANG) != 0) {
@@ -282,7 +283,9 @@ static int engine_run(Run *r, const int *ids, int n, int max) {
             r->load_s = now() - t0;
             if (feof(res_out)) { if (!r->err[0]) snprintf(r->err, sizeof r->err, "engine exited while loading"); res_kill(); return -1; }
         }
-        char *req = malloc(n * 8 + 64); int o = sprintf(req, "G %d %d", max, n); for (int i = 0; i < n; i++) o += sprintf(req + o, " %d", ids[i]); req[o++] = '\n';
+        char *req = malloc(n * 8 + 64 + nimg * 700); int o = 0;
+        for (int k = 0; k < nimg; k++) o += sprintf(req + o, "I %d %d %d %016llx %s\n", img[k].start, img[k].nx, img[k].ny, img[k].key, img[k].path);
+        o += sprintf(req + o, "G %d %d", max, n); for (int i = 0; i < n; i++) o += sprintf(req + o, " %d", ids[i]); req[o++] = '\n';
         if (wall(res_in, req, o)) { free(req); res_kill(); snprintf(r->err, sizeof r->err, "engine pipe closed"); return -1; }
         free(req); wcast_ids('Q', ids, n);
         static int t[4096];
@@ -297,6 +300,7 @@ static int engine_run(Run *r, const int *ids, int n, int max) {
         if (!r->ngen && r->err[0]) return -1;
         return gone ? -2 : 0;
     }
+    if (nimg) { snprintf(r->err, sizeof r->err, "pictures need the resident engine"); return -1; }
     char pf[512]; snprintf(pf, sizeof pf, "%s/prompt.txt", dir);
     FILE *f = fopen(pf, "w"); if (!f) { snprintf(r->err, sizeof r->err, "cannot write prompt file"); return -1; }
     for (int i = 0; i < n; i++) fprintf(f, "%d ", ids[i]); fputc('\n', f); fclose(f);
@@ -322,6 +326,60 @@ static int engine_run(Run *r, const int *ids, int n, int max) {
     return 0;
 }
 
+// ---------------------------------------------------------------- images (Qwen4 vision through DIR/nordvis)
+// A data: URI picture is decoded, hashed, and encoded once by the short-lived nordvis helper (vision tower on the little
+// cores, exits after) into DIR/img/<hash>-<cap>.emb; the prompt gets <|vision_start|> <|image_pad|> x nx*ny <|vision_end|>
+// and the engine gets an "I start nx ny hash file" line per picture before the "G". NORD_IMG_TOKENS caps the tokens.
+#define VISION_START 248053
+#define VISION_END 248054
+#define IMAGE_PAD 248056
+#define MAXIMG 4
+static int img_cap(void) { const char *e = getenv("NORD_IMG_TOKENS"); int v = e ? atoi(e) : 0; return v >= 16 ? v : 256; }
+static unsigned char *b64dec(const char *s, size_t *n) {
+    static signed char t[256]; static int init; if (!init) { memset(t, -1, sizeof t); for (int i = 0; i < 64; i++) t[(unsigned char)"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"[i]] = i; t['-'] = 62; t['_'] = 63; init = 1; }
+    size_t L = strlen(s); unsigned char *o = malloc(L / 4 * 3 + 4); size_t k = 0; unsigned v = 0; int bits = 0;
+    for (size_t i = 0; i < L; i++) { int c = t[(unsigned char)s[i]]; if (c < 0) continue; v = (v << 6) | c; bits += 6; if (bits >= 8) { bits -= 8; o[k++] = (v >> bits) & 255; } }
+    *n = k; return o;
+}
+// picture of an image_url / image part -> embeddings file; returns 0 ok, else err set
+static int img_prepare(J *part, Img *g, char *err, size_t errn) {
+    J *iu = jget(part, "image_url"); const char *url = NULL;
+    if (iu && iu->type == 3) url = iu->s; else if (iu && iu->type == 5) { J *u = jget(iu, "url"); if (u && u->type == 3) url = u->s; }
+    if (!url) { J *im = jget(part, "image"); if (im && im->type == 3) url = im->s; }
+    if (!url) { snprintf(err, errn, "image part without image_url.url"); return -1; }
+    const char *b = NULL;
+    if (!strncmp(url, "data:", 5)) { const char *c = strstr(url, ";base64,"); if (c) b = c + 8; }
+    if (!b) { snprintf(err, errn, "only data: URIs with base64 pictures are supported (no http image URLs)"); return -1; }
+    size_t n; unsigned char *bytes = b64dec(b, &n);
+    int ok = n > 8 && ((bytes[0] == 0xFF && bytes[1] == 0xD8) || !memcmp(bytes, "\x89PNG", 4) || !memcmp(bytes, "GIF8", 4) || !memcmp(bytes, "BM", 2));
+    if (!ok) { free(bytes); snprintf(err, errn, "unsupported picture format (send JPEG or PNG)"); return -1; }
+    { char lp[600]; snprintf(lp, sizeof lp, "%s/last-photo", dir); FILE *lf = fopen(lp, "wb"); if (lf) { fwrite(bytes, 1, n, lf); fclose(lf); } wcast("S photo"); }   // on-phone screen shows the picture
+    unsigned long long h = 1469598103934665603ULL; for (size_t i = 0; i < n; i++) h = (h ^ bytes[i]) * 1099511628211ULL;
+    int cap = img_cap(); g->key = h ^ ((unsigned long long)cap << 48);
+    char d[512]; snprintf(d, sizeof d, "%s/img", dir); mkdir(d, 0755);
+    snprintf(g->path, sizeof g->path, "%s/%016llx-%d.emb", d, h, cap);
+    FILE *f = fopen(g->path, "rb"); int32_t hd[4] = { 0 };
+    if (f && fread(hd, 4, 4, f) == 4 && hd[0] == 0x3145564e) { fclose(f); free(bytes); g->nx = hd[1]; g->ny = hd[2]; g->cached = 1; return 0; }
+    if (f) fclose(f);
+    char ip[600]; snprintf(ip, sizeof ip, "%s/%016llx.pic", d, h);
+    f = fopen(ip, "wb"); if (!f) { free(bytes); snprintf(err, errn, "cannot write %s", ip); return -1; }
+    fwrite(bytes, 1, n, f); fclose(f); free(bytes);
+    const char *vb = getenv("NORDVIS_BIN"), *mm = getenv("NORDVIS_MMPROJ");
+    char bin[512], voc[512], mmp[512], caps[16], line[512] = "";
+    snprintf(bin, sizeof bin, "%s", vb ? vb : "/data/local/tmp/chat/nordvis");
+    snprintf(voc, sizeof voc, "%s/vocab-qwen4.gguf", dir); snprintf(mmp, sizeof mmp, "%s", mm ? mm : "/data/local/tmp/chat/mmproj-qwen4.gguf"); snprintf(caps, sizeof caps, "%d", cap);
+    const char *th = getenv("NORDVIS_THREADS"), *cpus = getenv("NORDVIS_CPUS");
+    char *argv[] = { bin, voc, mmp, ip, g->path, caps, (char *)(th ? th : "4"), (char *)(cpus ? cpus : "0-3"), NULL };
+    int of; double t0 = now(); pid_t p = spawn(argv, NULL, &of); FILE *o = fdopen(of, "r");
+    char msg[512] = "";
+    while (fgets(line, sizeof line, o)) { if (!strncmp(line, "OK ", 3) || !strncmp(line, "ERR", 3)) snprintf(msg, sizeof msg, "%s", line); }
+    fclose(o); int stt; waitpid(p, &stt, 0); g->enc_s = now() - t0; unlink(ip);
+    msg[strcspn(msg, "\n")] = 0;
+    if (sscanf(msg, "OK %d %d", &g->nx, &g->ny) != 2) { snprintf(err, errn, "vision encoder failed: %.300s", msg[0] ? msg : "no output"); unlink(g->path); return -1; }
+    fprintf(stderr, "image %016llx: %dx%d tokens, encoded in %.2fs\n", h, g->nx, g->ny, g->enc_s);
+    return 0;
+}
+
 // ---------------------------------------------------------------- chat template
 #define IM_START 248045
 #define IM_END 248046
@@ -341,29 +399,162 @@ static char *content_text(J *c) {   // string or [{type:text,text}] -> malloc'd 
     }
     return o;
 }
-static int push_text(int *ids, int n, const char *s) { return n + encode(s, ids + n); }
+static int push_text(int *ids, int n, const char *s) {   // special-token strings in text become their single ids (as the HF tokenizer does)
+    static const struct { const char *t; int id; } sp[] = { { "<tool_call>", 248058 }, { "</tool_call>", 248059 }, { "<think>", 248068 }, { "</think>", 248069 } };
+    while (*s) {
+        const char *best = NULL; int bi = -1;
+        for (int k = 0; k < 4; k++) { const char *f = strstr(s, sp[k].t); if (f && (!best || f < best)) { best = f; bi = k; } }
+        if (!best) return n + encode(s, ids + n);
+        if (best > s) { char *pre = strndup(s, best - s); n += encode(pre, ids + n); free(pre); }
+        ids[n++] = sp[bi].id; s = best + strlen(sp[bi].t);
+    }
+    return n;
+}
 // Qwen4 template, thinking off (same layout the benches use): <|im_start|>role\n...<|im_end|>\n ... <|im_start|>assistant\n<think>\n\n</think>\n\n
-static int build_prompt(J *msgs, int *ids, int cap) {
-    int n = 0; static const int nl = 198; (void)cap;
+// pictures (image_url parts) become <|vision_start|> <|image_pad|> x nx*ny <|vision_end|> where they appear; *nimg / img
+// get their positions. Returns -1 (err set) if a picture cannot be used.
+// ---------------------------------------------------------------- tools (Qwen4 template: <tools> JSON in the system turn, XML <tool_call> out)
+typedef struct { char *s; size_t n, cap; } Sb;
+static void sb_put(Sb *b, const char *s, size_t n) { if (b->n + n + 1 > b->cap) { while (b->n + n + 1 > b->cap) b->cap = b->cap ? b->cap * 2 : 256; b->s = realloc(b->s, b->cap); } memcpy(b->s + b->n, s, n); b->n += n; b->s[b->n] = 0; }
+static void sb_str(Sb *b, const char *s) { sb_put(b, s, strlen(s)); }
+static void sb_jstr(Sb *b, const char *s, size_t n) {   // JSON string; non-ASCII kept as is (like tojson / ensure_ascii=False)
+    sb_put(b, "\"", 1);
+    for (size_t i = 0; i < n; i++) { unsigned char c = s[i]; char e[8];
+        if (c == '"' || c == '\\') { e[0] = '\\'; e[1] = c; sb_put(b, e, 2); } else if (c == '\n') sb_put(b, "\\n", 2); else if (c == '\r') sb_put(b, "\\r", 2);
+        else if (c == '\t') sb_put(b, "\\t", 2); else if (c < 0x20) { snprintf(e, sizeof e, "\\u%04x", c); sb_put(b, e, 6); } else sb_put(b, (const char *)&s[i], 1); }
+    sb_put(b, "\"", 1);
+}
+static void jdump(Sb *b, J *j) {   // same separators as jinja tojson: ", " and ": "
+    if (!j) { sb_str(b, "null"); return; }
+    if (j->type == 0) sb_str(b, "null");
+    else if (j->type == 1) sb_str(b, j->num ? "true" : "false");
+    else if (j->type == 2) { char t[64]; long long v = (long long)j->num; if ((double)v == j->num && v < 1000000000000000LL && v > -1000000000000000LL) snprintf(t, sizeof t, "%lld", v); else snprintf(t, sizeof t, "%.17g", j->num); sb_str(b, t); }
+    else if (j->type == 3) sb_jstr(b, j->s, strlen(j->s));
+    else if (j->type == 4) { sb_str(b, "["); for (J *c = j->kid; c; c = c->next) { jdump(b, c); if (c->next) sb_str(b, ", "); } sb_str(b, "]"); }
+    else { sb_str(b, "{"); for (J *c = j->kid; c; c = c->next) { sb_jstr(b, c->key ? c->key : "", c->key ? strlen(c->key) : 0); sb_str(b, ": "); jdump(b, c); if (c->next) sb_str(b, ", "); } sb_str(b, "}"); }
+}
+static char *tools_text(J *tools) {   // render_tools() of the model's template
+    if (!tools || tools->type != 4 || !tools->kid) return NULL;
+    Sb b = { 0 };
+    sb_str(&b, "# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n");
+    for (J *t = tools->kid; t; t = t->next) {
+        J *ty = jget(t, "type"), *fn = jget(t, "function");
+        if (ty && ty->type == 3 && !strcmp(ty->s, "function") && fn) jdump(&b, t);
+        else { sb_str(&b, "{\"type\": \"function\", \"function\": "); jdump(&b, fn ? fn : t); sb_str(&b, "}"); }
+        sb_str(&b, "\n");
+    }
+    sb_str(&b, "</tools>\n\nIf you choose to call a function, use exactly this format:\n<tool_call>\n<function={function-name}>\n<parameter={parameter-name}>\n{parameter-value}\n</parameter>\n</function>\n</tool_call>");
+    return b.s;
+}
+static void render_calls(Sb *b, J *calls) {   // render_tool_calls(): history of an assistant turn that called tools
+    for (J *c = calls ? calls->kid : NULL; c; c = c->next) {
+        J *fn = jget(c, "function"), *src = fn ? fn : c, *nm = jget(src, "name"), *ar = jget(src, "arguments"), *own = NULL;
+        sb_str(b, "<tool_call>\n<function="); sb_str(b, nm && nm->type == 3 ? nm->s : ""); sb_str(b, ">\n");
+        if (ar && ar->type == 3) { const char *q = ar->s; own = jparse(&q); ar = own; }
+        if (ar && ar->type == 5) for (J *a = ar->kid; a; a = a->next) {
+            sb_str(b, "<parameter="); sb_str(b, a->key ? a->key : ""); sb_str(b, ">\n");
+            if (a->type == 3) sb_str(b, a->s); else jdump(b, a);
+            sb_str(b, "\n</parameter>\n");
+        }
+        sb_str(b, "</function>\n</tool_call>");
+        jfree(own);
+    }
+}
+static int is_json_value(const char *v) {   // a parameter value that is already JSON (number, bool, null, object, array)
+    while (*v == ' ') v++;
+    if (!*v) return 0;
+    if (*v == '{' || *v == '[') return 1;
+    if (!strcmp(v, "true") || !strcmp(v, "false") || !strcmp(v, "null")) return 1;
+    char *e; strtod(v, &e); return e != v && !*e;
+}
+// model output -> OpenAI tool_calls array (JSON text) and the text before the first <tool_call>; returns number of calls
+static int parse_calls(const char *all, Sb *out, size_t *content_len) {
+    const char *t = strstr(all, "<tool_call>"); if (!t) return 0;
+    size_t cl = t - all; while (cl && (all[cl - 1] == '\n' || all[cl - 1] == ' ')) cl--; *content_len = cl;
+    int nc = 0; sb_str(out, "[");
+    for (const char *p = t; (p = strstr(p, "<tool_call>")); ) {
+        p += 11; const char *end = strstr(p, "</tool_call>"); size_t len = end ? (size_t)(end - p) : strlen(p);
+        char *blk = strndup(p, len); Sb args = { 0 }; char name[256] = "";
+        char *f = strstr(blk, "<function=");
+        if (f) {
+            f += 10; char *gt = strchr(f, '>'); if (gt) { size_t k = gt - f; if (k > 255) k = 255; memcpy(name, f, k); name[k] = 0; }
+            sb_str(&args, "{"); int na = 0;
+            for (char *q = blk; (q = strstr(q, "<parameter=")); ) {
+                q += 11; char *g2 = strchr(q, '>'); if (!g2) break;
+                char *pe = strstr(g2 + 1, "</parameter>"); char *v0 = g2 + 1, *v1 = pe ? pe : v0 + strlen(v0);
+                if (*v0 == '\n') v0++; if (v1 > v0 && v1[-1] == '\n') v1--;
+                if (na++) sb_str(&args, ", ");
+                sb_jstr(&args, q, g2 - q); sb_str(&args, ": ");
+                char *val = strndup(v0, v1 - v0); if (is_json_value(val)) sb_str(&args, val); else sb_jstr(&args, val, strlen(val)); free(val);
+                q = pe ? pe + 12 : v1;
+            }
+            sb_str(&args, "}");
+        } else {   // JSON style {"name": ..., "arguments": {...}}
+            const char *q = blk; J *o = jparse(&q); J *nm = jget(o, "name"), *ar = jget(o, "arguments");
+            if (nm && nm->type == 3) snprintf(name, sizeof name, "%s", nm->s);
+            if (ar && ar->type == 3) sb_str(&args, ar->s); else if (ar) jdump(&args, ar); else sb_str(&args, "{}");
+            jfree(o);
+        }
+        if (name[0]) {
+            char id[48]; snprintf(id, sizeof id, "call_%ld_%d", (long)time(NULL), nc);
+            if (nc++) sb_str(out, ",");
+            sb_str(out, "{\"index\":"); char ix[16]; snprintf(ix, sizeof ix, "%d", nc - 1); sb_str(out, ix);
+            sb_str(out, ",\"id\":\""); sb_str(out, id); sb_str(out, "\",\"type\":\"function\",\"function\":{\"name\":"); sb_jstr(out, name, strlen(name));
+            sb_str(out, ",\"arguments\":"); sb_jstr(out, args.s ? args.s : "{}", args.s ? args.n : 2); sb_str(out, "}}");
+        }
+        free(args.s); free(blk);
+        p = end ? end + 12 : p + len;
+    }
+    sb_str(out, "]"); return nc;
+}
+static int build_prompt(J *msgs, J *tools, int *ids, int cap, Img *img, int *nimg, char *err, size_t errn) {
+    int n = 0; static const int nl = 198; (void)cap; *nimg = 0;
+    char *tt = tools_text(tools); int first = 1;
+    if (tt) { J *r0 = msgs && msgs->kid ? jget(msgs->kid, "role") : NULL;   // no system message: the tools get a system turn of their own
+        if (!(r0 && r0->type == 3 && (!strcmp(r0->s, "system") || !strcmp(r0->s, "developer")))) { ids[n++] = IM_START; n = push_text(ids, n, "system"); ids[n++] = nl; n = push_text(ids, n, tt); ids[n++] = IM_END; ids[n++] = nl; first = 0; } }
     for (J *m = msgs ? msgs->kid : NULL; m; m = m->next) {
         J *r = jget(m, "role"); const char *role = r && r->type == 3 ? r->s : "user";
         if (!strcmp(role, "developer")) role = "system";
         char *txt = content_text(jget(m, "content"));
+        if (tt && first && !strcmp(role, "system")) { size_t a = strlen(txt), b2 = strlen(tt); txt = realloc(txt, a + b2 + 3); if (a) { memcpy(txt + a, "\n\n", 2); a += 2; } memcpy(txt + a, tt, b2 + 1); }
+        first = 0;
+        J *calls = jget(m, "tool_calls");
+        if (!strcmp(role, "assistant") && calls && calls->type == 4 && calls->kid) {   // content + rendered calls, as the model wrote them
+            Sb b = { 0 }; sb_str(&b, txt); render_calls(&b, calls); free(txt); txt = b.s ? b.s : strdup("");
+        }
+        if (!strcmp(role, "tool")) { size_t a = strlen(txt); txt = realloc(txt, a + 2); txt[a] = '\n'; txt[a + 1] = 0; }
         ids[n++] = IM_START; n = push_text(ids, n, role); ids[n++] = nl;
         if (!strcmp(role, "assistant")) {
             int hit = -1; for (int k = 0; k < 16; k++) if (memo[k].text && !strcmp(memo[k].text, txt)) hit = k;
             ids[n++] = 248068; ids[n++] = 271; ids[n++] = 248069; ids[n++] = 271;   // <think>\n\n</think>\n\n
             if (hit >= 0) { memcpy(ids + n, memo[hit].ids, 4 * memo[hit].n); n += memo[hit].n; }
             else n = push_text(ids, n, txt);
-        } else n = push_text(ids, n, txt);
+        } else {
+            J *c = jget(m, "content"); int pics = 0;
+            if (c && c->type == 4) for (J *p = c->kid; p; p = p->next) { J *ty = jget(p, "type"); pics |= ty && ty->type == 3 && (!strcmp(ty->s, "image_url") || !strcmp(ty->s, "image")); }
+            if (!pics) n = push_text(ids, n, txt);
+            else for (J *p = c->kid; p; p = p->next) {   // in order: text parts as text, pictures as vision tokens
+                J *ty = jget(p, "type");
+                if (p->type == 3) { n = push_text(ids, n, p->s); continue; }
+                if (ty && ty->type == 3 && (!strcmp(ty->s, "image_url") || !strcmp(ty->s, "image"))) {
+                    if (*nimg >= MAXIMG) { snprintf(err, errn, "at most %d pictures per conversation", MAXIMG); free(txt); return -1; }
+                    Img *g = &img[*nimg]; memset(g, 0, sizeof *g);
+                    if (img_prepare(p, g, err, errn)) { free(txt); return -1; }
+                    if (n + g->nx * g->ny + 2 + 4096 > cap) { snprintf(err, errn, "picture does not fit"); free(txt); return -1; }
+                    ids[n++] = VISION_START; g->start = n; for (int k = 0; k < g->nx * g->ny; k++) ids[n++] = IMAGE_PAD; ids[n++] = VISION_END;
+                    (*nimg)++;
+                } else { J *t = jget(p, "text"); if (t && t->type == 3) n = push_text(ids, n, t->s); }
+            }
+        }
         ids[n++] = IM_END; ids[n++] = nl; free(txt);
     }
+    free(tt);
     ids[n++] = IM_START; ids[n++] = 74455; ids[n++] = nl; ids[n++] = 248068; ids[n++] = 271; ids[n++] = 248069; ids[n++] = 271;
     return n;
 }
 
 // ---------------------------------------------------------------- /v1/chat/completions
-typedef struct { int fd, stream, nout; unsigned char pend[8]; int npend; char *all; size_t alen, acap; int *gen; int ngen; long created; double t0, tfirst; } Oai;
+typedef struct { int fd, stream, nout; size_t sent; int intool; unsigned char pend[8]; int npend; char *all; size_t alen, acap; int *gen; int ngen; long created; double t0, tfirst; } Oai;
 static int oai_chunk(Oai *o, const char *delta_json, const char *finish, const char *extra) {
     char *b = malloc(strlen(delta_json) + 1024);
     sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion.chunk\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"delta\":%s,\"finish_reason\":%s}]%s}",
@@ -385,8 +576,13 @@ static int oai_toks(void *u, const int *t, int k) {
     if (!n) return 0;
     while (o->alen + n + 1 > o->acap) o->all = realloc(o->all, o->acap *= 2);
     memcpy(o->all + o->alen, buf, n); o->alen += n; o->all[o->alen] = 0;
-    if (!o->stream) return 0;
-    char *e = malloc(n * 6 + 64), *d = malloc(n * 6 + 128); jesc(e, n * 6 + 64, buf, n);
+    if (!o->stream || o->intool) return 0;
+    size_t safe = o->alen; const char *tc = strstr(o->all + o->sent, "<tool_call>");   // stream text only up to a (possible) tool call
+    if (tc) { o->intool = 1; safe = tc - o->all; }
+    else for (size_t k = 10; k > 0; k--) if (o->alen >= k && !memcmp(o->all + o->alen - k, "<tool_call>", k)) { safe = o->alen - k; break; }
+    if (safe <= o->sent) return 0;
+    n = safe - o->sent; const unsigned char *src = (const unsigned char *)o->all + o->sent; o->sent = safe;
+    char *e = malloc(n * 6 + 64), *d = malloc(n * 6 + 128); jesc(e, n * 6 + 64, src, n);
     sprintf(d, o->nout++ ? "{\"content\":\"%s\"}" : "{\"role\":\"assistant\",\"content\":\"%s\"}", e);
     int r = oai_chunk(o, d, NULL, NULL); free(e); free(d); return r;
 }
@@ -396,39 +592,53 @@ static void chat_completions(int fd, const char *body) {
     J *msgs = jget(req, "messages"), *st = jget(req, "stream"), *mx = jget(req, "max_tokens"), *mx2 = jget(req, "max_completion_tokens");
     int stream = st && st->type == 1 && st->num, max = mx && mx->type == 2 ? (int)mx->num : mx2 && mx2->type == 2 ? (int)mx2->num : N_CTX;
     if (!msgs || msgs->type != 4) { respond(fd, 400, "application/json", "{\"error\":{\"message\":\"messages required\"}}"); jfree(req); return; }
-    int cap = strlen(body) + 4096; int *ids = malloc(4 * cap); int n = build_prompt(msgs, ids, cap);
+    if (pthread_mutex_trylock(&eng_mu)) { respond(fd, 503, "application/json", "{\"error\":{\"message\":\"nord is busy with another reply\"}}"); jfree(req); return; }
+    int cap = strlen(body) + 4096 + MAXIMG * 4096; int *ids = malloc(4 * cap); Img img[MAXIMG]; int nimg = 0; char ierr[400] = "";
+    double ti = now(); int n = build_prompt(msgs, jget(req, "tools"), ids, cap, img, &nimg, ierr, sizeof ierr); double img_s = now() - ti; int img_tok = 0;
+    for (int k = 0; k < nimg; k++) img_tok += img[k].nx * img[k].ny;
+    if (n < 0) { pthread_mutex_unlock(&eng_mu); char e[700], m[500]; jesc(m, sizeof m, (unsigned char *)ierr, strlen(ierr)); snprintf(e, sizeof e, "{\"error\":{\"message\":\"%s\",\"type\":\"invalid_request_error\"}}", m); respond(fd, 400, "application/json", e); free(ids); jfree(req); return; }
     if (n + max > N_CTX) max = N_CTX - n;
     { char lp[512]; snprintf(lp, sizeof lp, "%s/last_request.json", dir); FILE *lf = fopen(lp, "w"); if (lf) { fputs(body, lf); fclose(lf); } }
-    if (max < 1) { respond(fd, 400, "application/json", "{\"error\":{\"message\":\"conversation is longer than the 4096-token context\"}}"); free(ids); jfree(req); return; }
-    if (pthread_mutex_trylock(&eng_mu)) { respond(fd, 503, "application/json", "{\"error\":{\"message\":\"nord is busy with another reply\"}}"); free(ids); jfree(req); return; }
+    if (max < 1) { pthread_mutex_unlock(&eng_mu); respond(fd, 400, "application/json", "{\"error\":{\"message\":\"conversation is longer than the 32768-token context\"}}"); free(ids); jfree(req); return; }
     Oai o = { .fd = fd, .stream = stream, .acap = 1024, .created = time(NULL), .t0 = now() }; o.all = malloc(o.acap); o.all[0] = 0; o.gen = malloc(4 * (max + 64));
     Run r = { .fd = fd, .on_toks = oai_toks, .on_status = oai_status, .u = &o };
     if (stream) wstr(fd, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n");
-    int rc = engine_run(&r, ids, n, max);
+    int rc = engine_run(&r, ids, n, max, img, nimg);
     pthread_mutex_unlock(&eng_mu);
     if (rc == 0) {   // memo without the closing <|im_end|> (build_prompt adds <|im_end|>\n itself): re-sent history is then the engine's
         int ng = o.ngen; while (ng && (o.gen[ng - 1] == IM_END || o.gen[ng - 1] == 248044)) ng--;   // exact context + "\n", not a doubled <|im_end|>
         memo_put(o.all, o.gen, ng);
     }
-    fprintf(stderr, "chat: prompt %d tok, gen %d tok, rc %d, prefill %.2fs, decode %.2fs, %s\n", n, r.ngen, rc, r.prefill_s, r.decode_s, r.err);
+    fprintf(stderr, "chat: prompt %d tok (%d pictures, %d picture tokens, %.2fs to encode), gen %d tok, rc %d, prefill %.2fs, decode %.2fs, %s\n", n, nimg, img_tok, img_s, r.ngen, rc, r.prefill_s, r.decode_s, r.err);
     int stopped = o.ngen && o.gen[o.ngen - 1] == IM_END;
     double tps = r.decode_s > 0 ? r.ngen / r.decode_s : 0, tpp = r.passes ? (double)r.ngen / r.passes : 0;
     char extra[1024];
     snprintf(extra, sizeof extra, ",\"usage\":{\"prompt_tokens\":%d,\"completion_tokens\":%d,\"total_tokens\":%d},"
-             "\"timings\":{\"prompt_n\":%d,\"prompt_ms\":%.1f,\"prompt_cache_n\":%d,\"predicted_n\":%d,\"predicted_ms\":%.1f,\"predicted_per_second\":%.2f,\"tokens_per_pass\":%.2f,\"draft_n\":%d,\"draft_n_accepted\":%d,\"load_ms\":%.0f}",
-             n, r.ngen, n + r.ngen, n, r.prefill_s * 1e3, r.n_reused, r.ngen, r.decode_s * 1e3, tps, tpp, r.drafted, r.accepted, r.load_s * 1e3);
+             "\"timings\":{\"prompt_n\":%d,\"prompt_ms\":%.1f,\"prompt_cache_n\":%d,\"predicted_n\":%d,\"predicted_ms\":%.1f,\"predicted_per_second\":%.2f,\"tokens_per_pass\":%.2f,\"draft_n\":%d,\"draft_n_accepted\":%d,\"load_ms\":%.0f,\"image_n\":%d,\"image_tokens\":%d,\"image_encode_ms\":%.0f}",
+             n, r.ngen, n + r.ngen, n, r.prefill_s * 1e3, r.n_reused, r.ngen, r.decode_s * 1e3, tps, tpp, r.drafted, r.accepted, r.load_s * 1e3, nimg, img_tok, img_s * 1e3);
     if (rc == -1) {
         char e[512], m[300]; jesc(m, sizeof m, (unsigned char *)r.err, strlen(r.err)); snprintf(e, sizeof e, "{\"error\":{\"message\":\"nord: %s\",\"type\":\"server_error\"}}", m);
         if (stream) event(fd, e); else respond(fd, 503, "application/json", e);
     } else if (rc == 0) {
-        if (stream) { oai_chunk(&o, "{}", stopped ? "\"stop\"" : "\"length\"", extra); event(fd, "[DONE]"); }
-        else {
-            char *e = malloc(o.alen * 6 + 64); jesc(e, o.alen * 6 + 64, (unsigned char *)o.all, o.alen);
-            char *b = malloc(o.alen * 6 + 2048);
-            sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"%s\"},\"finish_reason\":\"%s\"}]%s}",
-                    o.created, e, stopped ? "stop" : "length", extra);
+        Sb calls = { 0 }; size_t clen = o.alen; int ncall = parse_calls(o.all, &calls, &clen);
+        const char *fin = ncall ? "tool_calls" : stopped ? "stop" : "length";
+        if (stream) {
+            if (!ncall && o.sent < o.alen) {   // held-back tail that never became a tool call
+                size_t k = o.alen - o.sent; char *e = malloc(k * 6 + 64), *d = malloc(k * 6 + 128); jesc(e, k * 6 + 64, (unsigned char *)o.all + o.sent, k);
+                sprintf(d, o.nout++ ? "{\"content\":\"%s\"}" : "{\"role\":\"assistant\",\"content\":\"%s\"}", e); oai_chunk(&o, d, NULL, NULL); free(e); free(d);
+            }
+            if (ncall) { char *d = malloc(calls.n + 64); sprintf(d, o.nout++ ? "{\"tool_calls\":%s}" : "{\"role\":\"assistant\",\"tool_calls\":%s}", calls.s); oai_chunk(&o, d, NULL, NULL); free(d); }
+            char f[32]; snprintf(f, sizeof f, "\"%s\"", fin); oai_chunk(&o, "{}", f, extra); event(fd, "[DONE]");
+        } else {
+            char *e = malloc(clen * 6 + 64); jesc(e, clen * 6 + 64, (unsigned char *)o.all, clen);
+            char *b = malloc(clen * 6 + calls.n + 2048);
+            if (ncall) sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":%s%s%s,\"tool_calls\":%s},\"finish_reason\":\"tool_calls\"}]%s}",
+                    o.created, clen ? "\"" : "null", clen ? e : "", clen ? "\"" : "", calls.s, extra);
+            else sprintf(b, "{\"id\":\"chatcmpl-nord\",\"object\":\"chat.completion\",\"created\":%ld,\"model\":\"" MODEL_ID "\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"%s\"},\"finish_reason\":\"%s\"}]%s}",
+                    o.created, e, fin, extra);
             respond(fd, 200, "application/json", b); free(e); free(b);
         }
+        free(calls.s);
     }
     free(o.all); free(o.gen); free(ids); jfree(req);
 }
@@ -444,7 +654,7 @@ static void chat_ids(int fd, int max, const char *body) {
     // B = busy (retry later), E = error, X = end
     if (pthread_mutex_trylock(&eng_mu)) { event(fd, "B busy with another reply"); event(fd, "X 3"); free(ids); return; }
     Run r = { .fd = fd, .on_toks = dbg_toks, .on_status = dbg_status, .on_prefill = dbg_prefill, .u = &fd };
-    int rc = engine_run(&r, ids, n, max);
+    int rc = engine_run(&r, ids, n, max, NULL, 0);
     pthread_mutex_unlock(&eng_mu);
     fprintf(stderr, "page chat: prompt %d tok, gen %d tok, rc %d, reused %d, prefill %.2fs, decode %.2fs, %s\n", n, r.ngen, rc, r.n_reused, r.prefill_s, r.decode_s, r.err);
     char b[512];
@@ -482,16 +692,17 @@ static void *handle(void *arg) {
     fprintf(stderr, "%s %s\n", meth, full);
     if (!strcmp(meth, "GET") && (!strcmp(path, "/v1/models") || !strcmp(path, "/models")))
         respond(c, 200, "application/json", "{\"object\":\"list\",\"data\":[{\"id\":\"" MODEL_ID "\",\"object\":\"model\",\"created\":0,\"owned_by\":\"nord\",\"name\":\"Qwen4 35B-A3B (nord, on-device)\","
-                "\"context_length\":" "4096" ",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"text\"]},\"supported_parameters\":[\"max_tokens\"]}]}");
+                "\"context_length\":" "32768" ",\"architecture\":{\"input_modalities\":[\"text\",\"image\"],\"output_modalities\":[\"text\"]},\"supported_parameters\":[\"max_tokens\",\"tools\",\"tool_choice\"]}]}");
     else if (!strcmp(meth, "GET") && !strcmp(path, "/props"))
-        respond(c, 200, "application/json", "{\"model_path\":\"nord-v0-e192.gguf\",\"modalities\":{\"vision\":false,\"audio\":false},\"chat_template_caps\":{\"supports_tools\":false,\"supports_preserve_reasoning\":false},"
-                "\"default_generation_settings\":{\"n_ctx\":4096,\"params\":{\"reasoning_format\":\"none\"}},\"chat_template\":\"\",\"total_slots\":1,\"build_info\":\"nord\"}");
+        respond(c, 200, "application/json", "{\"model_path\":\"nord-v0-e192.gguf\",\"modalities\":{\"vision\":true,\"audio\":false},\"chat_template_caps\":{\"supports_tools\":true,\"supports_preserve_reasoning\":false},"
+                "\"default_generation_settings\":{\"n_ctx\":32768,\"params\":{\"reasoning_format\":\"none\"}},\"chat_template\":\"\",\"total_slots\":1,\"build_info\":\"nord\"}");
     else if (!strcmp(meth, "GET") && (!strcmp(path, "/health") || !strcmp(path, "/v1/health"))) respond(c, 200, "application/json", "{\"status\":\"ok\"}");
     else if (!strcmp(meth, "POST") && (!strcmp(path, "/v1/chat/completions") || !strcmp(path, "/chat/completions"))) chat_completions(c, body);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/")) send_file(c, "index.html", "text/html; charset=utf-8", 0);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/watch")) watch(c);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/stats")) stats(c);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/screen")) send_file(c, "screen.html", "text/html; charset=utf-8", 0);
+    else if (!strcmp(meth, "GET") && !strcmp(path, "/photo")) send_file(c, "last-photo", "image/jpeg", 0);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/tok.js")) send_file(c, "tok.js", "application/javascript", 0);
     else if (!strcmp(meth, "GET") && !strcmp(path, "/vocab.json")) send_file(c, "vocab.json.gz", "application/json", 1);
     else if (!strcmp(meth, "POST") && !strcmp(path, "/chat")) { char *q = qs ? strstr(full, "max=") : NULL; int max = q ? atoi(q + 4) : N_CTX; if (max < 1) max = N_CTX; chat_ids(c, max, body); }
