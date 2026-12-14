@@ -360,9 +360,12 @@ int main(int argc, char **argv) {
       for (char *pf1 = strtok_r(plist, ",", &psave); pf1; pf1 = strtok_r(NULL, ",", &psave)) {
         pfile = pf1; if (!pfirst) state_reset(&m, st); pfirst = 0;
         if (strchr(plist, ',') || psave) printf("== %s\n", pfile);
-        static int ctxt[16384]; int np = 0;
+        // the prompt may fill the whole context, less the reply and the draft room (it was capped at 8192 tokens)
+        static int *ctxt; if (!ctxt) ctxt = malloc((size_t)(ctx + NORD_MAXT + 1) * sizeof(int)); int np = 0;
+        const int npmax = ctx - ngen - NORD_MAXV - 1;
         FILE *f = fopen(pfile, "r"); if (!f) { perror(pfile); return 1; }
-        while (np < 8192 && fscanf(f, "%d", &ctxt[np]) == 1) np++;
+        while (np < npmax && fscanf(f, "%d", &ctxt[np]) == 1) np++;
+        { int extra; if (fscanf(f, "%d", &extra) == 1) fprintf(stderr, "prompt longer than the %d-token context less the reply: cut to %d tokens\n", ctx, np); }
         fclose(f);
         // configs "K:mtpk:ngmin:pskip:pth", comma separated; K = n-gram draft length (0 = off), mtpk = MTP chain when
         // the n-gram finds nothing (0 = off). The first config is the reference (use 0:0 for plain decode).
@@ -394,7 +397,7 @@ int main(int argc, char **argv) {
         printf("prompt %d tokens prefill %.2fs (%.2f tok/s, batch %d)%s | majflt %ld pswpin %ld MemAvailable %ld MB\n", np, tp, np / tp, batch, dm ? " incl. MTP catch-up" : "", majflt_now() - mf0, pswpin_now() - sw0, memavail_kb() / 1024);
         State *st0 = state_new(&m, ctx); state_copy(&m, st0, st, 0);
         if (dm) dm->reset(dm);   // first call snapshots
-        static int base[8192]; int nbase = 0; double tbase = 0;
+        static int *base; if (!base) base = malloc((size_t)(ngen + NORD_MAXT + 1) * sizeof(int)); int nbase = 0; double tbase = 0;
         for (int ci = 0; ci < nc; ci++) {
             int K = CK[ci], mtpk = CM[ci];
             Drafter *dn = drafter_ngram(maxng, CN[ci]);
