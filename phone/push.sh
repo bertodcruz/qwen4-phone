@@ -17,7 +17,7 @@ from pathlib import Path
 
 manifest = json.loads(Path(sys.argv[1]).read_text())
 engine = manifest['engine']
-if not re.fullmatch(r'nord-[A-Za-z0-9._-]+', engine):
+if not re.fullmatch(r'nord-[A-Za-z0-9][A-Za-z0-9._-]*', engine):
     sys.exit('Invalid engine name')
 print(engine)
 pack = Path(sys.argv[2])
