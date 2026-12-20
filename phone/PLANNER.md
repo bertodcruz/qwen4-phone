@@ -45,7 +45,7 @@ The defaults are deliberately conservative:
 Useful variations:
 
 ```bash
-# See the measurements and without changing the phone's configuration
+# See the measurements without changing the phone's configuration
 phone/plan.py devices/<your-phone>.yaml --no-apply --report plan-report.json
 
 # A longer sustained sample (takes longer and heats more)
