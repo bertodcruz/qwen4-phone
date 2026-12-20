@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -13,8 +14,15 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ("nord-r13", "nordchat", "vocab.txt", "merges.txt", "vocab.json.gz")
+BASE_FILES = ("nordchat", "vocab.txt", "merges.txt", "vocab.json.gz")
 CLANG = "toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang"
+
+
+def runtime_files(manifest):
+    name = manifest.get("engine")
+    if not isinstance(name, str) or not re.fullmatch(r"nord-[A-Za-z0-9][A-Za-z0-9._-]*", name):
+        raise ValueError("pack manifest has an invalid engine name")
+    return (name, *BASE_FILES)
 
 
 def sha256(path):
@@ -59,7 +67,7 @@ def check_elf(path, static):
             raise ValueError(f"{path.name} is not statically linked")
 
 
-def build(work, ndk, out):
+def build(work, ndk, out, engine_name):
     # The Makefile writes beside its sources. Mirror that layout in the staging area.
     engine = work / "engine"
     for name in ("nord", "nvqb", "gpuoff", "gpu/third_party/OpenCL-Headers"):
@@ -69,14 +77,14 @@ def build(work, ndk, out):
     (work / "ndk").symlink_to(ndk)
     subprocess.run(["make", "-B", "-C", "engine/nord", "nord-android", "NDK=../../ndk"],
                    cwd=work, check=True)
-    (engine / "nord/nord-android").rename(out / "nord-r13")
+    (engine / "nord/nord-android").rename(out / engine_name)
     subprocess.run([ndk / CLANG, "-O2", "-static", "-o", out / "nordchat",
                     ROOT / "engine/chat/nordchat.c"], cwd=work, check=True)
-    check_elf(out / "nord-r13", static=False)
+    check_elf(out / engine_name, static=False)
     check_elf(out / "nordchat", static=True)
-    with (out / "nord-r13").open("rb") as f:
+    with (out / engine_name).open("rb") as f:
         if b"--serve" not in f.read(1 << 20):
-            raise ValueError("nord-r13 has no --serve marker in its first MiB")
+            raise ValueError(f"{engine_name} has no --serve marker in its first MiB")
 
 
 def prepare(pack, ndk):
@@ -86,6 +94,7 @@ def prepare(pack, ndk):
 
     vocab = pack / "vocab-qwen4.gguf"
     manifest = json.loads((ROOT / "pack/manifest.json").read_text(encoding="utf-8"))
+    files = runtime_files(manifest)
     hashes = {entry["name"]: entry["sha256"] for entry in manifest["sha256"]}
     if sha256(vocab) != hashes.get(vocab.name):
         raise ValueError(f"SHA-256 mismatch for {vocab} against pack/manifest.json")
@@ -98,8 +107,8 @@ def prepare(pack, ndk):
         out = work / "runtime"
         out.mkdir()
         write_tokenizer(vocab, out)
-        build(work, ndk, out)
-        sums = "".join(f"{sha256(out / name)}  {name}\n" for name in FILES)
+        build(work, ndk, out, files[0])
+        sums = "".join(f"{sha256(out / name)}  {name}\n" for name in files)
         (out / "SHA256SUMS").write_text(sums, encoding="ascii")
         out.rename(runtime)
     print(f"Prepared {runtime}")

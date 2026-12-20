@@ -1,5 +1,6 @@
 import gzip
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,18 @@ class RuntimeTests(unittest.TestCase):
     def prepare(self, *args):
         return subprocess.run([sys.executable, "-B", SCRIPT, self.pack, *args],
                               cwd=self.pack, text=True, capture_output=True)
+
+    def test_engine_name_comes_from_manifest(self):
+        spec = importlib.util.spec_from_file_location("prepare_runtime", SCRIPT)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(module.runtime_files({"engine": "nord-test"}),
+                         ("nord-test", "nordchat", "vocab.txt", "merges.txt", "vocab.json.gz"))
+        for bad in ("", "other", "nord-", "nord-../x", "nord-a/b", None):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                module.runtime_files({"engine": bad})
 
     def test_refuses_existing_runtime(self):
         self.runtime.mkdir()
