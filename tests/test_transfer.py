@@ -20,6 +20,14 @@ echo "$serial" >> "$TMPDIR/calls"
 shift 2
 getprop() { [ "$1" = ro.serialno ] && echo "${PHONE_ID:-USB123}"; }
 cat() {
+    if [ -n "${TINY:-}" ]; then
+        n=0; [ -e "$TMPDIR/tiny" ] && n=$(command cat "$TMPDIR/tiny")
+        if [ "$n" -lt "$TINY" ]; then
+            dd bs=1 count=1 2>/dev/null
+            printf '%s\n' "$((n + 1))" > "$TMPDIR/tiny"
+            return 17
+        fi
+    fi
     if [ "${INTERRUPT:-}" ] && [ "$serial" = USB123 ]; then
         if [ ! -e "$TMPDIR/cut" ]; then
             dd bs=1 count=4 2>/dev/null
@@ -109,6 +117,21 @@ class TransferTest(unittest.TestCase):
         self.assertIn(wifi, (self.root / 'calls').read_text().splitlines())
         self.assertEqual(list(self.remote.iterdir()), [self.dest])
         self.assertEqual(self.dest.read_bytes(), b'previous')
+
+    def test_oversized_stale_stage_is_discarded(self):
+        digest = hashlib.sha256(self.src.read_bytes()).hexdigest()
+        stale = self.remote / f'.qwen-{digest}.part'
+        stale.write_bytes(self.src.read_bytes() + b'stale bytes')
+        result = self.push(EXPECTED_SHA256=digest)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.dest.read_bytes(), self.src.read_bytes())
+        self.assertEqual(list(self.remote.iterdir()), [self.dest])
+
+    def test_progressing_retries_are_not_limited_to_three(self):
+        result = self.push(TINY='4')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.dest.read_bytes(), self.src.read_bytes())
+        self.assertEqual((self.root / 'tiny').read_text().strip(), '4')
 
     def test_offline_retries_are_bounded_and_targeted(self):
         result = self.push(OFFLINE='USB123')
