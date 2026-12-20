@@ -73,6 +73,12 @@ class GateTest(unittest.TestCase):
         self.assertIn('t3.txt', output)
         self.assertEqual(self.calls.read_text(), '')
 
+    def test_unwritable_output_is_an_input_error(self):
+        (self.root / 'gate/out-check').write_text('not a directory')
+        output = self.check(2)
+        self.assertIn('cannot create', output)
+        self.assertEqual(self.calls.read_text(), '')
+
     def test_one_mismatch_fails_even_if_later_answers_match(self):
         (self.golden / 'code1.txt').write_text('test answer for code1\n')
         output = self.check(1)

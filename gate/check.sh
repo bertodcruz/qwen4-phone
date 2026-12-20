@@ -40,11 +40,11 @@ sensor=$(field skin_sensor)
 # adb shell passes this path to the phone's shell. Don't allow globs or commands.
 [[ $sensor =~ ^/[a-zA-Z0-9._/-]+$ ]] || fail "invalid skin_sensor in $profile"
 url=http://$ip:8080/v1/chat/completions
-O=$gate/out-check; mkdir -p "$O"; bad=0
+O=$gate/out-check; mkdir -p "$O" || fail "cannot create $O"; bad=0
 for p in hi "${prompts[@]}"; do
   temp=$(adb -s "$serial" shell cat "$sensor/temp" </dev/null) || fail "cannot read skin sensor $sensor"
   temp=${temp%$'\r'}  # Allow adb's CRLF, not digits scraped from diagnostics or multiple lines.
-  [[ $temp =~ ^[0-9]{1,9}$ ]] && (( 10#$temp > 0 )) || fail "invalid skin sensor reading from $sensor"
+  if [[ ! $temp =~ ^[0-9]{1,9}$ ]] || ! (( 10#$temp > 0 )); then fail "invalid skin sensor reading from $sensor"; fi
   if (( 10#$temp > 46000 )); then
     echo "STOP: phone at $((10#$temp/1000)) C, let it cool and run again"
     exit 3
