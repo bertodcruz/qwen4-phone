@@ -1,0 +1,35 @@
+name: Phone checks
+on:
+  push:
+    branches: [main, 'sync/**', 'personal/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Offline regressions and documentation
+        run: |
+          node --version
+          python3 -B -m unittest discover -s tests -v
+          python3 docs/cards/build.py --check
+      - name: Build host engine and exercise worker pool
+        run: |
+          make -C engine/nord nord-host
+          POOLTEST=1 timeout 30 engine/nord/nord-host -t 2
+      - name: Build Android engine and server; verify ARM64
+        run: |
+          ndk=${ANDROID_NDK_HOME:?missing runner Android NDK}
+          cc=$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang
+          "$cc" --version
+          make -B -C engine/nord nord-android NDK="$ndk"
+          "$cc" -O2 -static -o "$RUNNER_TEMP/nordchat" engine/chat/nordchat.c
+          for elf in engine/nord/nord-android "$RUNNER_TEMP/nordchat"; do
+            readelf -h "$elf" | grep -E 'Machine: +AArch64'
+          done
