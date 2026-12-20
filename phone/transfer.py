@@ -8,7 +8,8 @@ import subprocess
 import sys
 import time
 
-ROUNDS = 3
+STALLED_ROUNDS = 3
+MAX_ROUNDS = 64
 
 
 def expected_digest(source):
@@ -24,7 +25,7 @@ def expected_digest(source):
     return digest.hexdigest()
 
 
-def send(primary, serial, source, directory, name, digest):
+def send(primary, serial, source, directory, name, digest, progress):
     adb = ['adb', '-s', serial, 'shell', '-T']
     part = f'.qwen-{digest}.part'
     if name.endswith('.part'):
@@ -46,12 +47,19 @@ fi
 [ -e "$part" ] || (set -C; : > "$part")
 [ "$(stat -c %h "$part")" = 1 ] || {{ echo 'Invalid staging file' >&2; exit 1; }}
 '''
-    probe = setup + 'exec 3>>"$part"\nstat -c %s "$part"'
+    size = os.fstat(source.fileno()).st_size
+    probe = setup + 'stat -c %s "$part"'
     offset = subprocess.check_output(adb + [probe], stdin=subprocess.DEVNULL, timeout=30).strip()
     if not offset.isdigit():
         sys.exit('Invalid remote offset')
+    if int(offset) > size:
+        # A larger staging file cannot belong to these bytes: discard and restart safely.
+        reset = setup + ': > "$part"\nstat -c %s "$part"'
+        offset = subprocess.check_output(adb + [reset], stdin=subprocess.DEVNULL, timeout=30).strip()
+        if offset != b'0':
+            sys.exit('Could not reset oversized staging file')
+    progress['offset'] = int(offset)
     source.seek(int(offset))
-    size = os.fstat(source.fileno()).st_size
     # Compare byte counts as strings: Android shell arithmetic may be 32-bit.
     upload = setup + f'''
 [ "$(stat -c %s "$part")" = {int(offset)} ] || exit 1
@@ -82,12 +90,16 @@ def transfer(path, directory):
     targets = [primary, wifi] if wifi and wifi != primary else [primary]
     with path.open('rb') as source:
         digest = expected_digest(source)
-        for attempt in range(ROUNDS):
+        stalled = 0
+        last_progress = -1
+        for attempt in range(MAX_ROUNDS):
             if attempt:
                 time.sleep(1)
+            progressed = False
             for serial in targets:
+                progress = {'offset': last_progress}
                 try:
-                    send(primary, serial, source, directory, path.name, digest)
+                    send(primary, serial, source, directory, path.name, digest, progress)
                 except subprocess.CalledProcessError as error:
                     if error.returncode == 42:
                         sys.exit(f'Checksum mismatch: {path.name}')
@@ -99,6 +111,15 @@ def transfer(path, directory):
                 else:
                     print(f'OK {path.name} verified')
                     return
+                if progress['offset'] > last_progress:
+                    last_progress = progress['offset']
+                    progressed = True
+            if progressed:
+                stalled = 0
+            else:
+                stalled += 1
+                if stalled >= STALLED_ROUNDS:
+                    break
     sys.exit(f'Failed to transfer {path.name}')
 
 
